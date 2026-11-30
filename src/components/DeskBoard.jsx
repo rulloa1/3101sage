@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { folioTotals, getFolio } from '../services/folioService';
 
 // One tile per suite, grouped by floor, so the desk can read the whole property
 // without scrolling through photo cards. Colours match the status language used
@@ -14,7 +15,13 @@ const STATUS = {
 
 const ORDER = ['clean', 'cleaning', 'dirty', 'occupied', 'dnd', 'maintenance'];
 
-export default function DeskBoard({ rooms, onOpenEdit }) {
+// Whole dollars keep the badge inside a narrow tile; the exact figure is in the
+// tile's tooltip for whoever is collecting.
+const badgeAmount = (value) => (value >= 1000
+    ? `$${(value / 1000).toFixed(value % 1000 === 0 ? 0 : 1)}k`
+    : `$${Math.round(value)}`);
+
+export default function DeskBoard({ rooms, ledger, onOpenEdit }) {
     const counts = useMemo(() => {
         const base = { clean: 0, cleaning: 0, dirty: 0, occupied: 0, dnd: 0, maintenance: 0 };
         rooms.forEach((room) => {
@@ -22,6 +29,16 @@ export default function DeskBoard({ rooms, onOpenEdit }) {
         });
         return base;
     }, [rooms]);
+
+    const owedByRoom = useMemo(() => {
+        const owed = {};
+        if (!ledger) return owed;
+        rooms.forEach((room) => {
+            const balance = folioTotals(getFolio(ledger, room.id)).balance;
+            if (balance > 0) owed[room.id] = balance;
+        });
+        return owed;
+    }, [ledger, rooms]);
 
     const byFloor = useMemo(() => {
         const groups = new Map();
@@ -103,15 +120,25 @@ export default function DeskBoard({ rooms, onOpenEdit }) {
                                         key={room.id}
                                         type="button"
                                         onClick={() => onOpenEdit(room.id)}
-                                        title={`Suite ${room.id} · ${room.type}${room.wing ? ` · ${room.wing}` : ''}${room.notes ? ` · ${room.notes}` : ''}`}
+                                        title={`Suite ${room.id} · ${room.type}${room.wing ? ` · ${room.wing}` : ''}${room.notes ? ` · ${room.notes}` : ''}${owedByRoom[room.id] ? ` · owes $${owedByRoom[room.id].toFixed(2)}` : ''}`}
                                         className={`flex cursor-pointer flex-col gap-0.5 rounded-lg border px-2 py-1.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50 ${theme.tile}`}
                                     >
                                         <span className="flex items-baseline justify-between gap-1">
                                             <span className="font-display text-[16px] leading-none tabular-nums text-white">{room.id}</span>
-                                            <span className={`h-1.5 w-1.5 flex-shrink-0 rounded-full ${theme.dot}`} aria-hidden="true"></span>
+                                            {owedByRoom[room.id] ? (
+                                                <span
+                                                    className="flex-shrink-0 rounded bg-rose-500/25 px-1 text-[8.5px] font-bold leading-[13px] tabular-nums text-rose-100 ring-1 ring-inset ring-rose-400/40"
+                                                    title={`Suite ${room.id} owes $${owedByRoom[room.id].toFixed(2)}`}
+                                                >
+                                                    {badgeAmount(owedByRoom[room.id])}
+                                                </span>
+                                            ) : (
+                                                <span className={`h-1.5 w-1.5 flex-shrink-0 rounded-full ${theme.dot}`} aria-hidden="true"></span>
+                                            )}
                                         </span>
-                                        <span className={`truncate text-[9px] font-bold uppercase tracking-[0.08em] ${theme.text}`}>
-                                            {theme.label}
+                                        <span className={`flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.08em] ${theme.text}`}>
+                                            <span className={`h-1 w-1 flex-shrink-0 rounded-full ${theme.dot}`} aria-hidden="true"></span>
+                                            <span className="truncate">{theme.label}</span>
                                         </span>
                                     </button>
                                 );

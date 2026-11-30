@@ -109,6 +109,8 @@ export default function ShiftSummaryModal({
 ROOMSYNC PRO OPERATIONAL REPORT | 3101 SAGE RD
 Generated: ${new Date().toLocaleString()}
 ===========================================
+${cashSection}
+-------------------------------------------
 INVENTORY SOURCE:
 ${inventoryLine}
 -------------------------------------------
@@ -125,8 +127,6 @@ ${checkoutLines}
 EARLY CHECK-IN REVENUE (${earlyFees.length}):
 ${earlyFeeLines}
   TOTAL COLLECTED: $${earlyTotal.toFixed(2)}
--------------------------------------------
-${cashSection}
 -------------------------------------------
 FLAGGED ROOMS & SPECIAL NOTES:
 ${flaggedRooms.length > 0 ? flaggedRooms.map(r => `• Room ${r.id} (${r.status.toUpperCase()}): ${r.notes}`).join('\n') : '• None reported'}

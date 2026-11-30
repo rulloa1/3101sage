@@ -786,6 +786,7 @@ export default function App() {
                                         <div className="mb-3">
                                             <DeskBoard
                                                 rooms={filteredRooms}
+                                                ledger={ledger}
                                                 onOpenEdit={(id) => setEditModalRoomId(id)}
                                             />
                                         </div>
