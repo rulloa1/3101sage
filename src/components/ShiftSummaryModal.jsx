@@ -1,6 +1,6 @@
 import React from 'react';
 import { todayCheckouts } from '../services/checkoutService';
-import { collectedOn, lastDropBatch, ledgerTotals, money } from '../services/folioService';
+import { collectedOn, folioTotals, getFolio, lastDropBatch, ledgerTotals, money } from '../services/folioService';
 
 export default function ShiftSummaryModal({
     isOpen,
@@ -65,6 +65,20 @@ export default function ShiftSummaryModal({
             ? `${dropDetail} at ${dropAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
             : `None this shift (last: ${dropDetail}, ${dropAt.toLocaleDateString([], { month: 'short', day: 'numeric' })} ${dropAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})`;
 
+    // Who to collect from next shift: biggest balance first, with the guest name
+    // the folio carries so the desk can match it to a face at the counter.
+    const owingRows = rooms
+        .map((room) => {
+            const folio = getFolio(cashLedger, room.id);
+            return { room, folio, balance: folioTotals(folio).balance };
+        })
+        .filter((row) => row.balance > 0)
+        .sort((a, b) => b.balance - a.balance || a.room.id - b.room.id)
+        .map(({ room, folio, balance }) => {
+            const who = `${room.id}  ${folio.guest || 'no guest'}`.slice(0, 30).padEnd(30);
+            return `    ${who} $${balance.toFixed(2)}`;
+        });
+
     const cashLine = (label, value) => `${label.padEnd(26)}${value}`;
     const cashSection = [
         'CASH LEDGER',
@@ -73,6 +87,7 @@ export default function ShiftSummaryModal({
         ...(earlyCashInLedger > 0 ? [cashLine('    of which early fees:', `$${money(earlyCashInLedger).toFixed(2)}`)] : []),
         ...(earlyCashOutsideLedger > 0 ? [cashLine('  Fees not in ledger:', `$${earlyCashOutsideLedger.toFixed(2)}`)] : []),
         cashLine('Dues outstanding:', `$${cashTotals.outstanding.toFixed(2)} (${cashTotals.owing} suite${cashTotals.owing === 1 ? '' : 's'})`),
+        ...owingRows,
         cashLine('Cash in open envelopes:', `$${cashTotals.cashInDrawer.toFixed(2)} (${cashTotals.openEnvelopes} envelope${cashTotals.openEnvelopes === 1 ? '' : 's'})`),
         cashLine('Last drop batch:', dropLine)
     ].join('\n');
