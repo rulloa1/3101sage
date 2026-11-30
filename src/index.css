@@ -12,19 +12,6 @@ body {
     background-attachment: fixed;
 }
 
-/* Light-surface sheet used by the housekeeping and audit views, which are
-   phone-first documents rather than dark dashboards. */
-.light-sheet {
-    background-color: #f4f7fb;
-    color: #14171c;
-    border-radius: 1rem;
-    padding: 1rem;
-}
-
-@media (min-width: 640px) {
-    .light-sheet { padding: 1.5rem; }
-}
-
 .shell-panel {
     background-color: #0f1726;
     border: 1px solid rgba(255, 255, 255, 0.07);

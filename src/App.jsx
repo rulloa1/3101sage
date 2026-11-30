@@ -619,7 +619,7 @@ export default function App() {
 
                 <div className="mx-auto flex w-full max-w-[1600px] flex-1 items-start gap-4 px-3 py-3.5 sm:px-4 xl:px-5">
                     <div className="min-w-0 flex-1 space-y-3.5">
-                        {activeView !== 'audit' && (
+                        {activeView === 'desk' && (
                             <HeroBanner
                                 dict={dict}
                                 activeView={activeView}
@@ -628,7 +628,7 @@ export default function App() {
                             />
                         )}
 
-                        {activeView !== 'audit' && (
+                        {activeView === 'desk' && (
                             <StatsBar
                                 rooms={rooms}
                                 currentStatusFilter={currentStatusFilter}
@@ -719,22 +719,18 @@ export default function App() {
                             )}
 
                             {activeView === 'housekeeping' && (
-                                <div className="light-sheet">
-                                    <HousekeepingView
-                                        rooms={rooms}
-                                        currentLang={currentLang}
-                                        onChangeStatus={handleChangeStatusDirect}
-                                        onOpenQc={(id) => setQcModalRoomId(id)}
-                                        onOpenEdit={(id) => setEditModalRoomId(id)}
-                                        onCheckout={handleCheckout}
-                                    />
-                                </div>
+                                <HousekeepingView
+                                    rooms={rooms}
+                                    currentLang={currentLang}
+                                    onChangeStatus={handleChangeStatusDirect}
+                                    onOpenQc={(id) => setQcModalRoomId(id)}
+                                    onOpenEdit={(id) => setEditModalRoomId(id)}
+                                    onCheckout={handleCheckout}
+                                />
                             )}
 
                             {activeView === 'audit' && (
-                                <div className="light-sheet">
-                                    <AuditView onOpenMemo={() => setIsMemoModalOpen(true)} />
-                                </div>
+                                <AuditView onOpenMemo={() => setIsMemoModalOpen(true)} />
                             )}
                         </main>
                     </div>
