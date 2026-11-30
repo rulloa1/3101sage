@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { getStatusConfig } from '../constants/i18n';
 
+const CHIP = 'cursor-pointer rounded-md border px-2 py-0.5 text-[11px] font-semibold transition';
+
 export default function EditRoomModal({
     isOpen,
     roomId,
@@ -58,16 +60,16 @@ export default function EditRoomModal({
             role="dialog" 
             aria-modal="true" 
             aria-labelledby="edit-room-title"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/70 p-4 backdrop-blur-sm animate-fadeIn"
+            className="animate-fadeIn fixed inset-0 z-50 flex items-center justify-center bg-shell-950/85 p-4 backdrop-blur-sm"
             onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
         >
-            <div className="max-h-[90vh] w-full max-w-md animate-scaleIn space-y-4 overflow-y-auto rounded-xl border border-ink-900/[0.08] bg-white p-6 shadow-panel">
-                <div className="flex justify-between items-center border-b border-slate-100 pb-3">
+            <div className="animate-scaleIn max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-xl border border-white/[0.08] bg-shell-850 p-6 shadow-rail">
+                <div className="flex justify-between items-center gap-3 border-b border-white/[0.07] pb-3">
                     <div>
-                        <h3 id="edit-room-title" className="font-display text-[21px] leading-tight text-ink-900">
-                            Room {room.id} <span className="text-stone-500">·</span> {room.type}
+                        <h3 id="edit-room-title" className="font-display text-[21px] leading-tight text-white">
+                            Room {room.id} <span className="text-slate-600">·</span> {room.type}
                         </h3>
-                        <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-stone-500">
+                        <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500">
                             Floor {room.floor} • Current: {room.status.toUpperCase()}
                         </p>
                     </div>
@@ -75,7 +77,7 @@ export default function EditRoomModal({
                         type="button"
                         onClick={onClose} 
                         aria-label="Close room editor"
-                        className="cursor-pointer w-8 h-8 rounded-lg text-stone-500 hover:text-slate-600 flex items-center justify-center"
+                        className="flex h-8 w-8 flex-shrink-0 cursor-pointer items-center justify-center rounded-md text-slate-400 transition hover:bg-white/[0.07] hover:text-white"
                     >
                         <i className="fa-solid fa-xmark"></i>
                     </button>
@@ -83,7 +85,7 @@ export default function EditRoomModal({
 
                 {/* Status Selection Buttons */}
                 <div>
-                    <label className="mb-2 block text-[10px] font-semibold uppercase tracking-[0.14em] text-stone-500">
+                    <label className="mb-2 block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
                         Change Status
                     </label>
                     <div className="grid grid-cols-2 gap-2">
@@ -95,10 +97,10 @@ export default function EditRoomModal({
                                     key={s}
                                     type="button"
                                     onClick={() => setPendingStatus(s)}
-                                    className={`cursor-pointer p-2.5 rounded-xl text-xs font-bold border flex items-center justify-center space-x-2 transition ${
+                                    className={`cursor-pointer p-2.5 rounded-lg text-xs font-bold border flex items-center justify-center space-x-2 transition ${
                                         isActive 
                                             ? `${cfg.bg} text-white border-transparent shadow` 
-                                            : 'bg-slate-50 text-slate-700 hover:bg-slate-100 border-slate-200'
+                                            : 'border-white/[0.08] bg-white/[0.04] text-slate-300 hover:bg-white/[0.07]'
                                     }`}
                                 >
                                     <i className={`fa-solid ${cfg.icon}`}></i>
@@ -111,7 +113,7 @@ export default function EditRoomModal({
 
                 {/* Room Notes Input & Chips */}
                 <div>
-                    <label className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.14em] text-stone-500">
+                    <label className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
                         Room Notes / Issue
                     </label>
                     <input
@@ -119,56 +121,56 @@ export default function EditRoomModal({
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
                         placeholder="e.g. Extra towels, AC check..."
-                        className="w-full text-xs font-medium border border-ink-900/[0.12] rounded-md p-2.5 focus:border-brass-500/40 focus:ring-2 focus:ring-brass-500/20 outline-none bg-bone-50/60"
+                        className="w-full rounded-md border border-white/[0.1] bg-white/[0.04] p-2.5 text-xs font-medium text-slate-100 placeholder:text-slate-500 outline-none transition focus:border-brand-500/50 focus:bg-white/[0.06] focus:ring-2 focus:ring-brand-500/20"
                     />
                     <div className="mt-2 flex flex-wrap gap-1.5">
-                        <button type="button" onClick={() => appendNoteChip('Late Checkout 1PM')} className="cursor-pointer text-[11px] font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-lg border hover:bg-slate-200 transition">+ Late Checkout</button>
-                        <button type="button" onClick={() => appendNoteChip('Extra Towels Needed')} className="cursor-pointer text-[11px] font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-lg border hover:bg-slate-200 transition">+ Towels</button>
-                        <button type="button" onClick={() => appendNoteChip('Check AC Unit')} className="cursor-pointer text-[11px] font-semibold bg-rose-50 text-rose-800 px-2 py-0.5 rounded-lg border border-rose-200 hover:bg-rose-100 transition">+ AC Issue</button>
-                        <button type="button" onClick={() => appendNoteChip('VIP Arrival')} className="cursor-pointer text-[11px] font-semibold bg-amber-50 text-amber-800 px-2 py-0.5 rounded-lg border border-amber-200 hover:bg-amber-100 transition">+ VIP</button>
-                        <button type="button" onClick={() => appendNoteChip('DND on Door')} className="cursor-pointer text-[11px] font-semibold bg-purple-50 text-purple-800 px-2 py-0.5 rounded-lg border border-purple-200 hover:bg-purple-100 transition">+ DND</button>
+                        <button type="button" onClick={() => appendNoteChip('Late Checkout 1PM')} className={`${CHIP} border-white/10 bg-white/[0.05] text-slate-300 hover:bg-white/[0.1]`}>+ Late Checkout</button>
+                        <button type="button" onClick={() => appendNoteChip('Extra Towels Needed')} className={`${CHIP} border-white/10 bg-white/[0.05] text-slate-300 hover:bg-white/[0.1]`}>+ Towels</button>
+                        <button type="button" onClick={() => appendNoteChip('Check AC Unit')} className={`${CHIP} border-rose-400/30 bg-rose-500/10 text-rose-200 hover:bg-rose-500/20`}>+ AC Issue</button>
+                        <button type="button" onClick={() => appendNoteChip('VIP Arrival')} className={`${CHIP} border-amber-400/30 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20`}>+ VIP</button>
+                        <button type="button" onClick={() => appendNoteChip('DND on Door')} className={`${CHIP} border-purple-400/30 bg-purple-500/10 text-purple-200 hover:bg-purple-500/20`}>+ DND</button>
                     </div>
                 </div>
 
                 {/* 1-Tap Handyman Maintenance Dispatch */}
-                <div className="bg-amber-50/80 p-3 rounded-2xl border border-amber-200/90 space-y-2">
+                <div className="space-y-2 rounded-lg border border-amber-400/25 bg-amber-500/[0.08] p-3">
                     <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-amber-900 flex items-center gap-1.5">
-                            <i className="fa-solid fa-screwdriver-wrench text-amber-600"></i>
+                        <span className="flex items-center gap-1.5 font-bold text-amber-200">
+                            <i className="fa-solid fa-screwdriver-wrench text-amber-400"></i>
                             <span>Dispatch Handyman</span>
                         </span>
-                        <span className="text-[10px] text-amber-700 font-semibold bg-amber-100/80 px-2 py-0.5 rounded-md">Instant Alert</span>
+                        <span className="rounded-md border border-amber-400/25 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">Instant Alert</span>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                         <button 
                             type="button" 
                             onClick={() => dispatchHandyman('whatsapp')} 
-                            className="cursor-pointer text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 py-2 px-2.5 rounded-xl transition flex items-center justify-center gap-1.5 shadow-xs active:scale-95"
+                            className="flex cursor-pointer items-center justify-center gap-1.5 rounded-md bg-emerald-600 px-2.5 py-2 text-xs font-bold text-white transition hover:bg-emerald-500 active:scale-95"
                         >
                             <i className="fa-brands fa-whatsapp text-sm"></i> <span>WhatsApp Handyman</span>
                         </button>
                         <button 
                             type="button" 
                             onClick={() => dispatchHandyman('sms')} 
-                            className="cursor-pointer text-xs font-bold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 py-2 px-2.5 rounded-xl transition flex items-center justify-center gap-1.5 shadow-xs active:scale-95"
+                            className="flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-white/[0.12] bg-white/[0.06] px-2.5 py-2 text-xs font-bold text-slate-200 transition hover:bg-white/[0.1] active:scale-95"
                         >
-                            <i className="fa-solid fa-comment-sms text-indigo-600 text-xs"></i> <span>SMS Dispatch</span>
+                            <i className="fa-solid fa-comment-sms text-[11px] text-indigo-300"></i> <span>SMS Dispatch</span>
                         </button>
                     </div>
                 </div>
 
-                <div className="flex justify-end space-x-2 pt-3 border-t border-slate-100">
+                <div className="flex justify-end gap-2 pt-3 border-t border-white/[0.07]">
                     <button 
                         type="button" 
                         onClick={onClose} 
-                        className="cursor-pointer px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition"
+                        className="cursor-pointer rounded-md px-3.5 py-2 text-[11px] font-semibold text-slate-400 transition hover:bg-white/[0.06] hover:text-white"
                     >
                         Cancel
                     </button>
                     <button 
                         type="button" 
                         onClick={handleSave} 
-                        className="cursor-pointer px-4.5 py-2 text-xs font-bold bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 shadow-sm transition active:scale-95"
+                        className="cursor-pointer rounded-md bg-brand-600 px-4 py-2 text-[11px] font-semibold text-white shadow-sm transition hover:bg-brand-500 active:scale-95"
                     >
                         Save Changes
                     </button>

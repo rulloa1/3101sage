@@ -2,19 +2,39 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Warm editorial canvas — paper, not dashboard chrome */
+/* Dark operations shell — deep navy, red brand accent */
 body {
-    background-color: #f7f5f1;
+    background-color: #060a12;
+    color: #e2e8f0;
     background-image:
-        radial-gradient(120% 70% at 50% -20%, rgba(171, 138, 89, 0.10) 0%, transparent 60%),
-        radial-gradient(70% 50% at 100% 0%, rgba(28, 32, 38, 0.045) 0%, transparent 55%);
+        radial-gradient(70% 55% at 12% -10%, rgba(200, 16, 46, 0.10) 0%, transparent 60%),
+        radial-gradient(60% 45% at 100% 0%, rgba(59, 130, 246, 0.07) 0%, transparent 55%);
     background-attachment: fixed;
 }
 
-.glass-header {
-    background: rgba(13, 15, 18, 0.96);
-    backdrop-filter: blur(20px) saturate(140%);
-    -webkit-backdrop-filter: blur(20px) saturate(140%);
+/* Light-surface sheet used by the housekeeping and audit views, which are
+   phone-first documents rather than dark dashboards. */
+.light-sheet {
+    background-color: #f4f7fb;
+    color: #14171c;
+    border-radius: 1rem;
+    padding: 1rem;
+}
+
+@media (min-width: 640px) {
+    .light-sheet { padding: 1.5rem; }
+}
+
+.shell-panel {
+    background-color: #0f1726;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 0.875rem;
+}
+
+.hero-scrim {
+    background:
+        linear-gradient(90deg, rgba(6, 10, 18, 0.94) 0%, rgba(6, 10, 18, 0.62) 42%, rgba(6, 10, 18, 0.28) 70%, rgba(6, 10, 18, 0.55) 100%),
+        linear-gradient(0deg, rgba(6, 10, 18, 0.85) 0%, transparent 45%);
 }
 
 @keyframes subtle-pulse {
@@ -47,11 +67,11 @@ body {
     background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-    background: #d8d2c6;
+    background: #24364d;
     border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-    background: #b8b0a1;
+    background: #33475f;
 }
 
 /* Print Styling for Keycard Sleeve Slip */

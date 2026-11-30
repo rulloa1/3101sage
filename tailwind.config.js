@@ -7,6 +7,23 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Dark operations shell
+        shell: {
+          950: '#060A12',
+          900: '#0B111D',
+          850: '#0F1726',
+          800: '#14202F',
+          700: '#1B2A3D',
+          600: '#24364D',
+          500: '#33475F',
+        },
+        brand: {
+          300: '#F58A9B',
+          400: '#F2506A',
+          500: '#E11D3A',
+          600: '#C8102E',
+          700: '#A50D26',
+        },
         navy: {
           800: '#1e293b',
           900: '#0f172a',
@@ -51,6 +68,8 @@ export default {
         'card-hover': '0 2px 4px rgba(16, 20, 26, 0.04), 0 18px 36px -24px rgba(16, 20, 26, 0.34)',
         'panel': '0 1px 2px rgba(16, 20, 26, 0.05), 0 24px 48px -32px rgba(16, 20, 26, 0.30)',
         'gold-glow': '0 0 20px -3px rgba(194, 165, 120, 0.35)',
+        'rail': '0 18px 40px -28px rgba(0, 0, 0, 0.9)',
+        'lift': '0 16px 32px -20px rgba(0, 0, 0, 0.85)',
       },
       blur: {
         'xs': '2px',

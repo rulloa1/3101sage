@@ -1,12 +1,14 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import Header from './components/Header';
-import ReadinessBar from './components/ReadinessBar';
+import Sidebar from './components/Sidebar';
+import TopBar from './components/TopBar';
+import HeroBanner from './components/HeroBanner';
 import StatsBar from './components/StatsBar';
 import InventoryNotice from './components/InventoryNotice';
 import FilterControls from './components/FilterControls';
 import DeskView from './components/DeskView';
 import HousekeepingView from './components/HousekeepingView';
 import AuditView from './components/AuditView';
+import RightRail from './components/RightRail';
 import ShiftSummaryModal from './components/ShiftSummaryModal';
 import EarlyCheckinModal from './components/EarlyCheckinModal';
 import HousekeepingQcModal from './components/HousekeepingQcModal';
@@ -56,9 +58,9 @@ export default function App() {
     // so the UI can never show invented suite numbers as if they were the owner's.
     const [inventory, setInventory] = useState(readInventory);
     const rooms = inventory.rooms;
-    const meta = inventoryMeta(inventory);
 
     const [currentFloor, setCurrentFloor] = useState('ALL');
+    const [currentWing, setCurrentWing] = useState('ALL');
     const [currentStatusFilter, setCurrentStatusFilter] = useState('ALL');
     const [searchQuery, setSearchQuery] = useState('');
     const [activeView, setActiveView] = useState('desk');
@@ -289,22 +291,28 @@ export default function App() {
         setActiveView(mode);
         if (mode === 'housekeeping') {
             setCurrentFloor('ALL');
+            setCurrentWing('ALL');
             setCurrentStatusFilter('ALL');
             setSearchQuery('');
         }
     };
 
     const handleStatusFilter = (status) => {
-        setCurrentStatusFilter(prev => (prev === status ? 'ALL' : status));
+        setCurrentStatusFilter(prev => (status === 'ALL' || prev === status ? 'ALL' : status));
     };
 
     const handleWalkInMatch = () => {
+        setActiveView('desk');
+        setCurrentFloor('ALL');
+        setCurrentWing('ALL');
+        setSearchQuery('');
         setCurrentStatusFilter('clean');
         showToast("Showing all rooms ready for immediate check-in!", "fa-key text-emerald-400");
     };
 
     const handleResetFilters = () => {
         setCurrentFloor('ALL');
+        setCurrentWing('ALL');
         setCurrentStatusFilter('ALL');
         setSearchQuery('');
     };
@@ -319,6 +327,7 @@ export default function App() {
         setQcModalRoomId(null);
         setEditModalRoomId(null);
         setCurrentFloor('ALL');
+        setCurrentWing('ALL');
         setCurrentStatusFilter('ALL');
         setSearchQuery('');
     };
@@ -536,9 +545,19 @@ export default function App() {
     };
 
     // 6. FILTER LOGIC
+    const floors = useMemo(() => {
+        const unique = [...new Set(rooms.map(r => String(r.floor)))];
+        return unique.sort((a, b) => Number(a) - Number(b));
+    }, [rooms]);
+
+    const wings = useMemo(() => {
+        return [...new Set(rooms.map(r => r.wing).filter(Boolean))].sort();
+    }, [rooms]);
+
     const filteredRooms = useMemo(() => {
         return rooms.filter(r => {
             const matchFloor = currentFloor === 'ALL' || String(r.floor) === String(currentFloor);
+            const matchWing = currentWing === 'ALL' || r.wing === currentWing;
             const matchStatus = currentStatusFilter === 'ALL' ||
                 (currentStatusFilter === 'maintenance' ? (r.status === 'maintenance' || r.status === 'dnd') : r.status === currentStatusFilter);
             const query = searchQuery.trim().toLowerCase();
@@ -547,138 +566,205 @@ export default function App() {
                 (r.notes && r.notes.toLowerCase().includes(query)) ||
                 r.type.toLowerCase().includes(query);
 
-            return matchFloor && matchStatus && matchSearch;
+            return matchFloor && matchWing && matchStatus && matchSearch;
         });
-    }, [rooms, currentFloor, currentStatusFilter, searchQuery]);
+    }, [rooms, currentFloor, currentWing, currentStatusFilter, searchQuery]);
 
     const activeQcRoom = useMemo(() => rooms.find(r => r.id === qcModalRoomId), [rooms, qcModalRoomId]);
     const activeEditRoom = useMemo(() => rooms.find(r => r.id === editModalRoomId), [rooms, editModalRoomId]);
 
+    const maintenanceCount = useMemo(
+        () => rooms.filter(r => r.status === 'maintenance' || r.status === 'dnd').length,
+        [rooms]
+    );
+
     return (
-        <div className="app-shell flex min-h-screen flex-col font-sans text-ink-800 antialiased selection:bg-brass-500/25 selection:text-ink-900">
-            {/* Keyboard users skip the sticky header's controls */}
+        <div className="app-shell flex min-h-screen bg-shell-950 font-sans text-slate-200 antialiased">
+            {/* Keyboard users skip the shell chrome */}
             <a
                 href="#main-content"
-                className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[70] focus:rounded-xl focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-slate-900 focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[70] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-slate-900 focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
             >
                 Skip to rooms
             </a>
 
-            {/* Header */}
-            <Header
+            <Sidebar
                 activeView={activeView}
                 setActiveView={handleSetViewMode}
-                currentLang={currentLang}
-                toggleLanguage={handleToggleLanguage}
+                dict={dict}
+                inventorySource={inventory.source}
+                maintenanceCount={maintenanceCount}
                 cloudStatus={cloudStatus}
                 forceCloudResync={handleForceResync}
-                onOpenShiftReport={() => setIsShiftReportOpen(true)}
                 onOpenEarlyCheckin={() => setIsEarlyCheckinOpen(true)}
                 onOpenKeycardSleeve={() => setIsKeycardSleeveOpen(true)}
-                inventorySource={inventory.source}
+                onOpenShiftReport={() => setIsShiftReportOpen(true)}
                 onOpenRoomList={() => setIsRoomListOpen(true)}
             />
 
-            {/* Sub-header Progress & Stats (Desk & Housekeeping views) */}
-            {activeView !== 'audit' && (
-                <>
-                    <ReadinessBar rooms={rooms} currentLang={currentLang} />
-                    <StatsBar
-                        rooms={rooms}
-                        currentStatusFilter={currentStatusFilter}
-                        onStatusFilter={handleStatusFilter}
-                        currentLang={currentLang}
-                    />
-                    <InventoryNotice
-                        inventory={inventory}
-                        onOpenImport={() => setIsRoomListOpen(true)}
-                        onResetModel={openResetConfirm}
-                    />
-                </>
-            )}
-
-            {/* Filter Controls Bar (Desk view only) */}
-            {activeView === 'desk' && (
-                <FilterControls
-                    currentFloor={currentFloor}
-                    setFloor={setCurrentFloor}
-                    currentStatusFilter={currentStatusFilter}
-                    resetFilters={handleResetFilters}
+            <div className="flex min-w-0 flex-1 flex-col">
+                <TopBar
+                    activeView={activeView}
+                    setActiveView={handleSetViewMode}
+                    dict={dict}
+                    currentLang={currentLang}
+                    toggleLanguage={handleToggleLanguage}
                     searchQuery={searchQuery}
                     setSearchQuery={setSearchQuery}
-                    onWalkInMatch={handleWalkInMatch}
-                    onOpenAddRoom={() => setIsAddRoomOpen(true)}
-                    onResetDemo={openResetConfirm}
-                    rooms={rooms}
+                    cloudStatus={cloudStatus}
+                    forceCloudResync={handleForceResync}
+                    onOpenRoomList={() => setIsRoomListOpen(true)}
+                    maintenanceCount={maintenanceCount}
                 />
-            )}
 
-            {/* MAIN CONTENT AREA */}
-            <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 outline-none sm:px-6">
-                {activeView === 'desk' && (
-                    filteredRooms.length > 0 ? (
-                        <>
-                            <DeskView
-                                rooms={filteredRooms}
-                                currentLang={currentLang}
-                                onChangeStatus={handleChangeStatusDirect}
-                                onOpenQc={(id) => setQcModalRoomId(id)}
-                                onOpenEdit={(id) => setEditModalRoomId(id)}
-                                onCheckout={handleCheckout}
+                <div className="mx-auto flex w-full max-w-[1600px] flex-1 items-start gap-4 px-3 py-3.5 sm:px-4 xl:px-5">
+                    <div className="min-w-0 flex-1 space-y-3.5">
+                        {activeView !== 'audit' && (
+                            <HeroBanner
+                                dict={dict}
+                                activeView={activeView}
+                                roomCount={rooms.length}
+                                cloudStatus={cloudStatus}
                             />
-                            <div className="mt-5">
-                                <CheckoutLog
-                                    log={checkoutLog}
-                                    onClear={handleClearCheckoutLog}
-                                />
-                            </div>
-                        </>
-                    ) : (
-                        <div className="my-6 rounded-xl border border-dashed border-ink-900/[0.14] bg-white px-6 py-16 text-center shadow-soft">
-                            <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-ink-900/[0.08] text-stone-500">
-                                <i className="fa-solid fa-magnifying-glass text-sm"></i>
-                            </div>
-                            <h3 className="font-display text-[21px] leading-tight tracking-tight text-ink-900">No suites match this view</h3>
-                            <p className="mx-auto mt-1.5 max-w-sm text-[11.5px] leading-relaxed text-stone-500">
-                                Try a different floor, status, or search term.
-                            </p>
-                            <button
-                                type="button"
-                                onClick={handleResetFilters}
-                                className="mt-4 cursor-pointer rounded-md bg-ink-900 px-4 py-2 text-[11px] font-semibold text-white transition hover:bg-ink-950 active:scale-[0.98]"
-                            >
-                                Show all suites
-                            </button>
-                        </div>
-                    )
-                )}
+                        )}
 
-                {activeView === 'housekeeping' && (
-                    <HousekeepingView
-                        rooms={rooms}
-                        currentLang={currentLang}
-                        onChangeStatus={handleChangeStatusDirect}
-                        onOpenQc={(id) => setQcModalRoomId(id)}
-                        onOpenEdit={(id) => setEditModalRoomId(id)}
-                        onCheckout={handleCheckout}
-                    />
-                )}
+                        {activeView !== 'audit' && (
+                            <StatsBar
+                                rooms={rooms}
+                                currentStatusFilter={currentStatusFilter}
+                                onStatusFilter={(status) => {
+                                    if (activeView !== 'desk') {
+                                        handleSetViewMode('desk');
+                                        setCurrentStatusFilter(status);
+                                    } else {
+                                        handleStatusFilter(status);
+                                    }
+                                }}
+                                dict={dict}
+                            />
+                        )}
 
-                {activeView === 'audit' && (
-                    <AuditView onOpenMemo={() => setIsMemoModalOpen(true)} />
-                )}
-            </main>
+                        {activeView !== 'audit' && (
+                            <InventoryNotice
+                                inventory={inventory}
+                                onOpenImport={() => setIsRoomListOpen(true)}
+                                onResetModel={openResetConfirm}
+                                dict={dict}
+                            />
+                        )}
 
-            {/* FOOTER */}
-            <footer className="mt-auto border-t border-ink-900/[0.07] bg-bone-50/70 py-3.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-stone-500 backdrop-blur-sm">
-                <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-1.5 px-4 sm:flex-row sm:px-6">
-                    <span>RoomSync Pro &middot; Operational Suite &middot; 3101 Sage Rd</span>
-                    <span className="flex items-center gap-2">
-                        <span className={`h-1 w-1 rounded-full ${cloudStatus.connected ? 'bg-emerald-500' : 'bg-amber-500'}`}></span>
-                        {cloudStatus.connected ? 'Multi-tab & cloud synced' : 'Local mode — reconnecting'}
-                    </span>
+                        {activeView === 'desk' && (
+                            <FilterControls
+                                currentFloor={currentFloor}
+                                setFloor={setCurrentFloor}
+                                floors={floors}
+                                currentWing={currentWing}
+                                setWing={setCurrentWing}
+                                wings={wings}
+                                currentStatusFilter={currentStatusFilter}
+                                resetFilters={handleResetFilters}
+                                onWalkInMatch={handleWalkInMatch}
+                                onOpenAddRoom={() => setIsAddRoomOpen(true)}
+                                onResetDemo={openResetConfirm}
+                                rooms={rooms}
+                                dict={dict}
+                            />
+                        )}
+
+                        {/* MAIN CONTENT AREA */}
+                        <main id="main-content" tabIndex={-1} className="outline-none">
+                            {activeView === 'desk' && (
+                                filteredRooms.length > 0 ? (
+                                    <>
+                                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                                            <h2 className="text-[15px] font-bold text-white">Room inventory</h2>
+                                            <span role="status" className="text-[11.5px] font-semibold text-slate-400">
+                                                {filteredRooms.length} / {rooms.length} {currentLang === 'es' ? 'habitaciones' : 'rooms shown'}
+                                            </span>
+                                        </div>
+                                        <DeskView
+                                            rooms={filteredRooms}
+                                            currentLang={currentLang}
+                                            dict={dict}
+                                            onChangeStatus={handleChangeStatusDirect}
+                                            onOpenQc={(id) => setQcModalRoomId(id)}
+                                            onOpenEdit={(id) => setEditModalRoomId(id)}
+                                            onCheckout={handleCheckout}
+                                        />
+                                        <div className="mt-4">
+                                            <CheckoutLog
+                                                log={checkoutLog}
+                                                onClear={handleClearCheckoutLog}
+                                            />
+                                        </div>
+                                    </>
+                                ) : (
+                                    <div className="rounded-xl border border-dashed border-white/15 bg-shell-850 px-6 py-14 text-center">
+                                        <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-white/10 text-slate-400">
+                                            <i className="fa-solid fa-magnifying-glass text-sm" aria-hidden="true"></i>
+                                        </div>
+                                        <h3 className="text-[17px] font-bold text-white">{dict.noMatchesTitle}</h3>
+                                        <p className="mx-auto mt-1.5 max-w-sm text-[11.5px] leading-relaxed text-slate-400">
+                                            {dict.noMatchesDesc}
+                                        </p>
+                                        <button
+                                            type="button"
+                                            onClick={handleResetFilters}
+                                            className="mt-4 cursor-pointer rounded-lg bg-brand-600 px-4 py-2 text-[11.5px] font-bold text-white transition hover:bg-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+                                        >
+                                            {dict.showAllSuites}
+                                        </button>
+                                    </div>
+                                )
+                            )}
+
+                            {activeView === 'housekeeping' && (
+                                <div className="light-sheet">
+                                    <HousekeepingView
+                                        rooms={rooms}
+                                        currentLang={currentLang}
+                                        onChangeStatus={handleChangeStatusDirect}
+                                        onOpenQc={(id) => setQcModalRoomId(id)}
+                                        onOpenEdit={(id) => setEditModalRoomId(id)}
+                                        onCheckout={handleCheckout}
+                                    />
+                                </div>
+                            )}
+
+                            {activeView === 'audit' && (
+                                <div className="light-sheet">
+                                    <AuditView onOpenMemo={() => setIsMemoModalOpen(true)} />
+                                </div>
+                            )}
+                        </main>
+                    </div>
+
+                    {activeView !== 'audit' && (
+                        <RightRail
+                            dict={dict}
+                            rooms={rooms}
+                            checkoutLog={checkoutLog}
+                            todayEarlyCount={todayEarlyFees.length}
+                            todayEarlyTotal={todayEarlyTotal}
+                            onOpenEarlyCheckin={() => setIsEarlyCheckinOpen(true)}
+                            onOpenKeycardSleeve={() => setIsKeycardSleeveOpen(true)}
+                            onOpenShiftReport={() => setIsShiftReportOpen(true)}
+                            onOpenAddRoom={() => setIsAddRoomOpen(true)}
+                        />
+                    )}
                 </div>
-            </footer>
+
+                {/* FOOTER */}
+                <footer className="border-t border-white/[0.06] py-3 text-[10px] font-semibold uppercase tracking-[0.15em] text-slate-500">
+                    <div className="mx-auto flex max-w-[1600px] flex-col items-center justify-between gap-1.5 px-4 sm:flex-row sm:px-5">
+                        <span>RoomSync Pro &middot; Operational Suite &middot; 3101 Sage Rd</span>
+                        <span className="flex items-center gap-2">
+                            <span className={`h-1 w-1 rounded-full ${cloudStatus.connected ? 'bg-emerald-500' : 'bg-amber-500'}`}></span>
+                            {cloudStatus.connected ? 'Multi-tab & cloud synced' : 'Local mode — reconnecting'}
+                        </span>
+                    </div>
+                </footer>
+            </div>
 
             {/* MODALS */}
             <ShiftSummaryModal
@@ -750,7 +836,7 @@ export default function App() {
                     aria-modal="true"
                     aria-labelledby="reset-confirm-title"
                     aria-describedby="reset-confirm-description"
-                    className="animate-fadeIn fixed inset-0 z-[60] flex items-center justify-center bg-ink-950/70 p-4 backdrop-blur-sm"
+                    className="animate-fadeIn fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
                     onClick={(e) => { if (e.target === e.currentTarget) setIsResetConfirmOpen(false); }}
                 >
                     <div className="animate-scaleIn w-full max-w-md overflow-hidden rounded-xl border border-ink-900/[0.08] bg-white shadow-panel">

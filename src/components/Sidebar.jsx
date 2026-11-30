@@ -1,0 +1,125 @@
+import React from 'react';
+import { OYO_LOGO, OYO_LISTING_URL, PROPERTY } from '../constants/brand';
+import propertyPhoto from '../assets/hotel-front-desk-parc.jpg';
+
+const NAV = [
+    { id: 'desk', icon: 'fa-desktop', key: 'frontDeskTab' },
+    { id: 'housekeeping', icon: 'fa-broom', key: 'housekeepingTab' },
+    { id: 'audit', icon: 'fa-file-shield', key: 'auditTab' }
+];
+
+const TOOL_BUTTON =
+    'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[12px] font-semibold text-slate-400 transition hover:bg-white/[0.06] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70';
+
+export default function Sidebar({
+    activeView,
+    setActiveView,
+    dict,
+    inventorySource,
+    maintenanceCount,
+    cloudStatus,
+    forceCloudResync,
+    onOpenEarlyCheckin,
+    onOpenKeycardSleeve,
+    onOpenShiftReport,
+    onOpenRoomList
+}) {
+    return (
+        <aside className="hidden w-[236px] shrink-0 flex-col border-r border-white/[0.06] bg-shell-900 px-4 py-5 lg:flex">
+            <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white p-1.5">
+                    <img src={OYO_LOGO} alt="OYO" className="h-full w-full object-contain" />
+                </span>
+                <div className="min-w-0">
+                    <p className="truncate text-[13px] font-extrabold tracking-tight text-white">RoomSync Pro</p>
+                    <p className="truncate text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">OYO #{PROPERTY.oyoId}</p>
+                </div>
+            </div>
+
+            <nav className="mt-7 space-y-1" aria-label="Operations views">
+                {NAV.map((item) => {
+                    const isActive = activeView === item.id;
+                    return (
+                        <button
+                            key={item.id}
+                            type="button"
+                            aria-current={isActive ? 'page' : undefined}
+                            onClick={() => setActiveView(item.id)}
+                            className={`flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70 ${
+                                isActive
+                                    ? 'bg-brand-600 text-white shadow-lift'
+                                    : 'text-slate-400 hover:bg-white/[0.06] hover:text-white'
+                            }`}
+                        >
+                            <i className={`fa-solid ${item.icon} w-4 text-center text-[13px]`} aria-hidden="true"></i>
+                            <span className="truncate">{dict[item.key]}</span>
+                        </button>
+                    );
+                })}
+
+                <button
+                    type="button"
+                    onClick={onOpenRoomList}
+                    className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] font-semibold text-slate-400 transition hover:bg-white/[0.06] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70"
+                >
+                    <i className="fa-solid fa-layer-group w-4 text-center text-[13px]" aria-hidden="true"></i>
+                    <span className="truncate">Inventory</span>
+                    {inventorySource === 'model' && (
+                        <span className="ml-auto rounded bg-amber-400/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-300">Model</span>
+                    )}
+                </button>
+
+                {maintenanceCount > 0 && (
+                    <button
+                        type="button"
+                        onClick={() => setActiveView('desk')}
+                        className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] font-semibold text-slate-400 transition hover:bg-white/[0.06] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70"
+                    >
+                        <i className="fa-solid fa-screwdriver-wrench w-4 text-center text-[13px]" aria-hidden="true"></i>
+                        <span className="truncate">{dict.maintenance}</span>
+                        <span className="ml-auto rounded-full bg-brand-600 px-1.5 py-0.5 text-[10px] font-bold text-white">{maintenanceCount}</span>
+                    </button>
+                )}
+            </nav>
+
+            <div className="mt-7">
+                <p className="px-3 text-[9.5px] font-bold uppercase tracking-[0.18em] text-slate-500">Property tools</p>
+                <div className="mt-2 space-y-0.5">
+                    <button type="button" onClick={onOpenEarlyCheckin} className={TOOL_BUTTON}>
+                        <i className="fa-solid fa-hand-holding-dollar w-4 text-center text-[12px] text-emerald-400" aria-hidden="true"></i>
+                        {dict.earlyCheckin}
+                    </button>
+                    <button type="button" onClick={onOpenKeycardSleeve} className={TOOL_BUTTON}>
+                        <i className="fa-solid fa-qrcode w-4 text-center text-[12px] text-sky-400" aria-hidden="true"></i>
+                        {dict.keycardBtn}
+                    </button>
+                    <button type="button" onClick={onOpenShiftReport} className={TOOL_BUTTON}>
+                        <i className="fa-solid fa-clipboard-list w-4 text-center text-[12px] text-brand-400" aria-hidden="true"></i>
+                        {dict.shiftReportBtn}
+                    </button>
+                    <a href={OYO_LISTING_URL} target="_blank" rel="noopener noreferrer" className={TOOL_BUTTON}>
+                        <i className="fa-solid fa-arrow-up-right-from-square w-4 text-center text-[12px] text-slate-500" aria-hidden="true"></i>
+                        OYO listing
+                    </a>
+                </div>
+            </div>
+
+            <div className="mt-auto pt-6">
+                <div className="rounded-xl border border-white/[0.07] bg-shell-850 p-3">
+                    <img src={propertyPhoto} alt="" className="h-16 w-full rounded-lg object-cover" />
+                    <p className="mt-2.5 text-[11.5px] font-bold text-white">{PROPERTY.address}</p>
+                    <p className="text-[10.5px] font-medium text-slate-500">{PROPERTY.city}</p>
+                    <button
+                        type="button"
+                        onClick={forceCloudResync}
+                        className="mt-2 flex w-full cursor-pointer items-center gap-1.5 rounded-md bg-white/[0.04] px-2 py-1.5 text-[10px] font-semibold text-slate-300 transition hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70"
+                        title={cloudStatus.connected ? 'Cloud sync live — click to force a re-sync' : 'Reconnecting — click to retry now'}
+                    >
+                        <span className={`h-1.5 w-1.5 rounded-full ${cloudStatus.connected ? 'bg-emerald-400' : 'animate-pulse bg-amber-400'}`} aria-hidden="true"></span>
+                        <span className="truncate">{cloudStatus.connected ? 'Property online' : cloudStatus.label}</span>
+                    </button>
+                </div>
+            </div>
+        </aside>
+    );
+}
