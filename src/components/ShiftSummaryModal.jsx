@@ -1,5 +1,6 @@
 import React from 'react';
 import { todayCheckouts } from '../services/checkoutService';
+import { collectedOn, lastDropBatch, ledgerTotals, money } from '../services/folioService';
 
 export default function ShiftSummaryModal({
     isOpen,
@@ -8,6 +9,7 @@ export default function ShiftSummaryModal({
     inventory,
     checkoutLog,
     todayEarlyFees,
+    ledger,
     onCopy
 }) {
     if (!isOpen) return null;
@@ -24,6 +26,56 @@ export default function ShiftSummaryModal({
     const inventoryLine = inventory?.source === 'imported'
         ? `Imported list: ${inventory.fileName || 'pasted list'} (${inventory.importedAt ? new Date(inventory.importedAt).toLocaleString() : 'unknown time'})`
         : 'WORKING MODEL — suite numbers, wing split and bed mix are placeholders';
+
+    // Cash position for the handoff: what came in (folio cash plus the early
+    // check-in fees, which are cash the desk is already holding), what is still
+    // owed, what is physically in the drawer, and the last drop — labelled with
+    // the day it happened so an older batch is never read as this shift's.
+    const cashLedger = ledger || { folios: {}, envelopes: [] };
+    const cashTotals = ledgerTotals(cashLedger, rooms);
+    const folioCashToday = collectedOn(cashLedger, new Date(), 'cash');
+    // Early check-in fees are posted into the ledger as a charge plus a cash
+    // payment, so they are already inside folioCashToday. Only fees that never
+    // reached a ledger (recorded before this link existed) are added on top —
+    // counting all of them again double-booked the same cash.
+    const earlyCashToday = (todayEarlyFees || []).reduce((sum, fee) => sum + (Number(fee.fee) || 0), 0);
+    const earlyCashInLedger = Object.values(cashLedger.folios || {}).reduce((total, folio) => {
+        return folio.payments.reduce((sum, payment) => {
+            const isEarlyCash = payment.method === 'cash' && payment.source === 'early-checkin';
+            const isToday = new Date(payment.at).toDateString() === new Date().toDateString();
+            return isEarlyCash && isToday ? sum + money(payment.amount) : sum;
+        }, total);
+    }, 0);
+    const earlyCashOutsideLedger = Math.max(0, money(earlyCashToday - earlyCashInLedger));
+    const cashCollectedToday = money(folioCashToday + earlyCashOutsideLedger);
+    const lastDrop = lastDropBatch(cashLedger);
+    const shiftStart = (() => {
+        const start = new Date();
+        start.setHours(0, 0, 0, 0);
+        return start.getTime();
+    })();
+    const dropThisShift = Boolean(lastDrop && Number(lastDrop.at) >= shiftStart);
+    const dropAt = lastDrop ? new Date(lastDrop.at) : null;
+    const dropDetail = lastDrop
+        ? `${lastDrop.id} — $${lastDrop.amount.toFixed(2)} (${lastDrop.count} envelope${lastDrop.count === 1 ? '' : 's'})`
+        : '';
+    const dropLine = !lastDrop
+        ? 'None this shift'
+        : dropThisShift
+            ? `${dropDetail} at ${dropAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+            : `None this shift (last: ${dropDetail}, ${dropAt.toLocaleDateString([], { month: 'short', day: 'numeric' })} ${dropAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})`;
+
+    const cashLine = (label, value) => `${label.padEnd(26)}${value}`;
+    const cashSection = [
+        'CASH LEDGER',
+        cashLine('Cash collected today:', `$${cashCollectedToday.toFixed(2)}`),
+        cashLine('  Cash folio payments:', `$${money(folioCashToday).toFixed(2)}`),
+        ...(earlyCashInLedger > 0 ? [cashLine('    of which early fees:', `$${money(earlyCashInLedger).toFixed(2)}`)] : []),
+        ...(earlyCashOutsideLedger > 0 ? [cashLine('  Fees not in ledger:', `$${earlyCashOutsideLedger.toFixed(2)}`)] : []),
+        cashLine('Dues outstanding:', `$${cashTotals.outstanding.toFixed(2)} (${cashTotals.owing} suite${cashTotals.owing === 1 ? '' : 's'})`),
+        cashLine('Cash in open envelopes:', `$${cashTotals.cashInDrawer.toFixed(2)} (${cashTotals.openEnvelopes} envelope${cashTotals.openEnvelopes === 1 ? '' : 's'})`),
+        cashLine('Last drop batch:', dropLine)
+    ].join('\n');
 
     const checkouts = todayCheckouts(checkoutLog || []);
     const checkoutLines = checkouts.length > 0
@@ -58,6 +110,8 @@ ${checkoutLines}
 EARLY CHECK-IN REVENUE (${earlyFees.length}):
 ${earlyFeeLines}
   TOTAL COLLECTED: $${earlyTotal.toFixed(2)}
+-------------------------------------------
+${cashSection}
 -------------------------------------------
 FLAGGED ROOMS & SPECIAL NOTES:
 ${flaggedRooms.length > 0 ? flaggedRooms.map(r => `• Room ${r.id} (${r.status.toUpperCase()}): ${r.notes}`).join('\n') : '• None reported'}

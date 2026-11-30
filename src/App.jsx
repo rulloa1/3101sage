@@ -19,6 +19,7 @@ import ExecutiveMemoModal from './components/ExecutiveMemoModal';
 import AddRoomModal from './components/AddRoomModal';
 import CheckoutLog from './components/CheckoutLog';
 import CashLedgerView from './components/CashLedgerView';
+import DeskBoard from './components/DeskBoard';
 import FolioEntryModal from './components/FolioEntryModal';
 import TenantStatementModal from './components/TenantStatementModal';
 import {
@@ -540,6 +541,24 @@ export default function App() {
         addEarlyFee(feeRecord);
         syncService.publish({ type: 'EARLY_FEE', record: feeRecord });
 
+        // The fee is cash the desk is now holding, so it has to reach the ledger:
+        // posted as a charge and a matching cash payment it nets to zero on the
+        // folio (it must not pay down rent) while showing up in the drawer and in
+        // the shift report's cash total.
+        const feeGuest = guestName || 'Early Guest Arrival';
+        const withFeeCharge = recordCharge(ledgerRef.current, target.id, {
+            label: 'Early check-in',
+            amount: fee,
+            guest: feeGuest
+        });
+        applyLedger(recordPayment(withFeeCharge, target.id, {
+            method: 'cash',
+            amount: fee,
+            guest: feeGuest,
+            note: 'Early check-in fee',
+            source: 'early-checkin'
+        }));
+
         const updated = rooms.map(r => {
             if (r.id === roomId) {
                 return {
@@ -764,6 +783,12 @@ export default function App() {
                             {activeView === 'desk' && (
                                 filteredRooms.length > 0 ? (
                                     <>
+                                        <div className="mb-3">
+                                            <DeskBoard
+                                                rooms={filteredRooms}
+                                                onOpenEdit={(id) => setEditModalRoomId(id)}
+                                            />
+                                        </div>
                                         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                                             <h2 className="text-[15px] font-bold text-white">Room inventory</h2>
                                             <span role="status" className="text-[11.5px] font-semibold text-slate-400">
@@ -890,6 +915,7 @@ export default function App() {
                 inventory={inventory}
                 checkoutLog={checkoutLog}
                 todayEarlyFees={todayEarlyFees}
+                ledger={ledger}
                 onCopy={showToast}
             />
 

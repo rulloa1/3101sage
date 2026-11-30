@@ -44,6 +44,7 @@ function normaliseFolio(raw) {
             amount: money(p.amount),
             note: typeof p.note === 'string' ? p.note.slice(0, 160) : '',
             envelope: typeof p.envelope === 'string' ? p.envelope : null,
+            source: typeof p.source === 'string' ? p.source.slice(0, 32) : null,
             at: Number(p.at) || Date.now()
         }))
         : [];
@@ -148,7 +149,10 @@ export function recordCharge(ledger, roomId, { label, amount, note = '', guest }
     };
 }
 
-export function recordPayment(ledger, roomId, { method = 'cash', amount, note = '', guest }) {
+// `source` marks cash that arrived for a reason the ledger did not charge for
+// (an early check-in fee is posted as its own charge), so reports can count it
+// once instead of twice.
+export function recordPayment(ledger, roomId, { method = 'cash', amount, note = '', guest, source = null }) {
     const key = String(roomId);
     const value = money(amount);
     if (!(value > 0)) return ledger;
@@ -181,6 +185,7 @@ export function recordPayment(ledger, roomId, { method = 'cash', amount, note = 
                 amount: value,
                 note,
                 envelope: envelopeId,
+                source,
                 at: Date.now()
             }
         ]
@@ -245,15 +250,31 @@ export function ledgerTotals(ledger, rooms = []) {
     };
 }
 
-export function collectedOn(ledger, day = new Date()) {
+export function collectedOn(ledger, day = new Date(), method = null) {
     const target = day.toDateString();
     let total = 0;
     Object.values(ledger.folios || {}).forEach((folio) => {
         folio.payments.forEach((payment) => {
+            if (method && payment.method !== method) return;
             if (new Date(payment.at).toDateString() === target) total += money(payment.amount);
         });
     });
     return money(total);
+}
+
+// The most recent drawer drop, rebuilt from the envelopes it closed so the
+// shift report can quote the batch id the cash was counted under.
+export function lastDropBatch(ledger) {
+    const dropped = (ledger.envelopes || []).filter(envelope => envelope.droppedAt);
+    if (!dropped.length) return null;
+    const latest = dropped.reduce((newest, envelope) => (envelope.droppedAt > newest.droppedAt ? envelope : newest));
+    const batch = dropped.filter(envelope => envelope.dropId === latest.dropId);
+    return {
+        id: latest.dropId || 'DROP',
+        at: latest.droppedAt,
+        amount: money(batch.reduce((sum, envelope) => sum + money(envelope.amount), 0)),
+        count: batch.filter(envelope => envelope.amount > 0).length
+    };
 }
 
 // ---- Statement links -------------------------------------------------------
