@@ -4,6 +4,7 @@ import { OYO_LOGO, PROPERTY } from '../constants/brand';
 const NAV = [
     { id: 'desk', icon: 'fa-desktop', key: 'frontDeskTab' },
     { id: 'housekeeping', icon: 'fa-broom', key: 'housekeepingTab' },
+    { id: 'ledger', icon: 'fa-cash-register', key: 'ledgerTab' },
     { id: 'audit', icon: 'fa-file-shield', key: 'auditTab' }
 ];
 

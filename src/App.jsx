@@ -18,6 +18,19 @@ import RoomListModal from './components/RoomListModal';
 import ExecutiveMemoModal from './components/ExecutiveMemoModal';
 import AddRoomModal from './components/AddRoomModal';
 import CheckoutLog from './components/CheckoutLog';
+import CashLedgerView from './components/CashLedgerView';
+import FolioEntryModal from './components/FolioEntryModal';
+import TenantStatementModal from './components/TenantStatementModal';
+import {
+    buildStatement,
+    dropEnvelopes,
+    getFolio,
+    loadLedger,
+    openEnvelope,
+    recordCharge,
+    recordPayment,
+    saveLedger
+} from './services/folioService';
 import Toast from './components/Toast';
 
 import { getStatusConfig, i18n } from './constants/i18n';
@@ -79,6 +92,8 @@ export default function App() {
     const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
     const [qcModalRoomId, setQcModalRoomId] = useState(null);
     const [editModalRoomId, setEditModalRoomId] = useState(null);
+    const [folioDraft, setFolioDraft] = useState({ open: false, mode: 'charge', roomId: null });
+    const [statementRoomId, setStatementRoomId] = useState(null);
 
     // Today's early check-in fees, kept as records (not just a total) so the
     // shift report can itemise the revenue that was actually collected.
@@ -90,6 +105,7 @@ export default function App() {
     // (rebuilding them used to reconnect the cloud socket on every room change).
     const inventoryRef = useRef(inventory);
     const roomsRef = useRef(rooms);
+    const ledgerRef = useRef(null);
     const langRef = useRef(currentLang);
     inventoryRef.current = inventory;
     roomsRef.current = rooms;
@@ -98,6 +114,14 @@ export default function App() {
 
     // Checkout log
     const [checkoutLog, setCheckoutLog] = useState(() => loadCheckoutLog());
+
+    // Cash folios: dues, payments and the envelope holding each suite's cash.
+    const [ledger, setLedger] = useState(() => loadLedger());
+    ledgerRef.current = ledger;
+
+    useEffect(() => {
+        saveLedger(ledger);
+    }, [ledger]);
 
     // 2. TOAST HELPER
     const showToast = useCallback((message, icon = 'fa-circle-check text-emerald-400') => {
@@ -163,6 +187,14 @@ export default function App() {
                     rooms: roomsRef.current,
                     meta: inventoryMeta(inventoryRef.current)
                 });
+                if (ledgerRef.current) {
+                    syncService.publish({ type: 'LEDGER_SYNC', ledger: ledgerRef.current });
+                }
+                return;
+            }
+
+            if (data.type === 'LEDGER_SYNC' && data.ledger && typeof data.ledger === 'object' && data.ledger.folios) {
+                setLedger(data.ledger);
                 return;
             }
 
@@ -286,6 +318,62 @@ export default function App() {
     const handleToggleLanguage = () => {
         setCurrentLang(prev => (prev === 'en' ? 'es' : 'en'));
     };
+
+    // ---- CASH LEDGER
+    const applyLedger = (next, publish = true) => {
+        setLedger(next);
+        saveLedger(next);
+        if (publish) syncService.publish({ type: 'LEDGER_SYNC', ledger: next });
+    };
+
+    const handlePostCharge = (roomId, entry) => {
+        applyLedger(recordCharge(ledgerRef.current, roomId, entry));
+        showToast(`$${entry.amount.toFixed(2)} due added to suite ${roomId}`, 'fa-file-invoice-dollar text-amber-400');
+    };
+
+    const handleRecordPayment = (roomId, entry) => {
+        const next = recordPayment(ledgerRef.current, roomId, entry);
+        applyLedger(next);
+        playChime(659.25, 0.25);
+        if (entry.method === 'cash') {
+            const envelope = openEnvelope(next, roomId);
+            showToast(
+                `$${entry.amount.toFixed(2)} cash into ${envelope ? envelope.id : 'a new envelope'} · suite ${roomId}`,
+                'fa-money-bill-wave text-emerald-400'
+            );
+        } else {
+            showToast(`$${entry.amount.toFixed(2)} card payment recorded · suite ${roomId}`, 'fa-credit-card text-sky-400');
+        }
+    };
+
+    const handleDropCash = () => {
+        const result = dropEnvelopes(ledgerRef.current);
+        if (result.count === 0) {
+            showToast('No cash envelopes to drop', 'fa-money-bill-transfer text-slate-400');
+            return;
+        }
+        applyLedger(result.ledger);
+        playChime(523.25, 0.2);
+        showToast(
+            `Dropped $${result.total.toFixed(2)} in ${result.count} envelope${result.count === 1 ? '' : 's'} — ${result.dropId}`,
+            'fa-money-bill-transfer text-amber-400'
+        );
+    };
+
+    const statementRoom = useMemo(
+        () => rooms.find(room => room.id === statementRoomId) || null,
+        [rooms, statementRoomId]
+    );
+    const guestStatement = useMemo(() => {
+        if (!statementRoom) return null;
+        const envelope = openEnvelope(ledger, statementRoom.id);
+        return buildStatement({
+            roomId: statementRoom.id,
+            room: statementRoom,
+            folio: getFolio(ledger, statementRoom.id),
+            envelopeId: envelope ? envelope.id : null
+        });
+    }, [statementRoom, ledger]);
 
     const handleSetViewMode = (mode) => {
         setActiveView(mode);
@@ -644,7 +732,7 @@ export default function App() {
                             />
                         )}
 
-                        {activeView !== 'audit' && (
+                        {activeView !== 'audit' && activeView !== 'ledger' && (
                             <InventoryNotice
                                 inventory={inventory}
                                 onOpenImport={() => setIsRoomListOpen(true)}
@@ -732,6 +820,38 @@ export default function App() {
                             {activeView === 'audit' && (
                                 <AuditView onOpenMemo={() => setIsMemoModalOpen(true)} />
                             )}
+
+                            {activeView === 'ledger' && (
+                                <CashLedgerView
+                                    rooms={rooms}
+                                    ledger={ledger}
+                                    onAddCharge={(roomId) => setFolioDraft({ open: true, mode: 'charge', roomId })}
+                                    onAddPayment={(roomId) => setFolioDraft({ open: true, mode: 'payment', roomId })}
+                                    onOpenStatement={(roomId) => setStatementRoomId(roomId)}
+                                    onDropCash={handleDropCash}
+                                />
+                            )}
+
+                            <FolioEntryModal
+                                isOpen={folioDraft.open}
+                                mode={folioDraft.mode}
+                                room={folioDraft.open ? rooms.find(room => room.id === folioDraft.roomId) || null : null}
+                                folio={folioDraft.open ? getFolio(ledger, folioDraft.roomId) : null}
+                                ledger={ledger}
+                                onClose={() => setFolioDraft({ open: false, mode: 'charge', roomId: null })}
+                                onSubmit={(entry) => {
+                                    if (folioDraft.mode === 'payment') handleRecordPayment(folioDraft.roomId, entry);
+                                    else handlePostCharge(folioDraft.roomId, entry);
+                                }}
+                            />
+
+                            <TenantStatementModal
+                                isOpen={Boolean(statementRoomId)}
+                                statement={guestStatement}
+                                room={statementRoom}
+                                onClose={() => setStatementRoomId(null)}
+                                showToast={showToast}
+                            />
                         </main>
                     </div>
 
