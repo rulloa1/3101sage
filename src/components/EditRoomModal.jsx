@@ -2,6 +2,17 @@ import React, { useState, useEffect } from 'react';
 import { getStatusConfig } from '../constants/i18n';
 
 const CHIP = 'cursor-pointer rounded-md border px-2 py-0.5 text-[11px] font-semibold transition';
+const HANDYMAN_NUMBER_KEY = 'sage_handyman_whatsapp';
+const DEFAULT_HANDYMAN_NUMBER = '18323056583';
+
+function readHandymanNumber() {
+    try {
+        const number = localStorage.getItem(HANDYMAN_NUMBER_KEY) || '';
+        return /^[1-9]\d{6,14}$/.test(number) ? number : DEFAULT_HANDYMAN_NUMBER;
+    } catch {
+        return DEFAULT_HANDYMAN_NUMBER;
+    }
+}
 
 export default function EditRoomModal({
     isOpen,
@@ -13,6 +24,19 @@ export default function EditRoomModal({
 }) {
     const [pendingStatus, setPendingStatus] = useState('dirty');
     const [notes, setNotes] = useState('');
+    const [handymanNumber, setHandymanNumber] = useState(readHandymanNumber);
+    const [numberInput, setNumberInput] = useState('');
+    const [editingNumber, setEditingNumber] = useState(false);
+    const [numberError, setNumberError] = useState('');
+
+    useEffect(() => {
+        if (!isOpen) return;
+        const savedNumber = readHandymanNumber();
+        setHandymanNumber(savedNumber);
+        setNumberInput(savedNumber ? `+${savedNumber}` : '');
+        setEditingNumber(!savedNumber);
+        setNumberError('');
+    }, [isOpen]);
 
     useEffect(() => {
         if (room) {
@@ -34,22 +58,37 @@ export default function EditRoomModal({
         onClose();
     };
 
-    const dispatchHandyman = (channel) => {
-        const issueText = notes.trim() || room.notes || "Urgent maintenance issue reported";
-        // Save the maintenance status together with the alert. Leaving it as
-        // pending state meant a closed dialog quietly dropped the dispatch, so
-        // the room stayed sellable while the handyman was already on the way.
-        const nextNotes = /handyman alerted/i.test(notes)
-            ? notes
-            : `${notes.trim() ? notes.trim() + ' ' : ''}(Handyman Alerted)`.trim();
-        onSave(room.id, 'maintenance', nextNotes);
-        onClose();
+    const spanish = currentLang === 'es';
 
+    const saveHandymanNumber = () => {
+        const number = numberInput.trim().replace(/[\s().-]/g, '');
+        if (!/^\+[1-9]\d{6,14}$/.test(number)) {
+            setNumberError(spanish ? 'Incluye + y el código de país.' : 'Include + and the country code.');
+            return;
+        }
+        const digits = number.slice(1);
+        try {
+            localStorage.setItem(HANDYMAN_NUMBER_KEY, digits);
+        } catch {
+            setNumberError(spanish ? 'Este navegador no pudo guardar el número.' : 'This browser could not save the number.');
+            return;
+        }
+        setHandymanNumber(digits);
+        setNumberInput(`+${digits}`);
+        setEditingNumber(false);
+        setNumberError('');
+    };
+
+    const dispatchHandyman = (channel) => {
+        if (channel === 'whatsapp' && (!handymanNumber || editingNumber)) return;
+        const issueText = notes.trim() || room.notes || "Urgent maintenance issue reported";
         const messageText = `[URGENT REPAIR] 3101 Sage Rd\nRoom: ${room.id} (${room.type}, Floor ${room.floor})\nIssue: ${issueText}\nPlease report to Front Desk upon arrival.`;
         const encoded = encodeURIComponent(messageText);
 
+        onSave(room.id, 'maintenance', notes);
+        onClose();
         if (channel === 'whatsapp') {
-            window.open(`https://wa.me/?text=${encoded}`, '_blank');
+            window.open(`https://wa.me/${handymanNumber}?text=${encoded}`, '_blank', 'noopener,noreferrer');
         } else {
             window.location.href = `sms:?&body=${encoded}`;
         }
@@ -137,24 +176,48 @@ export default function EditRoomModal({
                     <div className="flex items-center justify-between text-xs">
                         <span className="flex items-center gap-1.5 font-bold text-amber-200">
                             <i className="fa-solid fa-screwdriver-wrench text-amber-400"></i>
-                            <span>Dispatch Handyman</span>
+                            <span>{spanish ? 'Avisar a mantenimiento' : 'Contact handyman'}</span>
                         </span>
-                        <span className="rounded-md border border-amber-400/25 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">Instant Alert</span>
+                        {handymanNumber && !editingNumber && (
+                            <button type="button" onClick={() => setEditingNumber(true)} className="text-amber-200 underline">
+                                {spanish ? 'Cambiar número' : 'Change number'}
+                            </button>
+                        )}
                     </div>
+                    {editingNumber && (
+                        <div className="space-y-1.5">
+                            <label htmlFor="handyman-whatsapp-number" className="text-xs text-slate-200">
+                                {spanish ? 'Número de WhatsApp (se guarda en este navegador)' : 'WhatsApp number (saved in this browser)'}
+                            </label>
+                            <div className="flex gap-2">
+                                <input id="handyman-whatsapp-number" type="tel" placeholder="+1 555 123 4567" value={numberInput}
+                                    onChange={(event) => setNumberInput(event.target.value)}
+                                    className="min-w-0 flex-1 rounded-md border border-white/20 bg-shell-900 px-2 py-2 text-sm text-white" />
+                                <button type="button" onClick={saveHandymanNumber} className="rounded-md bg-shell-700 px-3 py-2 text-xs font-bold text-white">
+                                    {spanish ? 'Guardar número' : 'Save number'}
+                                </button>
+                            </div>
+                            {numberError && <p role="alert" className="text-xs text-rose-200">{numberError}</p>}
+                        </div>
+                    )}
+                    <p className="text-xs text-slate-300">
+                        {spanish ? 'La habitación pasa a mantenimiento. Pulsa Enviar en WhatsApp o SMS.' : 'The room moves to Maintenance. Tap Send in WhatsApp or SMS.'}
+                    </p>
                     <div className="grid grid-cols-2 gap-2">
                         <button 
                             type="button" 
                             onClick={() => dispatchHandyman('whatsapp')} 
-                            className="flex cursor-pointer items-center justify-center gap-1.5 rounded-md bg-emerald-600 px-2.5 py-2 text-xs font-bold text-white transition hover:bg-emerald-500 active:scale-95"
+                            disabled={!handymanNumber || editingNumber}
+                            className="flex cursor-pointer items-center justify-center gap-1.5 rounded-md bg-emerald-600 px-2.5 py-2 text-xs font-bold text-white transition hover:bg-emerald-500 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                            <i className="fa-brands fa-whatsapp text-sm"></i> <span>WhatsApp Handyman</span>
+                            <i className="fa-brands fa-whatsapp text-sm"></i> <span>{spanish ? 'Abrir WhatsApp' : 'Open WhatsApp'}</span>
                         </button>
                         <button 
                             type="button" 
                             onClick={() => dispatchHandyman('sms')} 
                             className="flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-white/[0.12] bg-white/[0.06] px-2.5 py-2 text-xs font-bold text-slate-200 transition hover:bg-white/[0.1] active:scale-95"
                         >
-                            <i className="fa-solid fa-comment-sms text-[11px] text-indigo-300"></i> <span>SMS Dispatch</span>
+                            <i className="fa-solid fa-comment-sms text-[11px] text-indigo-300"></i> <span>{spanish ? 'Abrir SMS' : 'Open SMS'}</span>
                         </button>
                     </div>
                 </div>
