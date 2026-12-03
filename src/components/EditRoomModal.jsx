@@ -3,11 +3,16 @@ import { getStatusConfig } from '../constants/i18n';
 
 const CHIP = 'cursor-pointer rounded-md border px-2 py-0.5 text-[11px] font-semibold transition';
 const HANDYMAN_NUMBER_KEY = 'sage_handyman_whatsapp';
-const DEFAULT_HANDYMAN_NUMBER = '18323056583';
+const DEFAULT_HANDYMAN_NUMBER = '13465691361';
+const PREVIOUS_HANDYMAN_NUMBER = '18323056583';
 
 function readHandymanNumber() {
     try {
         const number = localStorage.getItem(HANDYMAN_NUMBER_KEY) || '';
+        if (number === PREVIOUS_HANDYMAN_NUMBER) {
+            localStorage.removeItem(HANDYMAN_NUMBER_KEY);
+            return DEFAULT_HANDYMAN_NUMBER;
+        }
         return /^[1-9]\d{6,14}$/.test(number) ? number : DEFAULT_HANDYMAN_NUMBER;
     } catch {
         return DEFAULT_HANDYMAN_NUMBER;
