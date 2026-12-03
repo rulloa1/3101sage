@@ -148,6 +148,26 @@ body {
         color: #14171c !important;
         text-decoration: underline !important;
     }
+
+    /* Housekeeping request QR flyers: one page of cards, not the app shell. */
+    #printableFlyersArea,
+    #printableFlyersArea * {
+        visibility: visible !important;
+    }
+    #printableFlyersArea {
+        position: static !important;
+        max-height: none !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+    }
+    .flyer-card {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        border-color: #cbd5e1 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
 }
 
 @page {

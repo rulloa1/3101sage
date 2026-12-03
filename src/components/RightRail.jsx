@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatElapsed } from '../services/checkoutService';
 
 function Panel({ title, icon, action, children }) {
     return (
@@ -29,10 +30,13 @@ export default function RightRail({
     checkoutLog,
     todayEarlyCount,
     todayEarlyTotal,
+    openGuestRequests = [],
     onOpenEarlyCheckin,
     onOpenKeycardSleeve,
     onOpenShiftReport,
-    onOpenAddRoom
+    onOpenAddRoom,
+    onOpenFlyers,
+    onResolveGuestRequest
 }) {
     const total = rooms.length || 1;
     const clean = rooms.filter((room) => room.status === 'clean').length;
@@ -49,7 +53,8 @@ export default function RightRail({
         { label: dict.quickActionCheckIn, icon: 'fa-key', tone: 'bg-emerald-600 hover:bg-emerald-500 text-white', onClick: onOpenEarlyCheckin },
         { label: dict.keycardBtn, icon: 'fa-qrcode', tone: 'bg-blue-600 hover:bg-blue-500 text-white', onClick: onOpenKeycardSleeve },
         { label: dict.shiftReportBtn, icon: 'fa-clipboard-list', tone: 'bg-amber-500 hover:bg-amber-400 text-[#231500]', onClick: onOpenShiftReport },
-        { label: dict.addRoomBtn, icon: 'fa-plus', tone: 'bg-brand-600 hover:bg-brand-500 text-white', onClick: onOpenAddRoom }
+        { label: dict.addRoomBtn, icon: 'fa-plus', tone: 'bg-brand-600 hover:bg-brand-500 text-white', onClick: onOpenAddRoom },
+        { label: dict.flyersTitle, icon: 'fa-qrcode', tone: 'bg-shell-700 hover:bg-shell-600 text-white', onClick: onOpenFlyers }
     ];
 
     const activity = [
@@ -95,6 +100,34 @@ export default function RightRail({
                     <p className="mt-2 text-[10.5px] font-semibold text-emerald-300">${todayEarlyTotal} early check-in revenue collected today</p>
                 )}
             </Panel>
+
+            {openGuestRequests.length > 0 && (
+                <Panel
+                    title="Guest Requests"
+                    icon="fa-bell"
+                    action={<span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-300">{openGuestRequests.length} open</span>}
+                >
+                    <ul className="space-y-1.5">
+                        {openGuestRequests.map((req) => (
+                            <li key={req.id} className="flex items-center justify-between gap-2 rounded-lg bg-amber-500/[0.06] border border-amber-500/15 px-2.5 py-2">
+                                <div className="min-w-0 flex-1">
+                                    <p className="truncate text-[11px] font-bold text-white">
+                                        {dict.suiteLabel} {req.roomId} &middot; {req.label}
+                                    </p>
+                                    <p className="text-[10px] font-medium text-amber-300/90">{formatElapsed(req.requestTimestamp)}</p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => onResolveGuestRequest?.(req.id)}
+                                    className="flex-shrink-0 cursor-pointer rounded-md border border-emerald-400/30 bg-emerald-500/10 px-2 py-1 text-[10px] font-bold text-emerald-300 transition hover:bg-emerald-500/20"
+                                >
+                                    <i className="fa-solid fa-check"></i>
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                </Panel>
+            )}
 
             <Panel title="Property Snapshot" icon="fa-chart-column">
                 <dl className="space-y-2.5">

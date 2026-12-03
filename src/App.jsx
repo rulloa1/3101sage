@@ -22,6 +22,9 @@ import CashLedgerView from './components/CashLedgerView';
 import DeskBoard from './components/DeskBoard';
 import FolioEntryModal from './components/FolioEntryModal';
 import TenantStatementModal from './components/TenantStatementModal';
+import ReservationsView from './components/ReservationsView';
+import ReservationModal from './components/ReservationModal';
+import HousekeepingRequestFlyers from './components/HousekeepingRequestFlyers';
 import {
     buildStatement,
     dropEnvelopes,
@@ -32,6 +35,17 @@ import {
     recordPayment,
     saveLedger
 } from './services/folioService';
+import {
+    cancelReservation,
+    checkInReservation,
+    checkOutReservation,
+    createReservation,
+    findOpenReservationForRoom,
+    loadReservations,
+    saveReservations,
+    updateReservation,
+    updateKeyRequest
+} from './services/reservationService';
 import Toast from './components/Toast';
 
 import { getStatusConfig, i18n } from './constants/i18n';
@@ -90,6 +104,7 @@ export default function App() {
     const [isRoomListOpen, setIsRoomListOpen] = useState(false);
     const [isMemoModalOpen, setIsMemoModalOpen] = useState(false);
     const [isAddRoomOpen, setIsAddRoomOpen] = useState(false);
+    const [isFlyersOpen, setIsFlyersOpen] = useState(false);
     const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
     const [qcModalRoomId, setQcModalRoomId] = useState(null);
     const [editModalRoomId, setEditModalRoomId] = useState(null);
@@ -123,6 +138,44 @@ export default function App() {
     useEffect(() => {
         saveLedger(ledger);
     }, [ledger]);
+
+    // Direct reservations: bookings the property controls itself, tagged by
+    // source so a future OYO extranet sync can add/update 'oyo' entries
+    // without ever touching what staff booked directly.
+    const [reservations, setReservations] = useState(() => loadReservations());
+    const reservationsRef = useRef(reservations);
+    reservationsRef.current = reservations;
+    const [reservationDraft, setReservationDraft] = useState({ open: false, reservation: null });
+
+    useEffect(() => {
+        saveReservations(reservations);
+    }, [reservations]);
+
+    // Guest housekeeping requests (from the QR flyer page): kept as real
+    // records with a timestamp, not just text buried in room notes, so stale
+    // ones are visible — the same "waiting 46 days" blind spot a toast alone
+    // would create.
+    const [guestRequests, setGuestRequests] = useState(() => {
+        try {
+            const saved = JSON.parse(localStorage.getItem('sage_guest_requests') || '[]');
+            return Array.isArray(saved) ? saved : [];
+        } catch (e) {
+            return [];
+        }
+    });
+    const guestRequestsRef = useRef(guestRequests);
+    guestRequestsRef.current = guestRequests;
+
+    useEffect(() => {
+        try {
+            localStorage.setItem('sage_guest_requests', JSON.stringify(guestRequests));
+        } catch (e) {}
+    }, [guestRequests]);
+
+    const openGuestRequests = useMemo(
+        () => guestRequests.filter(r => !r.resolvedAt).sort((a, b) => a.requestTimestamp - b.requestTimestamp),
+        [guestRequests]
+    );
 
     // 2. TOAST HELPER
     const showToast = useCallback((message, icon = 'fa-circle-check text-emerald-400') => {
@@ -241,6 +294,39 @@ export default function App() {
                 showToast(`Early check-in logged for Room ${data.record.roomId}`, "fa-hand-holding-dollar text-emerald-400");
             }
 
+            if (data.type === 'GUEST_REQUEST' && data.roomId) {
+                const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                const label = data.label || data.requestType || 'Guest request';
+                const detail = data.note ? `${label}: ${data.note}` : label;
+
+                setInventory(prev => ({
+                    ...prev,
+                    rooms: prev.rooms.map(r => {
+                        if (r.id !== data.roomId) return r;
+                        const tag = `Guest request — ${detail} (${timeStr})`;
+                        return { ...r, notes: r.notes ? `${r.notes} | ${tag}` : tag };
+                    })
+                }));
+
+                const id = data.id || `GR_${data.requestTimestamp || Date.now()}`;
+                if (!guestRequestsRef.current.some(r => r.id === id)) {
+                    setGuestRequests(prev => [...prev, {
+                        id, roomId: data.roomId, label, note: data.note || '',
+                        requestTimestamp: data.requestTimestamp || Date.now(), resolvedAt: null
+                    }]);
+                }
+
+                playChime(392.0, 0.3);
+                playChime(493.88, 0.3);
+                showToast(`Room ${data.roomId}: ${detail}`, 'fa-bell text-amber-400');
+                return;
+            }
+
+            if (data.type === 'GUEST_REQUEST_RESOLVED' && data.id) {
+                setGuestRequests(prev => prev.map(r => (r.id === data.id ? { ...r, resolvedAt: data.resolvedAt || Date.now() } : r)));
+                return;
+            }
+
             if (data.type === 'CHECKOUT_LOG_SYNC' && Array.isArray(data.log)) {
                 setCheckoutLog(data.log);
                 saveCheckoutLog(data.log);
@@ -278,6 +364,8 @@ export default function App() {
                 setIsAddRoomOpen(false);
                 setQcModalRoomId(null);
                 setEditModalRoomId(null);
+                setReservationDraft({ open: false, reservation: null });
+                setIsFlyersOpen(false);
             }
         };
         window.addEventListener('keydown', handleKeyDown);
@@ -359,6 +447,77 @@ export default function App() {
             `Dropped $${result.total.toFixed(2)} in ${result.count} envelope${result.count === 1 ? '' : 's'} — ${result.dropId}`,
             'fa-money-bill-transfer text-amber-400'
         );
+    };
+
+    // ---- RESERVATIONS (direct bookings, independent of OYO)
+    const applyReservations = (next) => {
+        reservationsRef.current = next;
+        setReservations(next);
+    };
+
+    const handleKeyRequest = (id, etaMinutes) => {
+        applyReservations(updateKeyRequest(reservationsRef.current, id, etaMinutes));
+    };
+
+    const handleNewReservation = () => setReservationDraft({ open: true, reservation: null });
+    const handleEditReservation = (reservation) => setReservationDraft({ open: true, reservation });
+    const closeReservationModal = () => setReservationDraft({ open: false, reservation: null });
+
+    const handleSubmitReservation = (fields) => {
+        const editing = reservationDraft.reservation;
+        if (editing) {
+            applyReservations(updateReservation(reservationsRef.current, editing.id, fields));
+            showToast(`${dict.resUpdated} ${fields.guestName}`, 'fa-calendar-check text-brand-400');
+        } else {
+            applyReservations(createReservation(reservationsRef.current, fields));
+            showToast(`${dict.resCreated} ${fields.guestName}`, 'fa-calendar-check text-emerald-400');
+        }
+    };
+
+    const handleCheckInReservation = (reservation) => {
+        reservation = reservationsRef.current.find(entry => entry.id === reservation.id);
+        if (!reservation || reservation.status !== 'upcoming') return;
+        if (!reservation.roomId) {
+            showToast(dict.resNeedsRoom, 'fa-triangle-exclamation text-amber-400');
+            return;
+        }
+        const target = rooms.find(r => r.id === reservation.roomId);
+        if (!target) {
+            showToast(dict.resNeedsRoom, 'fa-triangle-exclamation text-amber-400');
+            return;
+        }
+        if (reservation.waitingForKeyAt && target.status !== 'clean') return;
+
+        applyReservations(checkInReservation(reservationsRef.current, reservation.id));
+
+        const updated = rooms.map(r => (
+            r.id === reservation.roomId
+                ? { ...r, status: 'occupied', cleaningStartedAt: null }
+                : r
+        ));
+        persistRooms(updated, true);
+        playChime(659.25, 0.3);
+        showToast(`${reservation.guestName} ${dict.resCheckedIn} — ${dict.suiteLabel} ${reservation.roomId}`, 'fa-key text-emerald-400');
+    };
+
+    const handleCheckOutReservation = (reservation) => {
+        applyReservations(checkOutReservation(reservationsRef.current, reservation.id));
+        if (reservation.roomId && rooms.some(r => r.id === reservation.roomId)) {
+            handleCheckout(reservation.roomId, reservation.guestName);
+        } else {
+            showToast(`${reservation.guestName} ${dict.resCheckedOut}`, 'fa-right-from-bracket text-blue-400');
+        }
+    };
+
+    const handleResolveGuestRequest = (id) => {
+        const resolvedAt = Date.now();
+        setGuestRequests(prev => prev.map(r => (r.id === id ? { ...r, resolvedAt } : r)));
+        syncService.publish({ type: 'GUEST_REQUEST_RESOLVED', id, resolvedAt });
+    };
+
+    const handleCancelReservation = (reservation) => {
+        applyReservations(cancelReservation(reservationsRef.current, reservation.id));
+        showToast(`${dict.resCancelled} ${reservation.guestName}`, 'fa-xmark text-rose-400');
     };
 
     const statementRoom = useMemo(
@@ -604,6 +763,13 @@ export default function App() {
         const target = rooms.find(r => r.id === roomId);
         if (!target) return;
 
+        // A direct reservation checking out here IS that reservation ending —
+        // close it too so staff never have to repeat the action in Reservations.
+        const openReservation = findOpenReservationForRoom(reservationsRef.current, roomId);
+        if (openReservation) {
+            applyReservations(checkOutReservation(reservationsRef.current, openReservation.id));
+        }
+
         // Log the checkout
         const entry = {
             id: 'CO_' + Date.now(),
@@ -707,6 +873,7 @@ export default function App() {
                 onOpenKeycardSleeve={() => setIsKeycardSleeveOpen(true)}
                 onOpenShiftReport={() => setIsShiftReportOpen(true)}
                 onOpenRoomList={() => setIsRoomListOpen(true)}
+                onOpenFlyers={() => setIsFlyersOpen(true)}
             />
 
             <div className="flex min-w-0 flex-1 flex-col">
@@ -848,6 +1015,20 @@ export default function App() {
                                 <AuditView onOpenMemo={() => setIsMemoModalOpen(true)} />
                             )}
 
+                            {activeView === 'reservations' && (
+                                <ReservationsView
+                                    rooms={rooms}
+                                    reservations={reservations}
+                                    dict={dict}
+                                    onNew={handleNewReservation}
+                                    onEdit={handleEditReservation}
+                                    onCheckIn={handleCheckInReservation}
+                                    onKeyRequest={handleKeyRequest}
+                                    onCheckOut={handleCheckOutReservation}
+                                    onCancel={handleCancelReservation}
+                                />
+                            )}
+
                             {activeView === 'ledger' && (
                                 <CashLedgerView
                                     rooms={rooms}
@@ -879,6 +1060,15 @@ export default function App() {
                                 onClose={() => setStatementRoomId(null)}
                                 showToast={showToast}
                             />
+
+                            <ReservationModal
+                                isOpen={reservationDraft.open}
+                                reservation={reservationDraft.reservation}
+                                rooms={rooms}
+                                dict={dict}
+                                onClose={closeReservationModal}
+                                onSubmit={handleSubmitReservation}
+                            />
                         </main>
                     </div>
 
@@ -889,10 +1079,13 @@ export default function App() {
                             checkoutLog={checkoutLog}
                             todayEarlyCount={todayEarlyFees.length}
                             todayEarlyTotal={todayEarlyTotal}
+                            openGuestRequests={openGuestRequests}
                             onOpenEarlyCheckin={() => setIsEarlyCheckinOpen(true)}
                             onOpenKeycardSleeve={() => setIsKeycardSleeveOpen(true)}
                             onOpenShiftReport={() => setIsShiftReportOpen(true)}
                             onOpenAddRoom={() => setIsAddRoomOpen(true)}
+                            onOpenFlyers={() => setIsFlyersOpen(true)}
+                            onResolveGuestRequest={handleResolveGuestRequest}
                         />
                     )}
                 </div>
@@ -964,6 +1157,13 @@ export default function App() {
                 inventory={inventory}
                 onImport={handleImportRoomList}
                 onResetModel={openResetConfirm}
+            />
+
+            <HousekeepingRequestFlyers
+                isOpen={isFlyersOpen}
+                onClose={() => setIsFlyersOpen(false)}
+                rooms={rooms}
+                dict={dict}
             />
 
             <AddRoomModal

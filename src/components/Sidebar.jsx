@@ -5,6 +5,7 @@ import propertyPhoto from '../assets/hotel-front-desk-parc.jpg';
 const NAV = [
     { id: 'desk', icon: 'fa-desktop', key: 'frontDeskTab' },
     { id: 'housekeeping', icon: 'fa-broom', key: 'housekeepingTab' },
+    { id: 'reservations', icon: 'fa-calendar-check', key: 'reservationsTab' },
     { id: 'ledger', icon: 'fa-cash-register', key: 'ledgerTab' },
     { id: 'audit', icon: 'fa-file-shield', key: 'auditTab' }
 ];
@@ -23,7 +24,8 @@ export default function Sidebar({
     onOpenEarlyCheckin,
     onOpenKeycardSleeve,
     onOpenShiftReport,
-    onOpenRoomList
+    onOpenRoomList,
+    onOpenFlyers
 }) {
     return (
         <aside className="hidden w-[236px] shrink-0 flex-col border-r border-white/[0.06] bg-shell-900 px-4 py-5 lg:flex">
@@ -97,6 +99,10 @@ export default function Sidebar({
                     <button type="button" onClick={onOpenShiftReport} className={TOOL_BUTTON}>
                         <i className="fa-solid fa-clipboard-list w-4 text-center text-[12px] text-brand-400" aria-hidden="true"></i>
                         {dict.shiftReportBtn}
+                    </button>
+                    <button type="button" onClick={onOpenFlyers} className={TOOL_BUTTON}>
+                        <i className="fa-solid fa-qrcode w-4 text-center text-[12px] text-amber-400" aria-hidden="true"></i>
+                        {dict.flyersTitle}
                     </button>
                     <a href={OYO_LISTING_URL} target="_blank" rel="noopener noreferrer" className={TOOL_BUTTON}>
                         <i className="fa-solid fa-arrow-up-right-from-square w-4 text-center text-[12px] text-slate-500" aria-hidden="true"></i>
