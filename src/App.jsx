@@ -840,6 +840,7 @@ export default function App() {
                                     onOpenQc={(id) => setQcModalRoomId(id)}
                                     onOpenEdit={(id) => setEditModalRoomId(id)}
                                     onCheckout={handleCheckout}
+                                    checkoutLog={checkoutLog}
                                 />
                             )}
 
@@ -881,7 +882,7 @@ export default function App() {
                         </main>
                     </div>
 
-                    {activeView !== 'audit' && (
+                    {activeView !== 'audit' && activeView !== 'housekeeping' && (
                         <RightRail
                             dict={dict}
                             rooms={rooms}
