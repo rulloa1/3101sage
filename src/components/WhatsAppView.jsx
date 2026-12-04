@@ -1,0 +1,212 @@
+import React, { useEffect, useMemo, useState } from 'react';
+
+function timeLabel(ts) {
+    if (!ts) return '';
+    const date = new Date(ts);
+    const sameDay = date.toDateString() === new Date().toDateString();
+    return sameDay
+        ? date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+        : date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+}
+
+function ConversationRow({ conv, rooms, active, dict, onSelect }) {
+    const room = rooms.find((r) => r.id === conv.roomId);
+    return (
+        <button
+            type="button"
+            onClick={() => onSelect(conv.phone)}
+            className={`flex w-full items-start gap-2.5 rounded-lg px-3 py-2.5 text-left transition ${
+                active ? 'bg-brand-600/15 border border-brand-500/30' : 'border border-transparent hover:bg-white/[0.04]'
+            }`}
+        >
+            <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-300">
+                <i className="fa-brands fa-whatsapp text-sm"></i>
+            </div>
+            <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-[12px] font-bold text-white">
+                        {conv.guestName || room ? `${dict.suiteLabel} ${room?.id}` : conv.phone}
+                    </span>
+                    <span className="flex-shrink-0 text-[10px] font-medium text-slate-500">{timeLabel(conv.lastAt)}</span>
+                </div>
+                <p className="mt-0.5 truncate text-[11px] text-slate-400">
+                    {conv.lastDirection === 'out' ? `${dict.waYou}: ` : ''}{conv.lastBody}
+                </p>
+                <p className="mt-0.5 truncate text-[10px] text-slate-500">{conv.phone}</p>
+            </div>
+            {conv.unread && <span className="mt-1 h-2 w-2 flex-shrink-0 rounded-full bg-brand-500" aria-hidden="true"></span>}
+        </button>
+    );
+}
+
+function MessageBubble({ message, dict }) {
+    const isOut = message.direction === 'out';
+    return (
+        <div className={`flex ${isOut ? 'justify-end' : 'justify-start'}`}>
+            <div className={`max-w-[80%] rounded-xl px-3 py-2 text-[12.5px] leading-relaxed ${
+                isOut ? 'bg-brand-600 text-white' : 'bg-shell-900 text-slate-100 border border-white/[0.06]'
+            }`}>
+                <p className="whitespace-pre-wrap break-words">{message.body}</p>
+                <p className={`mt-1 text-[9.5px] ${isOut ? 'text-white/70' : 'text-slate-500'}`}>{timeLabel(message.timestamp)}</p>
+            </div>
+        </div>
+    );
+}
+
+export default function WhatsAppView({
+    dict,
+    rooms,
+    configured,
+    conversations,
+    activePhone,
+    thread,
+    loading,
+    error,
+    onSelectConversation,
+    onSend,
+    onLinkRoom,
+    onRetry
+}) {
+    const [draft, setDraft] = useState('');
+    const [sending, setSending] = useState(false);
+    const [linking, setLinking] = useState(false);
+
+    useEffect(() => {
+        setDraft('');
+    }, [activePhone]);
+
+    const activeConversation = useMemo(
+        () => conversations.find((c) => c.phone === activePhone) || null,
+        [conversations, activePhone]
+    );
+
+    if (!configured) {
+        return (
+            <section className="flex h-[60vh] flex-col items-center justify-center rounded-xl border border-dashed border-white/15 bg-shell-850 px-6 text-center">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-300">
+                    <i className="fa-brands fa-whatsapp text-xl"></i>
+                </div>
+                <h2 className="mt-3 font-display text-[20px] text-white">{dict.waUnconfiguredTitle}</h2>
+                <p className="mt-1.5 max-w-sm text-[11.5px] leading-relaxed text-slate-400">{dict.waUnconfiguredDesc}</p>
+            </section>
+        );
+    }
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        if (!draft.trim() || !activePhone || sending) return;
+        setSending(true);
+        try {
+            await onSend(activePhone, draft.trim());
+            setDraft('');
+        } finally {
+            setSending(false);
+        }
+    };
+
+    return (
+        <section className="grid h-[70vh] grid-cols-1 gap-3.5 rounded-xl border border-white/[0.07] bg-shell-850 p-3 sm:grid-cols-[280px_1fr]">
+            {/* Conversation list */}
+            <div className="flex min-h-0 flex-col border-b border-white/[0.07] pb-3 sm:border-b-0 sm:border-r sm:pb-0 sm:pr-3">
+                <div className="mb-2 px-1">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">{dict.waTitle}</p>
+                    <h2 className="font-display text-[18px] leading-tight text-white">{dict.messagesTab}</h2>
+                </div>
+
+                {error && (
+                    <div className="mx-1 mb-2 flex items-center justify-between gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-2 text-[10.5px] font-semibold text-rose-200">
+                        <span className="truncate">{dict.waLoadFailed}</span>
+                        <button type="button" onClick={onRetry} className="flex-shrink-0 cursor-pointer rounded-md bg-rose-500/20 px-2 py-1 text-rose-100 hover:bg-rose-500/30">
+                            {dict.waRetry}
+                        </button>
+                    </div>
+                )}
+
+                <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
+                    {conversations.length === 0 && !loading ? (
+                        <div className="px-2 py-6 text-center">
+                            <p className="text-[12px] font-bold text-white">{dict.waNoConversations}</p>
+                            <p className="mt-1 text-[11px] text-slate-500">{dict.waNoConversationsDesc}</p>
+                        </div>
+                    ) : (
+                        conversations.map((conv) => (
+                            <ConversationRow
+                                key={conv.phone}
+                                conv={conv}
+                                rooms={rooms}
+                                dict={dict}
+                                active={conv.phone === activePhone}
+                                onSelect={onSelectConversation}
+                            />
+                        ))
+                    )}
+                </div>
+            </div>
+
+            {/* Thread */}
+            <div className="flex min-h-0 flex-col">
+                {!activePhone ? (
+                    <div className="flex flex-1 items-center justify-center text-[12px] font-medium text-slate-500">
+                        {dict.waSelectConversation}
+                    </div>
+                ) : (
+                    <>
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] pb-2.5">
+                            <div className="min-w-0">
+                                <p className="truncate text-[13px] font-bold text-white">{activeConversation?.phone}</p>
+                                <p className="truncate text-[10.5px] text-slate-500">
+                                    {activeConversation?.roomId
+                                        ? `${dict.waLinkedRoom}: ${dict.suiteLabel} ${activeConversation.roomId}`
+                                        : dict.waUnlinked}
+                                </p>
+                            </div>
+                            <select
+                                disabled={linking}
+                                value={activeConversation?.roomId ?? ''}
+                                onChange={async (e) => {
+                                    const roomId = e.target.value ? Number(e.target.value) : null;
+                                    setLinking(true);
+                                    try {
+                                        await onLinkRoom(activePhone, roomId);
+                                    } finally {
+                                        setLinking(false);
+                                    }
+                                }}
+                                className="rounded-lg border border-white/[0.08] bg-shell-900 py-1.5 pl-2.5 pr-7 text-[11px] font-semibold text-stone-200 outline-none focus:ring-2 focus:ring-brand-500/30 [&_option]:bg-shell-850"
+                            >
+                                <option value="">{dict.waLinkToRoom}</option>
+                                {rooms.map((r) => (
+                                    <option key={r.id} value={r.id}>{dict.suiteLabel} {r.id} &middot; {r.type}</option>
+                                ))}
+                            </select>
+                        </div>
+
+                        <div className="my-2 min-h-0 flex-1 space-y-2 overflow-y-auto px-1">
+                            {(thread || []).map((message) => (
+                                <MessageBubble key={message.id} message={message} dict={dict} />
+                            ))}
+                        </div>
+
+                        <form onSubmit={handleSubmit} className="flex items-center gap-2 border-t border-white/[0.07] pt-2.5">
+                            <input
+                                type="text"
+                                value={draft}
+                                onChange={(e) => setDraft(e.target.value)}
+                                placeholder={dict.waTypeMessage}
+                                className="flex-1 rounded-lg border border-white/[0.08] bg-shell-900 px-3 py-2 text-[12px] font-medium text-slate-100 placeholder:text-slate-500 outline-none focus:border-brand-500/50 focus:ring-2 focus:ring-brand-500/20"
+                            />
+                            <button
+                                type="submit"
+                                disabled={!draft.trim() || sending}
+                                className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-[11.5px] font-bold text-white transition hover:bg-emerald-500 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                                <i className="fa-solid fa-paper-plane text-[11px]"></i>
+                                {sending ? dict.waSending : dict.waSend}
+                            </button>
+                        </form>
+                    </>
+                )}
+            </div>
+        </section>
+    );
+}

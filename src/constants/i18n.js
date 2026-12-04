@@ -213,7 +213,28 @@ export const i18n = {
         flyerOpenPage: "Open page",
         flyersTitle: "Housekeeping Request Flyers",
         flyersSubtitle: "Printable QR flyer per suite · guest requests sync live to Housekeeping/Front Desk",
-        flyersPrint: "Print all flyers"
+        flyersPrint: "Print all flyers",
+
+        // WhatsApp messages (real two-way, via the Cloudflare Worker + Twilio)
+        messagesTab: "Messages",
+        waTitle: "WhatsApp",
+        waSubtitle: "Live two-way messages with guests and the handyman",
+        waUnconfiguredTitle: "WhatsApp bridge not connected yet",
+        waUnconfiguredDesc: "Deploy the Cloudflare Worker and set WHATSAPP_API_BASE in src/constants/integrations.js — see worker/README.md.",
+        waNoConversations: "No conversations yet",
+        waNoConversationsDesc: "Messages a guest or the handyman sends over WhatsApp will show up here.",
+        waSelectConversation: "Select a conversation to view messages",
+        waTypeMessage: "Type a message...",
+        waSend: "Send",
+        waSending: "Sending...",
+        waLinkedRoom: "Linked suite",
+        waLinkToRoom: "Link to suite",
+        waUnlinked: "Not linked to a suite",
+        waGuestNamePlaceholder: "Guest name (optional)",
+        waNewMessageToast: "New WhatsApp message",
+        waLoadFailed: "Couldn't reach the WhatsApp bridge",
+        waRetry: "Retry",
+        waYou: "You"
     },
     es: {
         allSuites: "Todas",
@@ -429,7 +450,28 @@ export const i18n = {
         flyerOpenPage: "Abrir página",
         flyersTitle: "Folletos QR de Solicitudes de Limpieza",
         flyersSubtitle: "Folleto QR imprimible por suite · las solicitudes llegan en vivo a Limpieza/Recepción",
-        flyersPrint: "Imprimir todos los folletos"
+        flyersPrint: "Imprimir todos los folletos",
+
+        // Mensajes de WhatsApp (bidireccional real, vía Cloudflare Worker + Twilio)
+        messagesTab: "Mensajes",
+        waTitle: "WhatsApp",
+        waSubtitle: "Mensajes en vivo y bidireccionales con huéspedes y el técnico",
+        waUnconfiguredTitle: "El puente de WhatsApp aún no está conectado",
+        waUnconfiguredDesc: "Despliega el Cloudflare Worker y configura WHATSAPP_API_BASE en src/constants/integrations.js — ver worker/README.md.",
+        waNoConversations: "Aún no hay conversaciones",
+        waNoConversationsDesc: "Los mensajes que un huésped o el técnico envíen por WhatsApp aparecerán aquí.",
+        waSelectConversation: "Selecciona una conversación para ver los mensajes",
+        waTypeMessage: "Escribe un mensaje...",
+        waSend: "Enviar",
+        waSending: "Enviando...",
+        waLinkedRoom: "Suite vinculada",
+        waLinkToRoom: "Vincular a suite",
+        waUnlinked: "Sin vincular a una suite",
+        waGuestNamePlaceholder: "Nombre del huésped (opcional)",
+        waNewMessageToast: "Nuevo mensaje de WhatsApp",
+        waLoadFailed: "No se pudo conectar con el puente de WhatsApp",
+        waRetry: "Reintentar",
+        waYou: "Tú"
     }
 };
 

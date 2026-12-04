@@ -3,11 +3,12 @@ import { OYO_LOGO, OYO_LISTING_URL, PROPERTY } from '../constants/brand';
 import propertyPhoto from '../assets/hotel-front-desk-parc.jpg';
 
 const NAV = [
-    { id: 'desk', icon: 'fa-desktop', key: 'frontDeskTab' },
-    { id: 'housekeeping', icon: 'fa-broom', key: 'housekeepingTab' },
-    { id: 'reservations', icon: 'fa-calendar-check', key: 'reservationsTab' },
-    { id: 'ledger', icon: 'fa-cash-register', key: 'ledgerTab' },
-    { id: 'audit', icon: 'fa-file-shield', key: 'auditTab' }
+    { id: 'desk', icon: 'fa-solid fa-desktop', key: 'frontDeskTab' },
+    { id: 'housekeeping', icon: 'fa-solid fa-broom', key: 'housekeepingTab' },
+    { id: 'reservations', icon: 'fa-solid fa-calendar-check', key: 'reservationsTab' },
+    { id: 'messages', icon: 'fa-brands fa-whatsapp', key: 'messagesTab' },
+    { id: 'ledger', icon: 'fa-solid fa-cash-register', key: 'ledgerTab' },
+    { id: 'audit', icon: 'fa-solid fa-file-shield', key: 'auditTab' }
 ];
 
 const TOOL_BUTTON =
@@ -25,7 +26,8 @@ export default function Sidebar({
     onOpenKeycardSleeve,
     onOpenShiftReport,
     onOpenRoomList,
-    onOpenFlyers
+    onOpenFlyers,
+    unreadMessages = 0
 }) {
     return (
         <aside className="hidden w-[236px] shrink-0 flex-col border-r border-white/[0.06] bg-shell-900 px-4 py-5 lg:flex">
@@ -54,8 +56,11 @@ export default function Sidebar({
                                     : 'text-slate-400 hover:bg-white/[0.06] hover:text-white'
                             }`}
                         >
-                            <i className={`fa-solid ${item.icon} w-4 text-center text-[13px]`} aria-hidden="true"></i>
+                            <i className={`${item.icon} w-4 text-center text-[13px]`} aria-hidden="true"></i>
                             <span className="truncate">{dict[item.key]}</span>
+                            {item.id === 'messages' && unreadMessages > 0 && (
+                                <span className="ml-auto rounded-full bg-emerald-500 px-1.5 py-0.5 text-[10px] font-bold text-white">{unreadMessages}</span>
+                            )}
                         </button>
                     );
                 })}

@@ -25,6 +25,14 @@ import TenantStatementModal from './components/TenantStatementModal';
 import ReservationsView from './components/ReservationsView';
 import ReservationModal from './components/ReservationModal';
 import HousekeepingRequestFlyers from './components/HousekeepingRequestFlyers';
+import WhatsAppView from './components/WhatsAppView';
+import {
+    fetchConversations as fetchWhatsAppConversations,
+    fetchMessages as fetchWhatsAppMessages,
+    sendWhatsAppMessage,
+    tagConversation as tagWhatsAppConversation,
+    isWhatsAppConfigured
+} from './services/whatsappService';
 import {
     buildStatement,
     dropEnvelopes,
@@ -151,6 +159,61 @@ export default function App() {
     useEffect(() => {
         saveReservations(reservations);
     }, [reservations]);
+
+    // WhatsApp (real two-way, via the Cloudflare Worker + Twilio bridge —
+    // see worker/README.md). The Worker is the source of truth; this is a
+    // thin client-side cache so the active thread doesn't re-fetch on every
+    // keystroke, plus whatever a live WHATSAPP_MESSAGE sync event appends.
+    const whatsappConfigured = isWhatsAppConfigured();
+    const [whatsappConversations, setWhatsappConversations] = useState([]);
+    const [whatsappThreads, setWhatsappThreads] = useState({});
+    const [whatsappActivePhone, setWhatsappActivePhone] = useState(null);
+    const [whatsappError, setWhatsappError] = useState(null);
+    const [whatsappLoading, setWhatsappLoading] = useState(false);
+    const whatsappActivePhoneRef = useRef(null);
+    whatsappActivePhoneRef.current = whatsappActivePhone;
+
+    const loadWhatsAppConversations = useCallback(() => {
+        if (!whatsappConfigured) return;
+        setWhatsappLoading(true);
+        setWhatsappError(null);
+        fetchWhatsAppConversations()
+            .then(setWhatsappConversations)
+            .catch(() => setWhatsappError('load'))
+            .finally(() => setWhatsappLoading(false));
+    }, [whatsappConfigured]);
+
+    const handleSelectWhatsAppConversation = useCallback((phone) => {
+        setWhatsappActivePhone(phone);
+        setWhatsappConversations(prev => prev.map(c => (c.phone === phone ? { ...c, unread: false } : c)));
+        tagWhatsAppConversation(phone, { markRead: true }).catch(() => {});
+        if (!whatsappThreads[phone]) {
+            fetchWhatsAppMessages(phone)
+                .then((messages) => setWhatsappThreads(prev => ({ ...prev, [phone]: messages })))
+                .catch(() => setWhatsappError('thread'));
+        }
+    }, [whatsappThreads]);
+
+    const handleSendWhatsApp = useCallback(async (phone, body) => {
+        const result = await sendWhatsAppMessage(phone, body);
+        setWhatsappThreads(prev => ({ ...prev, [phone]: [...(prev[phone] || []), result.message] }));
+        setWhatsappConversations(prev => {
+            const exists = prev.some(c => c.phone === phone);
+            const touched = { phone, lastBody: body, lastAt: result.message.timestamp, lastDirection: 'out', unread: false };
+            return exists
+                ? prev.map(c => (c.phone === phone ? { ...c, ...touched } : c))
+                : [{ ...touched, roomId: null, guestName: '' }, ...prev];
+        });
+    }, []);
+
+    const handleLinkWhatsAppRoom = useCallback(async (phone, roomId) => {
+        await tagWhatsAppConversation(phone, { roomId });
+        setWhatsappConversations(prev => prev.map(c => (c.phone === phone ? { ...c, roomId } : c)));
+    }, []);
+
+    useEffect(() => {
+        loadWhatsAppConversations();
+    }, [loadWhatsAppConversations]);
 
     // Guest housekeeping requests (from the QR flyer page): kept as real
     // records with a timestamp, not just text buried in room notes, so stale
@@ -331,6 +394,35 @@ export default function App() {
             if (data.type === 'CHECKOUT_LOG_SYNC' && Array.isArray(data.log)) {
                 setCheckoutLog(data.log);
                 saveCheckoutLog(data.log);
+            }
+
+            if (data.type === 'WHATSAPP_MESSAGE' && data.phone && data.message) {
+                const { phone, message } = data;
+                const isOpenThread = whatsappActivePhoneRef.current === phone;
+
+                setWhatsappThreads(prev => (
+                    prev[phone] ? { ...prev, [phone]: [...prev[phone], message] } : prev
+                ));
+
+                setWhatsappConversations(prev => {
+                    const touched = {
+                        phone,
+                        lastBody: message.body,
+                        lastAt: message.timestamp,
+                        lastDirection: message.direction,
+                        unread: message.direction === 'in' && !isOpenThread
+                    };
+                    const exists = prev.some(c => c.phone === phone);
+                    return exists
+                        ? prev.map(c => (c.phone === phone ? { ...c, ...touched } : c))
+                        : [{ ...touched, roomId: null, guestName: data.profileName || '' }, ...prev];
+                });
+
+                if (message.direction === 'in') {
+                    const activeDict = i18n[langRef.current] || i18n.en;
+                    showToast(`${activeDict.waNewMessageToast}: ${message.body}`.slice(0, 90), 'fa-brands fa-whatsapp text-emerald-400');
+                    playChime(698.46, 0.22);
+                }
             }
         });
 
@@ -860,6 +952,11 @@ export default function App() {
         [rooms]
     );
 
+    const unreadMessages = useMemo(
+        () => whatsappConversations.filter(c => c.unread).length,
+        [whatsappConversations]
+    );
+
     return (
         <div className="app-shell flex min-h-screen bg-shell-950 font-sans text-slate-200 antialiased">
             {/* Keyboard users skip the shell chrome */}
@@ -883,6 +980,7 @@ export default function App() {
                 onOpenShiftReport={() => setIsShiftReportOpen(true)}
                 onOpenRoomList={() => setIsRoomListOpen(true)}
                 onOpenFlyers={() => setIsFlyersOpen(true)}
+                unreadMessages={unreadMessages}
             />
 
             <div className="flex min-w-0 flex-1 flex-col">
@@ -898,6 +996,7 @@ export default function App() {
                     forceCloudResync={handleForceResync}
                     onOpenRoomList={() => setIsRoomListOpen(true)}
                     maintenanceCount={maintenanceCount}
+                    unreadMessages={unreadMessages}
                 />
 
                 <div className="mx-auto flex w-full max-w-[1600px] flex-1 items-start gap-4 px-3 py-3.5 sm:px-4 xl:px-5">
@@ -1038,6 +1137,23 @@ export default function App() {
                                 />
                             )}
 
+                            {activeView === 'messages' && (
+                                <WhatsAppView
+                                    dict={dict}
+                                    rooms={rooms}
+                                    configured={whatsappConfigured}
+                                    conversations={whatsappConversations}
+                                    activePhone={whatsappActivePhone}
+                                    thread={whatsappThreads[whatsappActivePhone]}
+                                    loading={whatsappLoading}
+                                    error={whatsappError}
+                                    onSelectConversation={handleSelectWhatsAppConversation}
+                                    onSend={handleSendWhatsApp}
+                                    onLinkRoom={handleLinkWhatsAppRoom}
+                                    onRetry={loadWhatsAppConversations}
+                                />
+                            )}
+
                             {activeView === 'ledger' && (
                                 <CashLedgerView
                                     rooms={rooms}
@@ -1081,7 +1197,7 @@ export default function App() {
                         </main>
                     </div>
 
-                    {activeView !== 'audit' && activeView !== 'housekeeping' && (
+                    {activeView !== 'audit' && activeView !== 'housekeeping' && activeView !== 'messages' && (
                         <RightRail
                             dict={dict}
                             rooms={rooms}

@@ -1,0 +1,20 @@
+name = "roomsync-whatsapp"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+
+# Not a secret — must match CLOUD_SYNC_TOPIC in src/services/syncService.js
+# so an incoming/outgoing WhatsApp message reaches every open dashboard tab
+# over the same ntfy.sh channel the rest of the app already uses.
+[vars]
+NTFY_TOPIC = "roomsync_3101_sage_operations_v2"
+
+# Run `wrangler kv namespace create WHATSAPP_KV` and paste the returned id
+# below before the first `wrangler deploy`.
+[[kv_namespaces]]
+binding = "WHATSAPP_KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+
+# Secrets (never put these here — set with `wrangler secret put <NAME>`):
+#   TWILIO_ACCOUNT_SID
+#   TWILIO_AUTH_TOKEN
+#   TWILIO_WHATSAPP_FROM   e.g. +14155238886 (no "whatsapp:" prefix, no quotes needed by wrangler)

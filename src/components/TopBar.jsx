@@ -2,11 +2,12 @@ import React from 'react';
 import { OYO_LOGO, PROPERTY } from '../constants/brand';
 
 const NAV = [
-    { id: 'desk', icon: 'fa-desktop', key: 'frontDeskTab' },
-    { id: 'housekeeping', icon: 'fa-broom', key: 'housekeepingTab' },
-    { id: 'reservations', icon: 'fa-calendar-check', key: 'reservationsTab' },
-    { id: 'ledger', icon: 'fa-cash-register', key: 'ledgerTab' },
-    { id: 'audit', icon: 'fa-file-shield', key: 'auditTab' }
+    { id: 'desk', icon: 'fa-solid fa-desktop', key: 'frontDeskTab' },
+    { id: 'housekeeping', icon: 'fa-solid fa-broom', key: 'housekeepingTab' },
+    { id: 'reservations', icon: 'fa-solid fa-calendar-check', key: 'reservationsTab' },
+    { id: 'messages', icon: 'fa-brands fa-whatsapp', key: 'messagesTab' },
+    { id: 'ledger', icon: 'fa-solid fa-cash-register', key: 'ledgerTab' },
+    { id: 'audit', icon: 'fa-solid fa-file-shield', key: 'auditTab' }
 ];
 
 const ICON_BUTTON =
@@ -23,7 +24,8 @@ export default function TopBar({
     cloudStatus,
     forceCloudResync,
     onOpenRoomList,
-    maintenanceCount
+    maintenanceCount,
+    unreadMessages = 0
 }) {
     return (
         <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-shell-900/95 backdrop-blur-md">
@@ -117,8 +119,11 @@ export default function TopBar({
                                 isActive ? 'bg-white/[0.09] text-white ring-1 ring-inset ring-white/10' : 'text-slate-400 hover:bg-white/[0.06] hover:text-white'
                             }`}
                         >
-                            <i className={`fa-solid ${item.icon} text-[11px]`} aria-hidden="true"></i>
+                            <i className={`${item.icon} text-[11px]`} aria-hidden="true"></i>
                             {dict[item.key]}
+                            {item.id === 'messages' && unreadMessages > 0 && (
+                                <span className="rounded-full bg-emerald-500 px-1.5 py-0.5 text-[9px] font-bold text-white">{unreadMessages}</span>
+                            )}
                         </button>
                     );
                 })}
