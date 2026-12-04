@@ -42,6 +42,12 @@ export default function TenantBalance({ statement }) {
     return (
         <main className="min-h-screen bg-shell-950 px-4 py-6 text-slate-200">
             <div className="mx-auto w-full max-w-sm space-y-3">
+                {import.meta.env.VITE_DEMO && (
+                    <a href="#" className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-amber-400/30 bg-amber-500/10 px-3 text-[12px] font-semibold text-amber-200">
+                        <i className="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                        Demo: back to front desk (this is what the guest sees on their phone)
+                    </a>
+                )}
                 <header className="flex items-center gap-3">
                     <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white p-1.5">
                         <img src={OYO_LOGO} alt="OYO" className="h-full w-full object-contain" />

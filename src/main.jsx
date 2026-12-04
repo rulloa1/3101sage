@@ -9,21 +9,16 @@ import './index.css';
 // A guest link / QR carries just enough in the URL fragment to render a
 // read-only or write-only page instead of spinning up the operations
 // dashboard and its sync socket.
-const hash = window.location.hash;
-const guestLink = hash.startsWith('#balance=');
-const statement = guestLink ? statementFromHash(hash) : null;
-
-const requestLink = hash.startsWith('#request=');
-const requestRoomId = requestLink ? Number(hash.slice('#request='.length)) : null;
-
 function renderRoot() {
-  if (guestLink) return <TenantBalance statement={statement} />;
-  if (requestLink) return <GuestRequestPage roomId={requestRoomId} />;
+  const hash = window.location.hash;
+  if (hash.startsWith('#balance=')) return <TenantBalance statement={statementFromHash(hash)} />;
+  if (hash.startsWith('#request=')) return <GuestRequestPage roomId={Number(hash.slice('#request='.length))} />;
   return <App />;
 }
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    {renderRoot()}
-  </React.StrictMode>
-);
+const root = ReactDOM.createRoot(document.getElementById('root'));
+const render = () => root.render(<React.StrictMode>{renderRoot()}</React.StrictMode>);
+render();
+// Lets a guest page opened in the same window (demo build, embedded previews)
+// render without a full reload, and the browser Back button return to the desk.
+window.addEventListener('hashchange', render);

@@ -92,6 +92,18 @@ function readEarlyFees() {
     }
 }
 
+// Sample folios for the demo build: one suite with a balance due, one paid up.
+function demoLedger() {
+    let l = loadLedger();
+    l = recordCharge(l, 103, { label: 'Weekly rate (Nov 28 – Dec 5)', amount: 595, guest: 'Sample Guest A' });
+    l = recordCharge(l, 103, { label: 'Early check-in fee', amount: 30 });
+    l = recordPayment(l, 103, { method: 'cash', amount: 300, note: 'Deposit at check-in' });
+    l = recordPayment(l, 103, { method: 'card', amount: 150, note: 'Mid-week payment' });
+    l = recordCharge(l, 106, { label: 'Nightly rate x3', amount: 267, guest: 'Sample Guest B' });
+    l = recordPayment(l, 106, { method: 'cash', amount: 267, note: 'Paid in full' });
+    return l;
+}
+
 export default function App() {
     // 1. STATE INITIALIZATION
     // One record carries the rooms plus their provenance ('model' | 'imported'),
@@ -144,7 +156,13 @@ export default function App() {
     const [checkoutLog, setCheckoutLog] = useState(() => loadCheckoutLog());
 
     // Cash folios: dues, payments and the envelope holding each suite's cash.
-    const [ledger, setLedger] = useState(() => loadLedger());
+    const [ledger, setLedger] = useState(() => {
+        const saved = loadLedger();
+        // Demo build only (VITE_DEMO=1): start with sample folios so a walkthrough
+        // has balances and payments to show. Real builds never seed data.
+        if (import.meta.env.VITE_DEMO && Object.keys(saved.folios).length === 0) return demoLedger();
+        return saved;
+    });
     ledgerRef.current = ledger;
 
     useEffect(() => {
