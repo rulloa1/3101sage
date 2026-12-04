@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { groupReservations } from '../services/reservationService';
 
-const KPI = 'rounded-xl border border-white/[0.07] bg-shell-850 px-4 py-3';
+const KPI = 'rounded-xl border border-fg/[0.07] bg-shell-850 px-4 py-3';
 const ROW_ACTION = 'flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[10.5px] font-bold transition active:scale-[0.98]';
 const MANAGER_PHONE_KEY = 'sage_on_call_manager_phone';
 
@@ -9,7 +9,7 @@ function ManagerContact({ spanish, phone, onChange }) {
     const [draft, setDraft] = useState(phone);
     const [invalid, setInvalid] = useState(false);
     return (
-        <details className="rounded-lg border border-white/10 bg-shell-900 p-3 text-sm text-slate-200">
+        <details className="rounded-lg border border-fg/10 bg-shell-900 p-3 text-sm text-fg-2">
             <summary className="cursor-pointer">{spanish ? 'Gerente de guardia' : 'On-call manager'}</summary>
             <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={event => {
                 event.preventDefault();
@@ -24,11 +24,11 @@ function ManagerContact({ spanish, phone, onChange }) {
                 <label className="grid gap-1">
                     {spanish ? 'Teléfono (este navegador)' : 'Phone (this browser)'}
                     <input type="tel" value={draft} onChange={event => setDraft(event.target.value)} placeholder="+1 555 123 4567"
-                        className="rounded-md border border-white/20 bg-shell-850 px-2 py-2" />
+                        className="rounded-md border border-fg/20 bg-shell-850 px-2 py-2" />
                 </label>
-                <button className={`${ROW_ACTION} bg-shell-700 text-white`}>{spanish ? 'Guardar' : 'Save number'}</button>
+                <button className={`${ROW_ACTION} bg-shell-700 text-fg`}>{spanish ? 'Guardar' : 'Save number'}</button>
                 {invalid && <p role="alert" className="w-full text-rose-300">{spanish ? 'Incluye + y el código de país.' : 'Include + and the country code.'}</p>}
-                {!invalid && phone && <p className="w-full text-slate-400">{spanish ? 'Guardado' : 'Saved'} · {phone}</p>}
+                {!invalid && phone && <p className="w-full text-fg-muted">{spanish ? 'Guardado' : 'Saved'} · {phone}</p>}
             </form>
         </details>
     );
@@ -40,7 +40,7 @@ function KeyHandoff({ reservation, room, spanish, managerPhone, onKeyRequest, on
         ? `3101 Sage Rd: A guest is waiting at the office door for a key to suite ${room.id}. Please follow up with the front desk.`
         : '3101 Sage Rd: A guest is waiting at the office door. Please follow up with the front desk.';
     return (
-        <div className="flex w-full flex-wrap items-end gap-2 border-t border-white/10 pt-2 text-xs text-slate-300">
+        <div className="flex w-full flex-wrap items-end gap-2 border-t border-fg/10 pt-2 text-xs text-fg-3">
             <p className="w-full">
                 {spanish ? 'Llegó a las' : 'Arrived at'} {new Date(reservation.waitingForKeyAt).toLocaleTimeString(spanish ? 'es-US' : 'en-US', { hour: 'numeric', minute: '2-digit' })}
                 {reservation.keyEtaMinutes !== null && reservation.keyEtaMinutes !== undefined &&
@@ -53,12 +53,12 @@ function KeyHandoff({ reservation, room, spanish, managerPhone, onKeyRequest, on
                 <label className="grid gap-1">
                     {spanish ? 'Llegada estimada (min)' : 'Manager ETA (minutes)'}
                     <input type="number" min="0" max="1440" step="1" required value={eta}
-                        onChange={event => setEta(event.target.value)} className="w-24 rounded-md border border-white/20 bg-shell-850 px-2 py-1.5" />
+                        onChange={event => setEta(event.target.value)} className="w-24 rounded-md border border-fg/20 bg-shell-850 px-2 py-1.5" />
                 </label>
-                <button className={`${ROW_ACTION} bg-shell-700 text-white`}>{spanish ? 'Confirmar llegada' : 'Acknowledge and save ETA'}</button>
+                <button className={`${ROW_ACTION} bg-shell-700 text-fg`}>{spanish ? 'Confirmar llegada' : 'Acknowledge and save ETA'}</button>
             </form>
             {managerPhone && (
-                <a href={`sms:${managerPhone}?&body=${encodeURIComponent(message)}`} className={`${ROW_ACTION} bg-shell-700 text-white`}>
+                <a href={`sms:${managerPhone}?&body=${encodeURIComponent(message)}`} className={`${ROW_ACTION} bg-shell-700 text-fg`}>
                     {spanish ? 'Abrir SMS al gerente' : 'Open text to manager'}
                 </a>
             )}
@@ -92,13 +92,13 @@ function ReservationRow({ r, rooms, dict, onEdit, onCheckIn, onCheckOut, onCance
     const waiting = r.status === 'upcoming' && Boolean(r.waitingForKeyAt);
     const spanish = dict.resLocale?.startsWith('es');
     return (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-shell-900 px-3.5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-fg/[0.06] bg-shell-900 px-3.5 py-3">
             <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                    <span className="truncate text-[12.5px] font-bold text-white">{r.guestName}</span>
+                    <span className="truncate text-[12.5px] font-bold text-fg">{r.guestName}</span>
                     <SourceBadge source={r.source} dict={dict} />
                 </div>
-                <p className="mt-0.5 text-[10.5px] font-medium text-slate-400">
+                <p className="mt-0.5 text-[10.5px] font-medium text-fg-muted">
                     {room ? `${dict.suiteLabel} ${room.id} · ${room.type}` : dict.resUnassigned}
                     <span className="mx-1.5">&middot;</span>
                     {fmtDate(r.checkIn, dict)} – {fmtDate(r.checkOut, dict)}
@@ -121,7 +121,7 @@ function ReservationRow({ r, rooms, dict, onEdit, onCheckIn, onCheckOut, onCance
                         <i className="fa-solid fa-right-from-bracket text-[10px]"></i> {dict.resCheckOutAction}
                     </button>
                 )}
-                <button type="button" onClick={() => onEdit(r)} className={`${ROW_ACTION} border border-white/10 bg-white/[0.04] text-slate-300 hover:text-white`}>
+                <button type="button" onClick={() => onEdit(r)} className={`${ROW_ACTION} border border-fg/10 bg-fg/[0.04] text-fg-3 hover:text-fg`}>
                     <i className="fa-solid fa-pen text-[10px]"></i>
                 </button>
                 {r.status === 'upcoming' && (
@@ -138,13 +138,13 @@ function ReservationRow({ r, rooms, dict, onEdit, onCheckIn, onCheckOut, onCance
 function Section({ title, icon, tone, reservations, rooms, dict, emptyText, ...actions }) {
     return (
         <div className="space-y-2">
-            <h3 className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">
+            <h3 className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-fg-muted">
                 <i className={`fa-solid ${icon} text-[11px] ${tone}`}></i>
                 {title}
-                <span className="rounded-full border border-white/10 bg-white/[0.05] px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">{reservations.length}</span>
+                <span className="rounded-full border border-fg/10 bg-fg/[0.05] px-1.5 py-0.5 text-[10px] font-semibold text-fg-3">{reservations.length}</span>
             </h3>
             {reservations.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-white/10 px-3.5 py-3 text-[11px] font-medium text-slate-500">{emptyText}</p>
+                <p className="rounded-xl border border-dashed border-fg/10 px-3.5 py-3 text-[11px] font-medium text-fg-subtle">{emptyText}</p>
             ) : (
                 <div className="space-y-2">
                     {reservations.map(r => <ReservationRow key={r.id} r={r} rooms={rooms} dict={dict} {...actions} />)}
@@ -204,9 +204,9 @@ export default function ReservationsView({
         <section className="space-y-3.5" aria-label="Reservations">
             <header className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">{dict.resEyebrow}</p>
-                    <h2 className="mt-1 font-display text-[24px] leading-none text-white">{dict.resHeading}</h2>
-                    <p className="mt-1.5 max-w-xl text-[11.5px] font-medium text-slate-400">{dict.resDesc}</p>
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-fg-subtle">{dict.resEyebrow}</p>
+                    <h2 className="mt-1 font-display text-[24px] leading-none text-fg">{dict.resHeading}</h2>
+                    <p className="mt-1.5 max-w-xl text-[11.5px] font-medium text-fg-muted">{dict.resDesc}</p>
                 </div>
                 <button
                     type="button"
@@ -220,19 +220,19 @@ export default function ReservationsView({
 
             <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
                 <div className={KPI}>
-                    <p className="text-[9.5px] font-bold uppercase tracking-[0.16em] text-slate-500">{dict.resArrivingToday}</p>
+                    <p className="text-[9.5px] font-bold uppercase tracking-[0.16em] text-fg-subtle">{dict.resArrivingToday}</p>
                     <p className="mt-1 font-display text-[22px] leading-none tabular-nums text-emerald-300">{groups.arrivingToday.length}</p>
                 </div>
                 <div className={KPI}>
-                    <p className="text-[9.5px] font-bold uppercase tracking-[0.16em] text-slate-500">{dict.resDepartingToday}</p>
+                    <p className="text-[9.5px] font-bold uppercase tracking-[0.16em] text-fg-subtle">{dict.resDepartingToday}</p>
                     <p className="mt-1 font-display text-[22px] leading-none tabular-nums text-blue-300">{groups.departingToday.length}</p>
                 </div>
                 <div className={KPI}>
-                    <p className="text-[9.5px] font-bold uppercase tracking-[0.16em] text-slate-500">{dict.resInHouse}</p>
-                    <p className="mt-1 font-display text-[22px] leading-none tabular-nums text-white">{groups.inHouse.length}</p>
+                    <p className="text-[9.5px] font-bold uppercase tracking-[0.16em] text-fg-subtle">{dict.resInHouse}</p>
+                    <p className="mt-1 font-display text-[22px] leading-none tabular-nums text-fg">{groups.inHouse.length}</p>
                 </div>
                 <div className={KPI}>
-                    <p className="text-[9.5px] font-bold uppercase tracking-[0.16em] text-slate-500">{dict.resDirectVsOyo}</p>
+                    <p className="text-[9.5px] font-bold uppercase tracking-[0.16em] text-fg-subtle">{dict.resDirectVsOyo}</p>
                     <p className="mt-1 font-display text-[22px] leading-none tabular-nums">
                         <span className="text-emerald-300">{directCount}</span>
                         <span className="mx-1 text-slate-600">/</span>
@@ -242,13 +242,13 @@ export default function ReservationsView({
             </div>
 
             <div className="relative">
-                <i className="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-500"></i>
+                <i className="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[11px] text-fg-subtle"></i>
                 <input
                     type="search"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder={dict.resSearchPlaceholder}
-                    className="w-full max-w-sm rounded-lg border border-white/[0.08] bg-shell-850 py-2 pl-8 pr-3 text-[12px] font-medium text-slate-100 placeholder:text-slate-500 focus:border-brand-500/60 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                    className="w-full max-w-sm rounded-lg border border-fg/[0.08] bg-shell-850 py-2 pl-8 pr-3 text-[12px] font-medium text-fg-2 placeholder:text-fg-subtle focus:border-brand-500/60 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                 />
             </div>
 
@@ -259,7 +259,7 @@ export default function ReservationsView({
                     emptyText={spanish ? 'Nadie está esperando una llave.' : 'No guests are waiting for a key.'} {...actions} />
                 <Section title={dict.resArrivingToday} icon="fa-door-open" tone="text-emerald-400" reservations={groups.arrivingToday} rooms={rooms} dict={dict} emptyText={dict.resNoArrivals} {...actions} />
                 <Section title={dict.resDepartingToday} icon="fa-right-from-bracket" tone="text-blue-400" reservations={groups.departingToday} rooms={rooms} dict={dict} emptyText={dict.resNoDepartures} {...actions} />
-                <Section title={dict.resInHouse} icon="fa-bed" tone="text-slate-400" reservations={groups.inHouse} rooms={rooms} dict={dict} emptyText={dict.resNoInHouse} {...actions} />
+                <Section title={dict.resInHouse} icon="fa-bed" tone="text-fg-muted" reservations={groups.inHouse} rooms={rooms} dict={dict} emptyText={dict.resNoInHouse} {...actions} />
                 <Section title={dict.resUpcoming} icon="fa-calendar-days" tone="text-amber-400" reservations={groups.upcoming} rooms={rooms} dict={dict} emptyText={dict.resNoUpcoming} {...actions} />
             </div>
         </section>

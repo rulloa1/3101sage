@@ -29,8 +29,8 @@ export default function StatsBar({ rooms, currentStatusFilter, onStatusFilter, d
     const tiles = [
         {
             key: 'ALL', value: rooms.length, label: dict.allSuites, icon: 'fa-building',
-            border: 'border-white/10', iconBg: 'bg-white/[0.07] text-slate-200',
-            active: 'ring-2 ring-slate-300/70', idle: 'hover:border-white/25'
+            border: 'border-fg/10', iconBg: 'bg-fg/[0.07] text-fg-2',
+            active: 'ring-2 ring-slate-300/70', idle: 'hover:border-fg/25'
         },
         {
             key: 'clean', value: clean, label: dict.clean, icon: 'fa-circle-check',
@@ -61,14 +61,14 @@ export default function StatsBar({ rooms, currentStatusFilter, onStatusFilter, d
 
     return (
         <section className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-7" aria-label="Suite status overview">
-            <div className="col-span-2 flex items-center gap-3 rounded-lg border border-white/[0.07] bg-shell-850 px-3 py-3 sm:col-span-1 xl:col-span-3 2xl:col-span-1">
+            <div className="col-span-2 flex items-center gap-3 rounded-lg border border-fg/[0.07] bg-shell-850 px-3 py-3 sm:col-span-1 xl:col-span-3 2xl:col-span-1">
                 <div className="relative flex items-center justify-center">
                     <ReadinessRing pct={pct} />
-                    <span className="absolute text-[13px] font-extrabold tabular-nums text-white">{pct}%</span>
+                    <span className="absolute text-[13px] font-extrabold tabular-nums text-fg">{pct}%</span>
                 </div>
                 <div className="min-w-0">
-                    <p className="text-[11px] font-bold leading-tight text-white">{dict.readinessLabel}</p>
-                    <p className="mt-0.5 text-[10px] font-medium text-slate-400">
+                    <p className="text-[11px] font-bold leading-tight text-fg">{dict.readinessLabel}</p>
+                    <p className="mt-0.5 text-[10px] font-medium text-fg-muted">
                         {clean} {dict.roomsReadyOf} {rooms.length} {dict.roomsReadySuffix}
                     </p>
                 </div>
@@ -83,14 +83,14 @@ export default function StatsBar({ rooms, currentStatusFilter, onStatusFilter, d
                         aria-pressed={isActive}
                         aria-label={`${tile.label} — ${tile.value}`}
                         onClick={() => onStatusFilter(tile.key)}
-                        className={`${TILE_BASE} border-white/[0.08] bg-shell-850 ${isActive ? 'ring-1 ring-inset ring-slate-400/70' : 'hover:border-white/25'}`}
+                        className={`${TILE_BASE} border-fg/[0.08] bg-shell-850 ${isActive ? 'ring-1 ring-inset ring-slate-400/70' : 'hover:border-fg/25'}`}
                     >
                         <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${tile.iconBg}`}>
                             <i className={`fa-solid ${tile.icon} text-[11px]`} aria-hidden="true"></i>
                         </span>
                         <span className="min-w-0 flex-1">
-                            <span className="block text-[19px] font-extrabold leading-none tabular-nums text-white">{tile.value}</span>
-                            <span className="mt-1 block text-[10px] font-semibold leading-tight text-slate-400">{tile.label}</span>
+                            <span className="block text-[19px] font-extrabold leading-none tabular-nums text-fg">{tile.value}</span>
+                            <span className="mt-1 block text-[10px] font-semibold leading-tight text-fg-muted">{tile.label}</span>
                         </span>
                     </button>
                 );

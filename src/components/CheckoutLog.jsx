@@ -16,37 +16,37 @@ export default function CheckoutLog({ log, onClear }) {
     if (entries.length === 0) return null;
 
     return (
-        <div className="overflow-hidden rounded-xl border border-white/[0.07] bg-shell-850">
+        <div className="overflow-hidden rounded-xl border border-fg/[0.07] bg-shell-850">
             {/* Header row — click to collapse */}
             <button
                 type="button"
                 onClick={() => setOpen(o => !o)}
-                className="flex w-full cursor-pointer items-center justify-between px-4 py-3 transition hover:bg-white/[0.03]"
+                className="flex w-full cursor-pointer items-center justify-between px-4 py-3 transition hover:bg-fg/[0.03]"
             >
                 <div className="flex items-center gap-2.5">
-                    <i className="fa-solid fa-right-from-bracket text-[10px] text-slate-500" aria-hidden="true"></i>
-                    <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-slate-200">Today's checkouts</span>
-                    <span className="rounded-md border border-white/10 bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-slate-300">
+                    <i className="fa-solid fa-right-from-bracket text-[10px] text-fg-subtle" aria-hidden="true"></i>
+                    <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-fg-2">Today's checkouts</span>
+                    <span className="rounded-md border border-fg/10 bg-fg/[0.06] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-fg-3">
                         {entries.length}
                     </span>
                 </div>
-                <i className={`fa-solid fa-chevron-${open ? 'up' : 'down'} text-[10px] text-slate-500`} aria-hidden="true"></i>
+                <i className={`fa-solid fa-chevron-${open ? 'up' : 'down'} text-[10px] text-fg-subtle`} aria-hidden="true"></i>
             </button>
 
             {open && (
-                <div className="border-t border-white/[0.06]">
-                    <div className="max-h-72 divide-y divide-white/[0.05] overflow-y-auto">
+                <div className="border-t border-fg/[0.06]">
+                    <div className="max-h-72 divide-y divide-fg/[0.05] overflow-y-auto">
                         {entries.map(entry => (
-                            <div key={entry.id} className="flex items-center justify-between px-4 py-2.5 transition hover:bg-white/[0.03]">
+                            <div key={entry.id} className="flex items-center justify-between px-4 py-2.5 transition hover:bg-fg/[0.03]">
                                 <div className="flex min-w-0 items-center gap-3">
-                                    <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-md bg-white/[0.08]">
-                                        <span className="text-[13px] font-extrabold leading-none tabular-nums text-white">{entry.roomId}</span>
+                                    <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-md bg-fg/[0.08]">
+                                        <span className="text-[13px] font-extrabold leading-none tabular-nums text-fg">{entry.roomId}</span>
                                     </div>
                                     <div className="min-w-0">
-                                        <div className="truncate text-[11.5px] font-semibold text-white">
+                                        <div className="truncate text-[11.5px] font-semibold text-fg">
                                             {entry.guestName || 'Guest'}
                                         </div>
-                                        <div className="truncate text-[10px] font-medium text-slate-500">
+                                        <div className="truncate text-[10px] font-medium text-fg-subtle">
                                             {entry.roomType} &middot; Floor {entry.floor}
                                         </div>
                                     </div>
@@ -56,7 +56,7 @@ export default function CheckoutLog({ log, onClear }) {
                                         <span className="h-1 w-1 rounded-full bg-rose-400" aria-hidden="true"></span>
                                         <span>Queued</span>
                                     </span>
-                                    <span className="text-[10px] font-medium tabular-nums text-slate-500">
+                                    <span className="text-[10px] font-medium tabular-nums text-fg-subtle">
                                         {formatElapsed(entry.timestamp)}
                                     </span>
                                 </div>
@@ -65,11 +65,11 @@ export default function CheckoutLog({ log, onClear }) {
                     </div>
 
                     {onClear && (
-                        <div className="flex justify-end border-t border-white/[0.06] px-4 py-2">
+                        <div className="flex justify-end border-t border-fg/[0.06] px-4 py-2">
                             <button
                                 type="button"
                                 onClick={onClear}
-                                className="flex cursor-pointer items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500 transition hover:text-rose-300"
+                                className="flex cursor-pointer items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-fg-subtle transition hover:text-rose-300"
                             >
                                 <i className="fa-solid fa-trash-can text-[10px]" aria-hidden="true"></i>
                                 <span>Clear today's log</span>

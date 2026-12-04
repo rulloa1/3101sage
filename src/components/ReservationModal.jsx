@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 
-const FIELD = 'w-full rounded-md border border-white/[0.1] bg-white/[0.04] p-2.5 text-xs font-medium text-slate-100 placeholder:text-slate-500 outline-none transition focus:border-brand-500/50 focus:bg-white/[0.06] focus:ring-2 focus:ring-brand-500/20 [&_option]:bg-shell-850 [&_option]:text-slate-100';
-const LABEL = 'mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400';
+const FIELD = 'w-full rounded-md border border-fg/[0.1] bg-fg/[0.04] p-2.5 text-xs font-medium text-fg-2 placeholder:text-fg-subtle outline-none transition focus:border-brand-500/50 focus:bg-fg/[0.06] focus:ring-2 focus:ring-brand-500/20 [&_option]:bg-shell-850 [&_option]:text-fg-2';
+const LABEL = 'mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-muted';
 
 function localDateISO(daysAhead = 0) {
     const date = new Date();
@@ -72,24 +72,24 @@ export default function ReservationModal({
             className="animate-fadeIn fixed inset-0 z-50 flex items-center justify-center bg-shell-950/85 p-4 backdrop-blur-sm"
             onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
         >
-            <div className="animate-scaleIn max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-xl border border-white/[0.08] bg-shell-850 p-6 shadow-rail">
-                <div className="flex items-center justify-between gap-3 border-b border-white/[0.07] pb-3">
+            <div className="animate-scaleIn max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-xl border border-fg/[0.08] bg-shell-850 p-6 shadow-rail">
+                <div className="flex items-center justify-between gap-3 border-b border-fg/[0.07] pb-3">
                     <div className="flex items-center gap-2.5">
                         <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg border border-brand-500/20 bg-brand-500/15 text-lg text-brand-300">
                             <i className="fa-solid fa-calendar-check"></i>
                         </div>
                         <div>
-                            <h3 id="reservation-modal-title" className="font-display text-[21px] leading-none text-white">
+                            <h3 id="reservation-modal-title" className="font-display text-[21px] leading-none text-fg">
                                 {isEdit ? dict.resEditTitle : dict.resNewTitle}
                             </h3>
-                            <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">{dict.resSubtitle}</p>
+                            <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-subtle">{dict.resSubtitle}</p>
                         </div>
                     </div>
                     <button
                         type="button"
                         onClick={onClose}
                         aria-label={dict.clearFilters}
-                        className="flex h-8 w-8 flex-shrink-0 cursor-pointer items-center justify-center rounded-md text-slate-400 transition hover:bg-white/[0.07] hover:text-white"
+                        className="flex h-8 w-8 flex-shrink-0 cursor-pointer items-center justify-center rounded-md text-fg-muted transition hover:bg-fg/[0.07] hover:text-fg"
                     >
                         <i className="fa-solid fa-xmark"></i>
                     </button>
@@ -142,7 +142,7 @@ export default function ReservationModal({
                         <div>
                             <label htmlFor="res-rate" className={LABEL}>{dict.resRate}</label>
                             <div className="relative">
-                                <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-500">$</span>
+                                <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-fg-subtle">$</span>
                                 <input
                                     id="res-rate" type="number" min="0" step="1" value={rate}
                                     onChange={(e) => setRate(e.target.value)}
@@ -157,7 +157,7 @@ export default function ReservationModal({
                                     type="button" aria-pressed={source === 'direct'}
                                     onClick={() => setSource('direct')}
                                     className={`cursor-pointer rounded-md border px-2 py-2.5 text-[11px] font-bold transition ${
-                                        source === 'direct' ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-200' : 'border-white/[0.08] bg-white/[0.04] text-slate-300 hover:bg-white/[0.07]'
+                                        source === 'direct' ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-200' : 'border-fg/[0.08] bg-fg/[0.04] text-fg-3 hover:bg-fg/[0.07]'
                                     }`}
                                 >
                                     {dict.resSourceDirect}
@@ -166,7 +166,7 @@ export default function ReservationModal({
                                     type="button" aria-pressed={source === 'oyo'}
                                     onClick={() => setSource('oyo')}
                                     className={`cursor-pointer rounded-md border px-2 py-2.5 text-[11px] font-bold transition ${
-                                        source === 'oyo' ? 'border-brand-400/60 bg-brand-500/15 text-brand-200' : 'border-white/[0.08] bg-white/[0.04] text-slate-300 hover:bg-white/[0.07]'
+                                        source === 'oyo' ? 'border-brand-400/60 bg-brand-500/15 text-brand-200' : 'border-fg/[0.08] bg-fg/[0.04] text-fg-3 hover:bg-fg/[0.07]'
                                     }`}
                                 >
                                     OYO
@@ -185,10 +185,10 @@ export default function ReservationModal({
                         />
                     </div>
 
-                    {reservation?.status === 'checked-in' && <p className="text-xs text-slate-400">{dict.resInHouseRoomLocked}</p>}
+                    {reservation?.status === 'checked-in' && <p className="text-xs text-fg-muted">{dict.resInHouseRoomLocked}</p>}
                     {error && <p role="alert" className="rounded-md border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">{dict[error]}</p>}
-                    <div className="flex justify-end gap-2 border-t border-white/[0.07] pt-3">
-                        <button type="button" onClick={onClose} className="cursor-pointer rounded-md px-3.5 py-2 text-[11px] font-semibold text-slate-400 transition hover:bg-white/[0.06] hover:text-white">
+                    <div className="flex justify-end gap-2 border-t border-fg/[0.07] pt-3">
+                        <button type="button" onClick={onClose} className="cursor-pointer rounded-md px-3.5 py-2 text-[11px] font-semibold text-fg-muted transition hover:bg-fg/[0.06] hover:text-fg">
                             {dict.resDialogCancel}
                         </button>
                         <button type="submit" className="flex cursor-pointer items-center gap-1.5 rounded-md bg-brand-600 px-4 py-2 text-[11px] font-semibold text-white shadow-sm transition hover:bg-brand-500 active:scale-[0.98]">

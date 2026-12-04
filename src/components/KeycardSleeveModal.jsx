@@ -24,8 +24,8 @@ export default function KeycardSleeveModal({
         window.print();
     };
 
-    const fieldLabel = 'mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400';
-    const fieldClass = 'w-full rounded-md border border-white/[0.1] bg-white/[0.04] p-2.5 text-xs font-medium text-slate-100 placeholder:text-slate-500 outline-none transition focus:border-brand-500/50 focus:bg-white/[0.06] focus:ring-2 focus:ring-brand-500/20 [&_option]:bg-shell-850 [&_option]:text-slate-100';
+    const fieldLabel = 'mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-muted';
+    const fieldClass = 'w-full rounded-md border border-fg/[0.1] bg-fg/[0.04] p-2.5 text-xs font-medium text-fg-2 placeholder:text-fg-subtle outline-none transition focus:border-brand-500/50 focus:bg-fg/[0.06] focus:ring-2 focus:ring-brand-500/20 [&_option]:bg-shell-850 [&_option]:text-fg-2';
 
     return (
         <div
@@ -35,17 +35,17 @@ export default function KeycardSleeveModal({
             className="animate-fadeIn fixed inset-0 z-50 flex items-center justify-center bg-shell-950/85 p-4 backdrop-blur-sm"
             onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
         >
-            <div className="animate-scaleIn max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-xl border border-white/[0.08] bg-shell-850 p-6 shadow-rail">
-                <div className="screen-only flex items-start justify-between gap-3 border-b border-white/[0.07] pb-3">
+            <div className="animate-scaleIn max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-xl border border-fg/[0.08] bg-shell-850 p-6 shadow-rail">
+                <div className="screen-only flex items-start justify-between gap-3 border-b border-fg/[0.07] pb-3">
                     <div className="flex items-start gap-3">
-                        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.06] text-lg text-brand-300">
+                        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg border border-fg/[0.08] bg-fg/[0.06] text-lg text-brand-300">
                             <i className="fa-solid fa-qrcode"></i>
                         </div>
                         <div>
-                            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-fg-subtle">
                                 Direct booking &middot; chargeback defense
                             </p>
-                            <h3 id="keycard-sleeve-title" className="mt-1 font-display text-[21px] leading-none text-white">
+                            <h3 id="keycard-sleeve-title" className="mt-1 font-display text-[21px] leading-none text-fg">
                                 Keycard Sleeve &amp; Wi-Fi Slip
                             </h3>
                         </div>
@@ -54,7 +54,7 @@ export default function KeycardSleeveModal({
                         type="button"
                         onClick={onClose}
                         aria-label="Close keycard sleeve"
-                        className="flex h-8 w-8 flex-shrink-0 cursor-pointer items-center justify-center rounded-md text-slate-400 transition hover:bg-white/[0.07] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
+                        className="flex h-8 w-8 flex-shrink-0 cursor-pointer items-center justify-center rounded-md text-fg-muted transition hover:bg-fg/[0.07] hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
                     >
                         <i className="fa-solid fa-xmark"></i>
                     </button>
@@ -115,15 +115,15 @@ export default function KeycardSleeveModal({
                             <h4 className="font-display text-[19px] leading-tight text-ink-900">
                                 Parc Hotel &bull; OYO Galleria &bull; Stellar Stay
                             </h4>
-                            <div className="mt-1 text-[10px] font-medium uppercase tracking-[0.12em] text-stone-500">
+                            <div className="mt-1 text-[10px] font-medium uppercase tracking-[0.12em] text-fg-subtle">
                                 3101 Sage Rd, Houston, TX 77056
                             </div>
                         </div>
                         <div className="flex-shrink-0 text-right">
-                            <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-stone-500">Room</div>
+                            <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-fg-subtle">Room</div>
                             <div className="font-display text-[32px] leading-none tabular-nums text-ink-900">{activeRoomId}</div>
                             <div
-                                className="mt-1 max-w-[120px] truncate text-[10px] font-medium text-stone-500"
+                                className="mt-1 max-w-[120px] truncate text-[10px] font-medium text-fg-subtle"
                                 title={guestName || 'Valued Guest'}
                             >
                                 {guestName.trim() || 'Valued Guest'}
@@ -132,18 +132,18 @@ export default function KeycardSleeveModal({
                     </div>
 
                     {/* Wi-Fi & Checkout */}
-                    <div className="relative grid grid-cols-2 gap-3 rounded-md border border-ink-900/10 bg-white/70 p-2.5 text-[11px]">
+                    <div className="relative grid grid-cols-2 gap-3 rounded-md border border-ink-900/10 bg-fg/70 p-2.5 text-[11px]">
                         <div>
-                            <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-stone-500">High-Speed Wi-Fi</span>
+                            <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-fg-subtle">High-Speed Wi-Fi</span>
                             <strong className="mt-0.5 block text-[12px] font-semibold text-ink-900">Sage_Guest_Free</strong>
-                            <div className="text-[10px] text-stone-500">
+                            <div className="text-[10px] text-fg-subtle">
                                 Pass: <code className="font-mono text-brass-700">galleria3101</code>
                             </div>
                         </div>
                         <div>
-                            <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-stone-500">Standard Checkout</span>
+                            <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-fg-subtle">Standard Checkout</span>
                             <strong className="mt-0.5 block text-[12px] font-semibold text-ink-900">11:00 AM</strong>
-                            <div className="text-[10px] text-stone-500">
+                            <div className="text-[10px] text-fg-subtle">
                                 Desk Dial: <span className="font-semibold text-ink-900">"0"</span>
                             </div>
                         </div>
@@ -165,16 +165,16 @@ export default function KeycardSleeveModal({
                     </div>
 
                     {/* Chargeback Shield Disclaimer */}
-                    <div className="relative border-t border-ink-900/10 pt-2 font-mono text-[10px] leading-snug text-stone-500">
+                    <div className="relative border-t border-ink-900/10 pt-2 font-mono text-[10px] leading-snug text-fg-subtle">
                         *BILLING NOTICE: Credit card charges for your stay at 3101 Sage Rd will appear as <strong className="font-semibold text-ink-900">"PARC HOTEL / STELLAR STAY / OYO 90631"</strong>. Verified by guest signature at check-in.
                     </div>
                 </div>
 
-                <div className="screen-only sticky bottom-0 z-10 -mx-6 -mb-6 flex justify-end gap-2 rounded-b-xl border-t border-white/[0.07] bg-shell-850/95 px-6 pb-4 pt-3 backdrop-blur">
+                <div className="screen-only sticky bottom-0 z-10 -mx-6 -mb-6 flex justify-end gap-2 rounded-b-xl border-t border-fg/[0.07] bg-shell-850/95 px-6 pb-4 pt-3 backdrop-blur">
                     <button
                         type="button"
                         onClick={onClose}
-                        className="cursor-pointer rounded-md px-3.5 py-2 text-[11px] font-semibold text-slate-400 transition hover:bg-white/[0.06] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
+                        className="cursor-pointer rounded-md px-3.5 py-2 text-[11px] font-semibold text-fg-muted transition hover:bg-fg/[0.06] hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
                     >
                         Close
                     </button>

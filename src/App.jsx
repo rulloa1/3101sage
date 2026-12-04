@@ -594,7 +594,7 @@ export default function App() {
     const handleDropCash = () => {
         const result = dropEnvelopes(ledgerRef.current);
         if (result.count === 0) {
-            showToast('No cash envelopes to drop', 'fa-money-bill-transfer text-slate-400');
+            showToast('No cash envelopes to drop', 'fa-money-bill-transfer text-fg-muted');
             return;
         }
         applyLedger(result.ledger);
@@ -1021,7 +1021,7 @@ export default function App() {
     );
 
     return (
-        <div className="app-shell flex min-h-screen bg-shell-950 font-sans text-slate-200 antialiased">
+        <div className="app-shell flex min-h-screen bg-shell-950 font-sans text-fg-2 antialiased">
             {/* Keyboard users skip the shell chrome */}
             <a
                 href="#main-content"
@@ -1129,8 +1129,8 @@ export default function App() {
                                             />
                                         </div>
                                         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                                            <h2 className="text-[15px] font-bold text-white">Room inventory</h2>
-                                            <span role="status" className="text-[11.5px] font-semibold text-slate-400">
+                                            <h2 className="text-[15px] font-bold text-fg">Room inventory</h2>
+                                            <span role="status" className="text-[11.5px] font-semibold text-fg-muted">
                                                 {filteredRooms.length} / {rooms.length} {currentLang === 'es' ? 'habitaciones' : 'rooms shown'}
                                             </span>
                                         </div>
@@ -1151,12 +1151,12 @@ export default function App() {
                                         </div>
                                     </>
                                 ) : (
-                                    <div className="rounded-xl border border-dashed border-white/15 bg-shell-850 px-6 py-14 text-center">
-                                        <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-white/10 text-slate-400">
+                                    <div className="rounded-xl border border-dashed border-fg/15 bg-shell-850 px-6 py-14 text-center">
+                                        <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-fg/10 text-fg-muted">
                                             <i className="fa-solid fa-magnifying-glass text-sm" aria-hidden="true"></i>
                                         </div>
-                                        <h3 className="text-[17px] font-bold text-white">{dict.noMatchesTitle}</h3>
-                                        <p className="mx-auto mt-1.5 max-w-sm text-[11.5px] leading-relaxed text-slate-400">
+                                        <h3 className="text-[17px] font-bold text-fg">{dict.noMatchesTitle}</h3>
+                                        <p className="mx-auto mt-1.5 max-w-sm text-[11.5px] leading-relaxed text-fg-muted">
                                             {dict.noMatchesDesc}
                                         </p>
                                         <button
@@ -1283,7 +1283,7 @@ export default function App() {
                 </div>
 
                 {/* FOOTER */}
-                <footer className="border-t border-white/[0.06] py-3 text-[10px] font-semibold uppercase tracking-[0.15em] text-slate-500">
+                <footer className="border-t border-fg/[0.06] py-3 text-[10px] font-semibold uppercase tracking-[0.15em] text-fg-subtle">
                     <div className="mx-auto flex max-w-[1600px] flex-col items-center justify-between gap-1.5 px-4 sm:flex-row sm:px-5">
                         <span>RoomSync Pro &middot; Operational Suite &middot; 3101 Sage Rd</span>
                         <span className="flex items-center gap-2">
@@ -1382,7 +1382,7 @@ export default function App() {
                                     <i className="fa-solid fa-rotate-left"></i>
                                 </div>
                                 <div>
-                                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-stone-500">
+                                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-fg-subtle">
                                         {dict.resetDialogEyebrow}
                                     </p>
                                     <h3 id="reset-confirm-title" className="mt-1 font-display text-[21px] leading-none text-ink-900">
@@ -1394,7 +1394,7 @@ export default function App() {
                                 type="button"
                                 onClick={() => setIsResetConfirmOpen(false)}
                                 aria-label={dict.resetDialogClose}
-                                className="flex-shrink-0 cursor-pointer rounded-md p-1.5 text-stone-500 transition hover:bg-ink-900/[0.04] hover:text-ink-900 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brass-500/60"
+                                className="flex-shrink-0 cursor-pointer rounded-md p-1.5 text-fg-subtle transition hover:bg-ink-900/[0.04] hover:text-ink-900 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brass-500/60"
                             >
                                 <i className="fa-solid fa-xmark text-[13px]"></i>
                             </button>
