@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { folioTotals, money, openEnvelope } from '../services/folioService';
 
-const FIELD = 'w-full rounded-md border border-white/[0.1] bg-white/[0.04] p-2.5 text-xs font-semibold text-slate-100 placeholder:text-slate-500 outline-none transition focus:border-brand-500/50 focus:bg-white/[0.06] focus:ring-2 focus:ring-brand-500/20 [&_option]:bg-shell-850 [&_option]:text-slate-100';
-const LABEL = 'mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400';
+const FIELD = 'w-full rounded-md border border-fg/[0.1] bg-fg/[0.04] p-2.5 text-xs font-semibold text-fg-2 placeholder:text-fg-subtle outline-none transition focus:border-brand-500/50 focus:bg-fg/[0.06] focus:ring-2 focus:ring-brand-500/20 [&_option]:bg-shell-850 [&_option]:text-fg-2';
+const LABEL = 'mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-muted';
 
 const CHARGE_KINDS = [
     'Nightly rate',
@@ -79,21 +79,21 @@ export default function FolioEntryModal({
             className="animate-fadeIn fixed inset-0 z-50 flex items-center justify-center bg-shell-950/85 p-4 backdrop-blur-sm"
             onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
         >
-            <div className="animate-scaleIn max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-xl border border-white/[0.08] bg-shell-850 p-6 shadow-rail">
-                <div className="flex items-start justify-between gap-3 border-b border-white/[0.07] pb-3">
+            <div className="animate-scaleIn max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto rounded-xl border border-fg/[0.08] bg-shell-850 p-6 shadow-rail">
+                <div className="flex items-start justify-between gap-3 border-b border-fg/[0.07] pb-3">
                     <div className="flex items-start gap-3">
                         <div className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg border text-lg ${
                             isPayment
                                 ? 'border-emerald-400/20 bg-emerald-500/15 text-emerald-300'
-                                : 'border-white/[0.08] bg-white/[0.06] text-brand-300'
+                                : 'border-fg/[0.08] bg-fg/[0.06] text-brand-300'
                         }`}>
                             <i className={`fa-solid ${isPayment ? 'fa-money-bill-wave' : 'fa-file-invoice-dollar'}`} aria-hidden="true"></i>
                         </div>
                         <div>
-                            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-fg-subtle">
                                 Suite {room.id} · {isPayment ? 'record payment' : 'post charge'}
                             </p>
-                            <h3 id="folio-entry-title" className="mt-1 font-display text-[21px] leading-none text-white">
+                            <h3 id="folio-entry-title" className="mt-1 font-display text-[21px] leading-none text-fg">
                                 {isPayment ? 'Money taken' : 'Amount due'}
                             </h3>
                         </div>
@@ -102,13 +102,13 @@ export default function FolioEntryModal({
                         type="button"
                         onClick={onClose}
                         aria-label="Close folio entry"
-                        className="flex h-8 w-8 flex-shrink-0 cursor-pointer items-center justify-center rounded-md text-slate-400 transition hover:bg-white/[0.07] hover:text-white"
+                        className="flex h-8 w-8 flex-shrink-0 cursor-pointer items-center justify-center rounded-md text-fg-muted transition hover:bg-fg/[0.07] hover:text-fg"
                     >
                         <i className="fa-solid fa-xmark"></i>
                     </button>
                 </div>
 
-                <div className="flex items-center justify-between rounded-md border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-[11px] font-semibold text-slate-300">
+                <div className="flex items-center justify-between rounded-md border border-fg/[0.08] bg-fg/[0.03] px-3 py-2 text-[11px] font-semibold text-fg-3">
                     <span>Current balance</span>
                     <span className={`tabular-nums ${totals.balance > 0 ? 'text-rose-200' : 'text-emerald-200'}`}>
                         ${money(totals.balance).toFixed(2)}
@@ -163,14 +163,14 @@ export default function FolioEntryModal({
                                     className={`flex cursor-pointer flex-col items-start rounded-lg border p-3 text-left text-xs font-bold transition ${
                                         method === 'cash'
                                             ? 'border-amber-400/60 bg-amber-500/15 text-amber-100'
-                                            : 'border-white/[0.08] bg-white/[0.04] text-slate-300 hover:bg-white/[0.07]'
+                                            : 'border-fg/[0.08] bg-fg/[0.04] text-fg-3 hover:bg-fg/[0.07]'
                                     }`}
                                 >
                                     <span className="flex items-center gap-1.5">
                                         <i className="fa-solid fa-money-bill-wave text-[11px]" aria-hidden="true"></i>
                                         Cash
                                     </span>
-                                    <span className={`mt-0.5 text-[10px] font-medium ${method === 'cash' ? 'text-amber-200/80' : 'text-slate-500'}`}>
+                                    <span className={`mt-0.5 text-[10px] font-medium ${method === 'cash' ? 'text-amber-200/80' : 'text-fg-subtle'}`}>
                                         {envelope ? `into ${envelope.id}` : 'opens a new envelope'}
                                     </span>
                                 </button>
@@ -181,14 +181,14 @@ export default function FolioEntryModal({
                                     className={`flex cursor-pointer flex-col items-start rounded-lg border p-3 text-left text-xs font-bold transition ${
                                         method === 'card'
                                             ? 'border-sky-400/60 bg-sky-500/15 text-sky-100'
-                                            : 'border-white/[0.08] bg-white/[0.04] text-slate-300 hover:bg-white/[0.07]'
+                                            : 'border-fg/[0.08] bg-fg/[0.04] text-fg-3 hover:bg-fg/[0.07]'
                                     }`}
                                 >
                                     <span className="flex items-center gap-1.5">
                                         <i className="fa-solid fa-credit-card text-[11px]" aria-hidden="true"></i>
                                         Card
                                     </span>
-                                    <span className={`mt-0.5 text-[10px] font-medium ${method === 'card' ? 'text-sky-200/80' : 'text-slate-500'}`}>
+                                    <span className={`mt-0.5 text-[10px] font-medium ${method === 'card' ? 'text-sky-200/80' : 'text-fg-subtle'}`}>
                                         no envelope
                                     </span>
                                 </button>
@@ -222,17 +222,17 @@ export default function FolioEntryModal({
                         />
                     </div>
 
-                    <div className="flex justify-end gap-2 border-t border-white/[0.07] pt-3">
+                    <div className="flex justify-end gap-2 border-t border-fg/[0.07] pt-3">
                         <button
                             type="button"
                             onClick={onClose}
-                            className="cursor-pointer rounded-md px-3.5 py-2 text-[11px] font-semibold text-slate-400 transition hover:bg-white/[0.06] hover:text-white"
+                            className="cursor-pointer rounded-md px-3.5 py-2 text-[11px] font-semibold text-fg-muted transition hover:bg-fg/[0.06] hover:text-fg"
                         >
                             Cancel
                         </button>
                         <button
                             type="submit"
-                            className={`flex cursor-pointer items-center gap-1.5 rounded-md px-4 py-2 text-[11px] font-semibold text-white shadow-sm transition active:scale-[0.98] ${
+                            className={`flex cursor-pointer items-center gap-1.5 rounded-md px-4 py-2 text-[11px] font-semibold text-fg shadow-sm transition active:scale-[0.98] ${
                                 isPayment ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-brand-600 hover:bg-brand-500'
                             }`}
                         >

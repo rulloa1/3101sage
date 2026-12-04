@@ -190,7 +190,7 @@ export default function HousekeepingView({
                 <button
                     type="button"
                     onClick={() => onChangeStatus(room.id, 'cleaning')}
-                    className={`${baseBtn} border-white/10 bg-white/[0.04] text-stone-200 hover:border-amber-400/40 hover:bg-amber-500/10 hover:text-white`}
+                    className={`${baseBtn} border-fg/10 bg-fg/[0.04] text-fg-2 hover:border-amber-400/40 hover:bg-amber-500/10 hover:text-fg`}
                 >
                     <i className="fa-solid fa-play text-[10px] text-amber-400"></i>
                     <span>{dict.hkActionStartCleaning}</span>
@@ -231,7 +231,7 @@ export default function HousekeepingView({
             <button
                 type="button"
                 onClick={() => onOpenEdit?.(room.id)}
-                className={`${baseBtn} border-white/10 bg-white/[0.04] text-stone-300 hover:bg-white/[0.08] hover:text-white`}
+                className={`${baseBtn} border-fg/10 bg-fg/[0.04] text-fg-3 hover:bg-fg/[0.08] hover:text-fg`}
             >
                 <i className="fa-solid fa-sliders text-[10px]"></i>
                 <span>{dict.hkActionViewDetails}</span>
@@ -240,16 +240,16 @@ export default function HousekeepingView({
     };
 
     return (
-        <div className="space-y-4 text-stone-200">
+        <div className="space-y-4 text-fg-2">
             {feedbackToast && (
-                <div className="fixed top-16 right-6 z-50 animate-fadeIn rounded-lg border border-brand-500/40 bg-shell-850 px-4 py-2.5 text-xs font-semibold text-slate-100 shadow-xl backdrop-blur-md">
+                <div className="fixed top-16 right-6 z-50 animate-fadeIn rounded-lg border border-brand-500/40 bg-shell-850 px-4 py-2.5 text-xs font-semibold text-fg-2 shadow-xl backdrop-blur-md">
                     <i className="fa-solid fa-circle-check mr-2 text-emerald-400"></i>
                     {feedbackToast}
                 </div>
             )}
 
-            {/* HERO BANNER */}
-            <div className="relative overflow-hidden rounded-xl border border-white/10 shadow-xl">
+            {/* HERO BANNER — a night photo, so it stays dark in both themes */}
+            <div className="theme-dark-scope relative overflow-hidden rounded-xl border border-fg/10 shadow-xl">
                 <div
                     className="absolute inset-0 bg-cover bg-center filter brightness-[0.7] contrast-[1.1]"
                     style={{ backgroundImage: `url(${hotelNightExterior})` }}
@@ -258,33 +258,33 @@ export default function HousekeepingView({
 
                 <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 p-5 sm:p-7">
                     <div>
-                        <span className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                            RoomSync Pro<sup className="text-xs font-sans text-stone-400">™</sup>
+                        <span className="font-display text-2xl font-bold tracking-tight text-fg sm:text-3xl">
+                            RoomSync Pro<sup className="text-xs font-sans text-fg-muted">™</sup>
                         </span>
-                        <h1 className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl">
+                        <h1 className="mt-1 font-display text-2xl font-bold text-fg sm:text-3xl">
                             {dict.hkTitle}
                         </h1>
-                        <p className="mt-1 text-xs font-medium text-stone-300 sm:text-sm">
+                        <p className="mt-1 text-xs font-medium text-fg-3 sm:text-sm">
                             {dict.hkSubtitle}
                         </p>
                     </div>
 
-                    <div className="flex items-center gap-3 rounded-xl border border-white/15 bg-black/40 px-4 py-3 backdrop-blur-md">
+                    <div className="flex items-center gap-3 rounded-xl border border-fg/15 bg-black/40 px-4 py-3 backdrop-blur-md">
                         <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-600 shadow-lg shadow-brand-600/30">
-                            <span className="font-black text-sm tracking-wider text-white">OYO</span>
+                            <span className="font-black text-sm tracking-wider text-fg">OYO</span>
                         </div>
                         <div>
-                            <div className="text-[10px] font-semibold uppercase tracking-wider text-stone-400">
+                            <div className="text-[10px] font-semibold uppercase tracking-wider text-fg-muted">
                                 Property #{PROPERTY.oyoId}
                             </div>
-                            <div className="text-xs font-bold text-white">{PROPERTY.address} &bull; Houston</div>
+                            <div className="text-xs font-bold text-fg">{PROPERTY.address} &bull; Houston</div>
                         </div>
                     </div>
                 </div>
             </div>
 
             {/* SHIFT PROGRESS & METRICS */}
-            <div className="grid grid-cols-1 gap-3 rounded-xl border border-white/[0.07] bg-shell-850 p-4 shadow-lg sm:grid-cols-12 sm:items-center">
+            <div className="grid grid-cols-1 gap-3 rounded-xl border border-fg/[0.07] bg-shell-850 p-4 shadow-lg sm:grid-cols-12 sm:items-center">
                 <div className="flex items-center gap-4 sm:col-span-5">
                     <div className="relative flex h-16 w-16 flex-shrink-0 items-center justify-center">
                         <svg className="h-16 w-16 -rotate-90 transform" viewBox="0 0 72 72">
@@ -297,19 +297,19 @@ export default function HousekeepingView({
                                 className="transition-all duration-700 ease-out"
                             />
                         </svg>
-                        <span className="absolute font-display text-base font-bold text-white">{shiftProgressPct}%</span>
+                        <span className="absolute font-display text-base font-bold text-fg">{shiftProgressPct}%</span>
                     </div>
                     <div>
-                        <div className="font-display text-base font-bold text-white">{dict.hkShiftProgress}</div>
-                        <p className="text-xs text-stone-400">
-                            <strong className="text-white">{cleanCount} / {totalCount}</strong> {dict.hkRoomsServiced}
+                        <div className="font-display text-base font-bold text-fg">{dict.hkShiftProgress}</div>
+                        <p className="text-xs text-fg-muted">
+                            <strong className="text-fg">{cleanCount} / {totalCount}</strong> {dict.hkRoomsServiced}
                         </p>
                     </div>
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 sm:col-span-7 sm:justify-end">
                     {[
-                        { icon: 'fa-bed', value: totalCount, label: dict.hkTotalRooms, tone: 'border-white/5 bg-white/[0.03] text-white' },
+                        { icon: 'fa-bed', value: totalCount, label: dict.hkTotalRooms, tone: 'border-fg/5 bg-fg/[0.03] text-fg' },
                         { icon: 'fa-broom', value: dirtyCount, label: dict.hkDirty, tone: 'border-rose-500/20 bg-rose-500/10 text-rose-400' },
                         { icon: 'fa-cart-flatbed-suitcase', value: cleaningCount, label: dict.hkCleaning, tone: 'border-amber-500/20 bg-amber-500/10 text-amber-400' },
                         { icon: 'fa-circle-check', value: cleanCount, label: dict.hkReady, tone: 'border-emerald-500/20 bg-emerald-500/10 text-emerald-400' },
@@ -318,8 +318,8 @@ export default function HousekeepingView({
                         <div key={stat.label} className={`flex items-center gap-2 rounded-xl border px-3 py-2 ${stat.tone}`}>
                             <i className={`fa-solid ${stat.icon} text-sm`}></i>
                             <div>
-                                <div className="font-display text-lg font-bold leading-none text-white">{stat.value}</div>
-                                <div className="text-[10px] text-stone-400">{stat.label}</div>
+                                <div className="font-display text-lg font-bold leading-none text-fg">{stat.value}</div>
+                                <div className="text-[10px] text-fg-muted">{stat.label}</div>
                             </div>
                         </div>
                     ))}
@@ -327,8 +327,8 @@ export default function HousekeepingView({
             </div>
 
             {/* FILTER TOOLBAR */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-shell-850 p-3 shadow-lg">
-                <div className="flex items-center gap-1.5 rounded-xl border border-white/[0.05] bg-shell-900 p-1">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-fg/[0.07] bg-shell-850 p-3 shadow-lg">
+                <div className="flex items-center gap-1.5 rounded-xl border border-fg/[0.05] bg-shell-900 p-1">
                     {[
                         { key: 'ALL', label: dict.hkAllFloors },
                         { key: '1', label: `${dict.hkFloor} 1` },
@@ -339,7 +339,7 @@ export default function HousekeepingView({
                             type="button"
                             onClick={() => setSelectedFloor(f.key)}
                             className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
-                                selectedFloor === f.key ? 'bg-brand-600 text-white shadow-md' : 'text-stone-300 hover:text-white'
+                                selectedFloor === f.key ? 'bg-brand-600 text-white shadow-md' : 'text-fg-3 hover:text-fg'
                             }`}
                         >
                             {f.label}
@@ -352,21 +352,21 @@ export default function HousekeepingView({
                         <select
                             value={selectedWing}
                             onChange={(e) => setSelectedWing(e.target.value)}
-                            className="cursor-pointer appearance-none rounded-xl border border-white/[0.08] bg-shell-900 py-2 pl-3.5 pr-8 text-xs font-semibold text-stone-200 outline-none transition hover:border-white/20 focus:ring-2 focus:ring-brand-500/30"
+                            className="cursor-pointer appearance-none rounded-xl border border-fg/[0.08] bg-shell-900 py-2 pl-3.5 pr-8 text-xs font-semibold text-fg-2 outline-none transition hover:border-fg/20 focus:ring-2 focus:ring-brand-500/30"
                         >
                             <option value="ALL">{dict.hkAllWings}</option>
                             <option value="North Wing">North Wing</option>
                             <option value="West Wing">West Wing</option>
                             <option value="South Wing">South Wing</option>
                         </select>
-                        <i className="fa-solid fa-chevron-down pointer-events-none absolute right-3 top-3 text-[10px] text-stone-400"></i>
+                        <i className="fa-solid fa-chevron-down pointer-events-none absolute right-3 top-3 text-[10px] text-fg-muted"></i>
                     </div>
 
                     <div className="relative">
                         <select
                             value={priorityFilter}
                             onChange={(e) => setPriorityFilter(e.target.value)}
-                            className="cursor-pointer appearance-none rounded-xl border border-white/[0.08] bg-shell-900 py-2 pl-3.5 pr-8 text-xs font-semibold text-stone-200 outline-none transition hover:border-white/20 focus:ring-2 focus:ring-brand-500/30"
+                            className="cursor-pointer appearance-none rounded-xl border border-fg/[0.08] bg-shell-900 py-2 pl-3.5 pr-8 text-xs font-semibold text-fg-2 outline-none transition hover:border-fg/20 focus:ring-2 focus:ring-brand-500/30"
                         >
                             <option value="ALL">{dict.hkPriority}</option>
                             <option value="priority">{dict.hkPriorityQueue}</option>
@@ -374,16 +374,16 @@ export default function HousekeepingView({
                             <option value="cleaning">{dict.hkCleaningOnly}</option>
                             <option value="clean">{dict.hkReadyOnly}</option>
                         </select>
-                        <i className="fa-solid fa-chevron-down pointer-events-none absolute right-3 top-3 text-[10px] text-stone-400"></i>
+                        <i className="fa-solid fa-chevron-down pointer-events-none absolute right-3 top-3 text-[10px] text-fg-muted"></i>
                     </div>
 
-                    <div className="flex items-center gap-1 rounded-xl border border-white/[0.05] bg-shell-900 p-1">
+                    <div className="flex items-center gap-1 rounded-xl border border-fg/[0.05] bg-shell-900 p-1">
                         <button
                             type="button"
                             onClick={() => setViewMode('grid')}
                             aria-label={dict.hkGridView}
                             className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition ${
-                                viewMode === 'grid' ? 'bg-brand-600 text-white shadow-sm' : 'text-stone-400 hover:text-white'
+                                viewMode === 'grid' ? 'bg-brand-600 text-white shadow-sm' : 'text-fg-muted hover:text-fg'
                             }`}
                         >
                             <i className="fa-solid fa-grip text-xs"></i>
@@ -393,7 +393,7 @@ export default function HousekeepingView({
                             onClick={() => setViewMode('list')}
                             aria-label={dict.hkListView}
                             className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition ${
-                                viewMode === 'list' ? 'bg-brand-600 text-white shadow-sm' : 'text-stone-400 hover:text-white'
+                                viewMode === 'list' ? 'bg-brand-600 text-white shadow-sm' : 'text-fg-muted hover:text-fg'
                             }`}
                         >
                             <i className="fa-solid fa-list text-xs"></i>
@@ -406,10 +406,10 @@ export default function HousekeepingView({
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
                 <div className="lg:col-span-8 xl:col-span-9">
                     {filteredRooms.length === 0 ? (
-                        <div className="flex h-64 flex-col items-center justify-center rounded-xl border border-dashed border-white/10 bg-shell-850 p-6 text-center">
-                            <i className="fa-solid fa-broom text-3xl text-stone-500 mb-3"></i>
-                            <h3 className="font-display text-lg font-bold text-white">{dict.hkNoMatch}</h3>
-                            <p className="mt-1 text-xs text-stone-400">{dict.hkNoMatchDesc}</p>
+                        <div className="flex h-64 flex-col items-center justify-center rounded-xl border border-dashed border-fg/10 bg-shell-850 p-6 text-center">
+                            <i className="fa-solid fa-broom text-3xl text-fg-subtle mb-3"></i>
+                            <h3 className="font-display text-lg font-bold text-fg">{dict.hkNoMatch}</h3>
+                            <p className="mt-1 text-xs text-fg-muted">{dict.hkNoMatchDesc}</p>
                         </div>
                     ) : (
                         <div className={viewMode === 'grid'
@@ -433,20 +433,20 @@ export default function HousekeepingView({
 
                                         <div className="relative z-10 flex h-full flex-col justify-between p-4 space-y-3">
                                             <div className="flex items-start justify-between gap-2">
-                                                <div className="font-display text-2xl font-bold leading-none text-white tracking-tight">
+                                                <div className="font-display text-2xl font-bold leading-none text-fg tracking-tight">
                                                     {room.id}
                                                 </div>
                                                 <div className="flex-shrink-0">{renderStatusBadge(room)}</div>
                                             </div>
 
                                             <div className="space-y-0.5">
-                                                <div className="text-xs font-semibold text-stone-200 truncate">{room.type}</div>
+                                                <div className="text-xs font-semibold text-fg-2 truncate">{room.type}</div>
                                                 <div
                                                     onClick={(e) => handleCycleStaff(room.id, e)}
-                                                    className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-medium text-stone-400 hover:text-amber-300 transition"
+                                                    className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-medium text-fg-muted hover:text-amber-300 transition"
                                                     title={dict.hkClickReassign}
                                                 >
-                                                    <i className="fa-solid fa-user text-[10px] text-stone-500"></i>
+                                                    <i className="fa-solid fa-user text-[10px] text-fg-subtle"></i>
                                                     <span>{dict.hkStaffLabel}: {displayStaff(staff)}</span>
                                                 </div>
                                             </div>
@@ -462,8 +462,8 @@ export default function HousekeepingView({
 
                 {/* RIGHT OPERATIONS SIDEBAR */}
                 <div className="space-y-4 lg:col-span-4 xl:col-span-3">
-                    <div className="rounded-xl border border-white/[0.07] bg-shell-850 p-3.5 shadow-lg space-y-3">
-                        <h3 className="font-display text-sm font-bold text-white tracking-wide">{dict.hkQuickActions}</h3>
+                    <div className="rounded-xl border border-fg/[0.07] bg-shell-850 p-3.5 shadow-lg space-y-3">
+                        <h3 className="font-display text-sm font-bold text-fg tracking-wide">{dict.hkQuickActions}</h3>
                         <div className="space-y-2">
                             <button
                                 type="button"
@@ -481,9 +481,9 @@ export default function HousekeepingView({
                                     if (firstCleaning) onOpenQc?.(firstCleaning.id);
                                     else triggerToast(dict.hkNoRoomsReady);
                                 }}
-                                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-shell-900 py-2.5 px-4 text-xs font-semibold text-stone-200 transition hover:bg-white/[0.06] hover:text-white active:scale-[0.98]"
+                                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-fg/[0.08] bg-shell-900 py-2.5 px-4 text-xs font-semibold text-fg-2 transition hover:bg-fg/[0.06] hover:text-fg active:scale-[0.98]"
                             >
-                                <i className="fa-solid fa-magnifying-glass text-xs text-stone-400"></i>
+                                <i className="fa-solid fa-magnifying-glass text-xs text-fg-muted"></i>
                                 <span>{dict.hkRequestInspector}</span>
                             </button>
 
@@ -494,43 +494,43 @@ export default function HousekeepingView({
                                     if (mRoom) onOpenEdit?.(mRoom.id);
                                     else triggerToast(dict.hkNoMaintenance);
                                 }}
-                                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-shell-900 py-2.5 px-4 text-xs font-semibold text-stone-200 transition hover:bg-white/[0.06] hover:text-white active:scale-[0.98]"
+                                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-fg/[0.08] bg-shell-900 py-2.5 px-4 text-xs font-semibold text-fg-2 transition hover:bg-fg/[0.06] hover:text-fg active:scale-[0.98]"
                             >
-                                <i className="fa-solid fa-wrench text-xs text-stone-400"></i>
+                                <i className="fa-solid fa-wrench text-xs text-fg-muted"></i>
                                 <span>{dict.hkReportMaintenance}</span>
                             </button>
                         </div>
                     </div>
 
-                    <div className="rounded-xl border border-white/[0.07] bg-shell-850 p-3.5 shadow-lg space-y-3">
+                    <div className="rounded-xl border border-fg/[0.07] bg-shell-850 p-3.5 shadow-lg space-y-3">
                         <div className="flex items-center gap-2">
                             <i className="fa-regular fa-calendar-check text-xs text-brand-400"></i>
-                            <h3 className="font-display text-sm font-bold text-white tracking-wide">{dict.hkTodaysTasks}</h3>
+                            <h3 className="font-display text-sm font-bold text-fg tracking-wide">{dict.hkTodaysTasks}</h3>
                         </div>
 
                         <div className="space-y-2 text-xs font-medium">
                             <div
                                 onClick={() => setPriorityFilter('dirty')}
-                                className="flex cursor-pointer items-center justify-between rounded-xl bg-shell-900 p-2.5 pl-3 border-l-4 border-rose-500 transition hover:bg-white/[0.04] text-stone-300"
+                                className="flex cursor-pointer items-center justify-between rounded-xl bg-shell-900 p-2.5 pl-3 border-l-4 border-rose-500 transition hover:bg-fg/[0.04] text-fg-3"
                             >
                                 <span>{dirtyCount} {dict.hkCheckoutCleanings}</span>
-                                <i className="fa-solid fa-chevron-right text-[10px] text-stone-500"></i>
+                                <i className="fa-solid fa-chevron-right text-[10px] text-fg-subtle"></i>
                             </div>
 
                             <div
                                 onClick={() => setPriorityFilter('cleaning')}
-                                className="flex cursor-pointer items-center justify-between rounded-xl bg-shell-900 p-2.5 pl-3 border-l-4 border-amber-400 transition hover:bg-white/[0.04] text-stone-300"
+                                className="flex cursor-pointer items-center justify-between rounded-xl bg-shell-900 p-2.5 pl-3 border-l-4 border-amber-400 transition hover:bg-fg/[0.04] text-fg-3"
                             >
                                 <span>{cleaningCount} {dict.hkInProgressTask}</span>
-                                <i className="fa-solid fa-chevron-right text-[10px] text-stone-500"></i>
+                                <i className="fa-solid fa-chevron-right text-[10px] text-fg-subtle"></i>
                             </div>
 
                             <div
                                 onClick={() => setPriorityFilter('clean')}
-                                className="flex cursor-pointer items-center justify-between rounded-xl bg-shell-900 p-2.5 pl-3 border-l-4 border-emerald-500 transition hover:bg-white/[0.04] text-stone-300"
+                                className="flex cursor-pointer items-center justify-between rounded-xl bg-shell-900 p-2.5 pl-3 border-l-4 border-emerald-500 transition hover:bg-fg/[0.04] text-fg-3"
                             >
                                 <span>{cleanCount} {dict.hkReadyForService}</span>
-                                <i className="fa-solid fa-chevron-right text-[10px] text-stone-500"></i>
+                                <i className="fa-solid fa-chevron-right text-[10px] text-fg-subtle"></i>
                             </div>
 
                             <div
@@ -538,22 +538,22 @@ export default function HousekeepingView({
                                     const m = rooms.find(r => r.status === 'maintenance' || r.status === 'dnd');
                                     if (m) onOpenEdit?.(m.id);
                                 }}
-                                className="flex cursor-pointer items-center justify-between rounded-xl bg-shell-900 p-2.5 pl-3 border-l-4 border-stone-500 transition hover:bg-white/[0.04] text-stone-300"
+                                className="flex cursor-pointer items-center justify-between rounded-xl bg-shell-900 p-2.5 pl-3 border-l-4 border-stone-500 transition hover:bg-fg/[0.04] text-fg-3"
                             >
                                 <span>{maintenanceCount + dndCount} {dict.hkMaintenanceAlerts}</span>
-                                <i className="fa-solid fa-chevron-right text-[10px] text-stone-500"></i>
+                                <i className="fa-solid fa-chevron-right text-[10px] text-fg-subtle"></i>
                             </div>
 
-                            <div className="flex items-center justify-between rounded-xl bg-shell-900 p-2.5 pl-3 border-l-4 border-blue-500 text-stone-300">
+                            <div className="flex items-center justify-between rounded-xl bg-shell-900 p-2.5 pl-3 border-l-4 border-blue-500 text-fg-3">
                                 <span>{checkoutsToday} {dict.hkCheckoutsToday}</span>
                             </div>
                         </div>
                     </div>
 
-                    <div className="rounded-xl border border-white/[0.07] bg-shell-850 p-3.5 shadow-lg space-y-4">
+                    <div className="rounded-xl border border-fg/[0.07] bg-shell-850 p-3.5 shadow-lg space-y-4">
                         <div className="flex items-center gap-2">
                             <i className="fa-solid fa-chart-pie text-xs text-brand-400"></i>
-                            <h3 className="font-display text-sm font-bold text-white tracking-wide">{dict.hkSummary}</h3>
+                            <h3 className="font-display text-sm font-bold text-fg tracking-wide">{dict.hkSummary}</h3>
                         </div>
 
                         <div className="flex items-center gap-3.5">
@@ -568,11 +568,11 @@ export default function HousekeepingView({
                                         className="transition-all duration-700 ease-out"
                                     />
                                 </svg>
-                                <span className="absolute font-display text-sm font-bold text-white">{staffOccupancyPct}%</span>
+                                <span className="absolute font-display text-sm font-bold text-fg">{staffOccupancyPct}%</span>
                             </div>
                             <div>
-                                <div className="text-xs font-bold text-white">{dict.hkStaffOccupancy}</div>
-                                <div className="text-[11px] text-stone-400">{dict.hkTaskCompletion}</div>
+                                <div className="text-xs font-bold text-fg">{dict.hkStaffOccupancy}</div>
+                                <div className="text-[11px] text-fg-muted">{dict.hkTaskCompletion}</div>
                             </div>
                         </div>
 
@@ -583,11 +583,11 @@ export default function HousekeepingView({
                                 { icon: 'fa-broom', value: totalCount - cleanCount, label: dict.hkToGo },
                                 { icon: 'fa-bell-slash', value: dndCount, label: dict.hkDndSkipped }
                             ].map((m) => (
-                                <div key={m.label} className="flex items-center gap-2 rounded-xl bg-shell-900 p-2 text-stone-300">
-                                    <i className={`fa-solid ${m.icon} text-stone-400 text-xs`}></i>
+                                <div key={m.label} className="flex items-center gap-2 rounded-xl bg-shell-900 p-2 text-fg-3">
+                                    <i className={`fa-solid ${m.icon} text-fg-muted text-xs`}></i>
                                     <div>
-                                        <span className="font-bold text-white">{m.value}</span>
-                                        <div className="text-[10px] text-stone-400">{m.label}</div>
+                                        <span className="font-bold text-fg">{m.value}</span>
+                                        <div className="text-[10px] text-fg-muted">{m.label}</div>
                                     </div>
                                 </div>
                             ))}

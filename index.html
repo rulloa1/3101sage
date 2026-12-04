@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RoomSync Pro | 3101 Sage Operations</title>
     <meta name="description" content="Real-time hotel operations dashboard for 3101 Sage Rd, Houston — front desk room status, housekeeping turnover timers, QC checks and shift reports that sync across every device.">
-    <meta name="color-scheme" content="light">
+    <meta name="color-scheme" content="light dark">
     <!-- Social sharing -->
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="RoomSync Pro">
@@ -16,7 +16,12 @@
     <meta name="twitter:title" content="RoomSync Pro | 3101 Sage Operations">
     <meta name="twitter:description" content="Real-time room status, housekeeping turnover timers, QC checks and shift reports for 3101 Sage Rd.">
     <!-- PWA & Mobile Web App Meta -->
-    <meta name="theme-color" content="#0d0f12">
+    <meta name="theme-color" content="#f7f5f1">
+    <script>
+        // Apply the saved theme before first paint (see src/services/themeService.js).
+        try { document.documentElement.classList.add(localStorage.getItem('roomsync_theme') === 'dark' ? 'theme-dark' : 'theme-light'); }
+        catch (e) { document.documentElement.classList.add('theme-light'); }
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="RoomSync">

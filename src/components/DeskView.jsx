@@ -47,7 +47,7 @@ const BLUE = `${ACTION_BASE} bg-blue-600 text-white hover:bg-blue-500 focus-visi
 const GREEN = `${ACTION_BASE} bg-emerald-600 text-white hover:bg-emerald-500 focus-visible:ring-emerald-300`;
 const ROSE = `${ACTION_BASE} border border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 focus-visible:ring-rose-400`;
 const ICON_BUTTON =
-    'flex cursor-pointer items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-2 text-slate-400 transition hover:border-white/25 hover:text-white active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70';
+    'flex cursor-pointer items-center justify-center rounded-lg border border-fg/10 bg-fg/[0.04] px-2.5 py-2 text-fg-muted transition hover:border-fg/25 hover:text-fg active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70';
 
 export default function DeskView({
     rooms,
@@ -90,9 +90,9 @@ export default function DeskView({
                     <article
                         key={room.id}
                         style={{ animationDelay: `${Math.min(index, 12) * 25}ms` }}
-                        className="room-card animate-cardIn flex flex-col overflow-hidden rounded-lg border border-white/[0.09] bg-shell-850 transition-colors hover:border-white/20"
+                        className="room-card animate-cardIn flex flex-col overflow-hidden rounded-lg border border-fg/[0.09] bg-shell-850 transition-colors hover:border-fg/20"
                     >
-                        <div className="relative h-[82px] shrink-0">
+                        <div className="theme-dark-scope relative h-[82px] shrink-0">
 
                             <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2.5">
                                 <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.08em] backdrop-blur-sm ${theme.pill} ${isCleaning ? 'pulse-live' : ''}`}>
@@ -104,15 +104,15 @@ export default function DeskView({
                                     onClick={() => onOpenEdit(room.id)}
                                     aria-label={`${dict.editRoom} ${room.id}`}
                                     title={dict.editRoom}
-                                    className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-white/15 bg-black/45 text-slate-300 backdrop-blur-sm transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70"
+                                    className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border border-fg/15 bg-black/45 text-fg-3 backdrop-blur-sm transition hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70"
                                 >
                                     <i className="fa-solid fa-ellipsis text-[11px]" aria-hidden="true"></i>
                                 </button>
                             </div>
 
                             <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 px-3 pb-2">
-                                <h3 className="text-[21px] font-extrabold leading-none tracking-tight text-white">
-                                    <span className="mr-1.5 text-[9px] font-bold uppercase tracking-[0.14em] text-slate-400">{dict.suiteLabel}</span>
+                                <h3 className="text-[21px] font-extrabold leading-none tracking-tight text-fg">
+                                    <span className="mr-1.5 text-[9px] font-bold uppercase tracking-[0.14em] text-fg-muted">{dict.suiteLabel}</span>
                                     {room.id}
                                 </h3>
                                 {cleaningMins && (
@@ -124,14 +124,14 @@ export default function DeskView({
                         </div>
 
                         <div className="flex flex-1 flex-col gap-1.5 px-3 pb-2.5 pt-1">
-                            <p className="flex flex-wrap items-center gap-x-1.5 text-[10.5px] font-semibold text-slate-400">
+                            <p className="flex flex-wrap items-center gap-x-1.5 text-[10.5px] font-semibold text-fg-muted">
                                 <span>{dict.floorLabel} {room.floor}</span>
                                 {room.wing && (<><span aria-hidden="true">·</span><span>{room.wing}</span></>)}
                                 <span aria-hidden="true">·</span>
                                 <span>{room.type}</span>
                             </p>
 
-                            <p className={`text-[10.5px] leading-relaxed ${room.notes ? 'text-slate-300' : 'italic text-slate-500'}`}>
+                            <p className={`text-[10.5px] leading-relaxed ${room.notes ? 'text-fg-3' : 'italic text-fg-subtle'}`}>
                                 {room.notes || dict.noNotes}
                             </p>
                         </div>
@@ -150,7 +150,7 @@ export default function DeskView({
                                         placeholder={dict.guestNamePlaceholder}
                                         autoFocus
                                         aria-label={`${dict.guestNamePlaceholder} — ${room.id}`}
-                                        className="w-full rounded-lg border border-white/10 bg-black/30 px-2.5 py-1.5 text-[11px] font-medium text-white placeholder:text-slate-500 focus:border-brand-500/60 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                                        className="w-full rounded-lg border border-fg/10 bg-black/30 px-2.5 py-1.5 text-[11px] font-medium text-fg placeholder:text-fg-subtle focus:border-brand-500/60 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                                     />
                                     <div className="flex gap-1.5">
                                         <button type="button" onClick={() => handleCheckoutConfirm(room.id)} className={BLUE}>

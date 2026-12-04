@@ -22,9 +22,9 @@ function downloadFile(name, content, type = 'text/csv;charset=utf-8') {
     }
 }
 
-const eyebrow = 'text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500';
-const fieldLabel = 'block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400';
-const ghostButton = 'flex cursor-pointer items-center gap-1.5 rounded-md border border-white/[0.12] bg-white/[0.05] px-3 py-2 text-[11px] font-semibold text-slate-200 transition hover:border-white/[0.22] hover:bg-white/[0.09] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30';
+const eyebrow = 'text-[10px] font-semibold uppercase tracking-[0.16em] text-fg-subtle';
+const fieldLabel = 'block text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-muted';
+const ghostButton = 'flex cursor-pointer items-center gap-1.5 rounded-md border border-fg/[0.12] bg-fg/[0.05] px-3 py-2 text-[11px] font-semibold text-fg-2 transition hover:border-fg/[0.22] hover:bg-fg/[0.09] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30';
 
 export default function RoomListModal({
     isOpen,
@@ -84,18 +84,18 @@ export default function RoomListModal({
             className="animate-fadeIn fixed inset-0 z-50 flex items-center justify-center bg-shell-950/85 p-4 backdrop-blur-sm"
             onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
         >
-            <div className="animate-scaleIn max-h-[92vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-xl border border-white/[0.08] bg-shell-850 p-6 shadow-rail">
-                <div className="flex items-start justify-between gap-3 border-b border-white/[0.07] pb-3">
+            <div className="animate-scaleIn max-h-[92vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-xl border border-fg/[0.08] bg-shell-850 p-6 shadow-rail">
+                <div className="flex items-start justify-between gap-3 border-b border-fg/[0.07] pb-3">
                     <div className="flex items-start gap-3">
-                        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.06] text-lg text-brand-300">
+                        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg border border-fg/[0.08] bg-fg/[0.06] text-lg text-brand-300">
                             <i className="fa-solid fa-file-arrow-up"></i>
                         </div>
                         <div>
                             <p className={eyebrow}>Inventory</p>
-                            <h3 id="room-list-title" className="mt-1 font-display text-[21px] leading-none text-white">
+                            <h3 id="room-list-title" className="mt-1 font-display text-[21px] leading-none text-fg">
                                 Load the property's real room list
                             </h3>
-                            <p className="mt-1.5 text-[11px] font-medium text-slate-400">
+                            <p className="mt-1.5 text-[11px] font-medium text-fg-muted">
                                 Replaces the working model for every device synced to this property
                             </p>
                         </div>
@@ -104,14 +104,14 @@ export default function RoomListModal({
                         type="button"
                         onClick={onClose}
                         aria-label="Close room list importer"
-                        className="flex h-8 w-8 flex-shrink-0 cursor-pointer items-center justify-center rounded-md text-slate-400 transition hover:bg-white/[0.07] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
+                        className="flex h-8 w-8 flex-shrink-0 cursor-pointer items-center justify-center rounded-md text-fg-muted transition hover:bg-fg/[0.07] hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
                     >
                         <i className="fa-solid fa-xmark"></i>
                     </button>
                 </div>
 
                 <div className="rounded-md border border-brass-400/30 border-l-2 border-l-brass-400 bg-brass-500/[0.08] p-3.5 text-[11px] leading-relaxed text-brass-200">
-                    <strong className="font-semibold text-white">The app currently shows a working model:</strong> the real suite numbers 1–30 in
+                    <strong className="font-semibold text-fg">The app currently shows a working model:</strong> the real suite numbers 1–30 in
                     their three groups (9–16, 1–8, 17–30), with placeholder floors, bed types and statuses. Loading a list replaces all of that and
                     marks the inventory as <em>imported</em> everywhere (header, banner and shift report).
                 </div>
@@ -133,7 +133,7 @@ export default function RoomListModal({
                         <i className="fa-regular fa-file-lines text-brass-300"></i>
                         Export current list
                     </button>
-                    <span className="text-[10px] font-medium uppercase tracking-[0.1em] text-slate-500">
+                    <span className="text-[10px] font-medium uppercase tracking-[0.1em] text-fg-subtle">
                         CSV columns: suite, floor, wing, type, status, notes
                     </span>
                 </div>
@@ -141,13 +141,13 @@ export default function RoomListModal({
                 <div className="space-y-2">
                     <label
                         htmlFor="room-list-file"
-                        className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-white/[0.15] bg-white/[0.03] px-4 py-5 text-center transition hover:border-brand-500/40 hover:bg-white/[0.05]"
+                        className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-fg/[0.15] bg-fg/[0.03] px-4 py-5 text-center transition hover:border-brand-500/40 hover:bg-fg/[0.05]"
                     >
                         <i className="fa-solid fa-cloud-arrow-up text-lg text-brand-300"></i>
-                        <span className="text-xs font-semibold text-slate-200">
+                        <span className="text-xs font-semibold text-fg-2">
                             Choose a .csv or .json file
                         </span>
-                        <span className="text-[10px] uppercase tracking-[0.12em] text-slate-500">or paste the rows below</span>
+                        <span className="text-[10px] uppercase tracking-[0.12em] text-fg-subtle">or paste the rows below</span>
                         <input
                             id="room-list-file"
                             type="file"
@@ -173,7 +173,7 @@ export default function RoomListModal({
                         rows={5}
                         spellCheck={false}
                         placeholder={'suite,floor,wing,type,status,notes\n101,1,North Wing,1BR Queen Suite,clean,\n102,1,North Wing,2-Queen Suite,dirty,Check-in 3 PM'}
-                        className="w-full rounded-md border border-white/[0.1] bg-white/[0.04] p-3 font-mono text-[11px] leading-relaxed text-slate-200 placeholder:text-slate-600 outline-none transition focus:border-brand-500/40 focus:bg-white/[0.06] focus:ring-2 focus:ring-brand-500/20"
+                        className="w-full rounded-md border border-fg/[0.1] bg-fg/[0.04] p-3 font-mono text-[11px] leading-relaxed text-fg-2 placeholder:text-slate-600 outline-none transition focus:border-brand-500/40 focus:bg-fg/[0.06] focus:ring-2 focus:ring-brand-500/20"
                     />
                 </div>
 
@@ -216,18 +216,18 @@ export default function RoomListModal({
 
                 {canImport && (
                     <div className="space-y-2">
-                        <div aria-live="polite" className="flex flex-wrap items-center gap-2 rounded-md border border-white/[0.08] bg-shell-900 p-3 text-[11px] font-semibold text-slate-200">
+                        <div aria-live="polite" className="flex flex-wrap items-center gap-2 rounded-md border border-fg/[0.08] bg-shell-900 p-3 text-[11px] font-semibold text-fg-2">
                             <i className="fa-solid fa-circle-check text-emerald-400"></i>
                             <span>
-                                <span className="font-display text-sm text-white">{parsed.rooms.length}</span> suites
+                                <span className="font-display text-sm text-fg">{parsed.rooms.length}</span> suites
                                 <span className="mx-1.5 text-slate-600">/</span>
-                                <span className="font-display text-sm text-white">{floorCount}</span> floor{floorCount === 1 ? '' : 's'} ready to load
+                                <span className="font-display text-sm text-fg">{floorCount}</span> floor{floorCount === 1 ? '' : 's'} ready to load
                             </span>
                         </div>
 
-                        <div className="overflow-x-auto rounded-md border border-white/[0.08]">
+                        <div className="overflow-x-auto rounded-md border border-fg/[0.08]">
                             <table className="w-full text-left text-[11px]">
-                                <thead className="border-b border-white/[0.08] bg-shell-900 text-[10px] uppercase tracking-[0.12em] text-slate-500">
+                                <thead className="border-b border-fg/[0.08] bg-shell-900 text-[10px] uppercase tracking-[0.12em] text-fg-subtle">
                                     <tr>
                                         <th className="px-2.5 py-2 font-semibold">Suite</th>
                                         <th className="px-2.5 py-2 font-semibold">Floor</th>
@@ -236,17 +236,17 @@ export default function RoomListModal({
                                         <th className="px-2.5 py-2 font-semibold">Status</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-white/[0.05]">
+                                <tbody className="divide-y divide-fg/[0.05]">
                                     {parsed.rooms.slice(0, 6).map((room) => {
                                         const cfg = getStatusConfig(room.status, 'en');
                                         return (
-                                            <tr key={room.id} className="text-slate-300">
-                                                <td className="px-2.5 py-1.5 font-semibold tabular-nums text-white">{room.id}</td>
+                                            <tr key={room.id} className="text-fg-3">
+                                                <td className="px-2.5 py-1.5 font-semibold tabular-nums text-fg">{room.id}</td>
                                                 <td className="px-2.5 py-1.5 tabular-nums">{room.floor}</td>
                                                 <td className="px-2.5 py-1.5">{room.wing || '—'}</td>
                                                 <td className="px-2.5 py-1.5">{room.type}</td>
                                                 <td className="px-2.5 py-1.5">
-                                                    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-slate-300">
+                                                    <span className="inline-flex items-center gap-1.5 rounded-full border border-fg/10 bg-fg/[0.05] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-fg-3">
                                                         <span className={`h-1.5 w-1.5 rounded-full ${cfg.dot}`}></span>
                                                         {cfg.label}
                                                     </span>
@@ -258,20 +258,20 @@ export default function RoomListModal({
                             </table>
                         </div>
                         {parsed.rooms.length > 6 && (
-                            <p className="text-[10px] font-medium uppercase tracking-[0.1em] text-slate-500">
+                            <p className="text-[10px] font-medium uppercase tracking-[0.1em] text-fg-subtle">
                                 Showing the first 6 of {parsed.rooms.length} suites.
                             </p>
                         )}
                     </div>
                 )}
 
-                <div className="sticky bottom-0 z-10 -mx-6 -mb-6 mt-2 flex flex-wrap items-center justify-between gap-2 rounded-b-xl border-t border-white/[0.07] bg-shell-850/95 px-6 pb-4 pt-3 backdrop-blur">
+                <div className="sticky bottom-0 z-10 -mx-6 -mb-6 mt-2 flex flex-wrap items-center justify-between gap-2 rounded-b-xl border-t border-fg/[0.07] bg-shell-850/95 px-6 pb-4 pt-3 backdrop-blur">
                     <div>
                         {isImported && (
                             <button
                                 type="button"
                                 onClick={onResetModel}
-                                className="cursor-pointer rounded-md px-1 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500 underline-offset-4 transition hover:text-rose-300 hover:underline"
+                                className="cursor-pointer rounded-md px-1 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-fg-subtle underline-offset-4 transition hover:text-rose-300 hover:underline"
                             >
                                 Reset to working model
                             </button>
@@ -281,7 +281,7 @@ export default function RoomListModal({
                         <button
                             type="button"
                             onClick={onClose}
-                            className="cursor-pointer rounded-md px-3.5 py-2 text-[11px] font-semibold text-slate-400 transition hover:bg-white/[0.06] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
+                            className="cursor-pointer rounded-md px-3.5 py-2 text-[11px] font-semibold text-fg-muted transition hover:bg-fg/[0.06] hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
                         >
                             Cancel
                         </button>

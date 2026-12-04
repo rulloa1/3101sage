@@ -71,29 +71,29 @@ export default function DeskBoard({ rooms, ledger, onOpenEdit }) {
     const share = (value) => (total ? (value / total) * 100 : 0);
 
     return (
-        <section aria-label="Room status board" className="rounded-lg border border-white/[0.07] bg-shell-850 p-3.5">
+        <section aria-label="Room status board" className="rounded-lg border border-fg/[0.07] bg-shell-850 p-3.5">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <p className="text-[9.5px] font-bold uppercase tracking-[0.16em] text-slate-500">At a glance</p>
-                    <h3 className="mt-0.5 font-display text-[20px] leading-none text-white">Room board</h3>
+                    <p className="text-[9.5px] font-bold uppercase tracking-[0.16em] text-fg-subtle">At a glance</p>
+                    <h3 className="mt-0.5 font-display text-[20px] leading-none text-fg">Room board</h3>
                 </div>
                 <div className="flex items-center gap-4 text-right">
                     <div>
                         <p className="font-display text-[20px] leading-none tabular-nums text-emerald-300">{ready}</p>
-                        <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500">ready to sell</p>
+                        <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-fg-subtle">ready to sell</p>
                     </div>
                     <div>
                         <p className="font-display text-[20px] leading-none tabular-nums text-rose-300">{needsTurn}</p>
-                        <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500">need turnover</p>
+                        <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-fg-subtle">need turnover</p>
                     </div>
                     <div>
-                        <p className="font-display text-[20px] leading-none tabular-nums text-white">{total}</p>
-                        <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-500">suites shown</p>
+                        <p className="font-display text-[20px] leading-none tabular-nums text-fg">{total}</p>
+                        <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-fg-subtle">suites shown</p>
                     </div>
                 </div>
             </div>
 
-            <div className="mt-3 flex h-2 overflow-hidden rounded-full bg-white/[0.06]" role="img" aria-label={`${ready} of ${total} suites ready`}>
+            <div className="mt-3 flex h-2 overflow-hidden rounded-full bg-fg/[0.06]" role="img" aria-label={`${ready} of ${total} suites ready`}>
                 {ORDER.map((key) => counts[key] > 0 ? (
                     <span key={key} className={`${STATUS[key].bar} h-full`} style={{ width: `${share(counts[key])}%` }} title={`${counts[key]} ${STATUS[key].label}`} />
                 ) : null)}
@@ -101,10 +101,10 @@ export default function DeskBoard({ rooms, ledger, onOpenEdit }) {
 
             <div className="mt-2 flex flex-wrap gap-1.5">
                 {ORDER.map((key) => (
-                    <span key={key} className="flex items-center gap-1.5 rounded-md border border-white/[0.07] bg-white/[0.03] px-2 py-0.5 text-[10px] font-semibold text-slate-400">
+                    <span key={key} className="flex items-center gap-1.5 rounded-md border border-fg/[0.07] bg-fg/[0.03] px-2 py-0.5 text-[10px] font-semibold text-fg-muted">
                         <span className={`h-1.5 w-1.5 rounded-full ${STATUS[key].dot}`} aria-hidden="true"></span>
                         {STATUS[key].label}
-                        <span className="tabular-nums text-slate-200">{counts[key]}</span>
+                        <span className="tabular-nums text-fg-2">{counts[key]}</span>
                     </span>
                 ))}
             </div>
@@ -113,8 +113,8 @@ export default function DeskBoard({ rooms, ledger, onOpenEdit }) {
                 {byFloor.map((floor) => (
                     <div key={floor.key}>
                         <div className="mb-1 flex items-baseline justify-between">
-                            <p className="text-[9.5px] font-bold uppercase tracking-[0.16em] text-slate-500">{floor.label}</p>
-                            <p className="text-[9.5px] font-semibold text-slate-500">
+                            <p className="text-[9.5px] font-bold uppercase tracking-[0.16em] text-fg-subtle">{floor.label}</p>
+                            <p className="text-[9.5px] font-semibold text-fg-subtle">
                                 {floor.clean} clean · {floor.dirty} dirty · {floor.list.length} suites
                             </p>
                         </div>
@@ -127,10 +127,10 @@ export default function DeskBoard({ rooms, ledger, onOpenEdit }) {
                                         type="button"
                                         onClick={() => onOpenEdit(room.id)}
                                         title={`Suite ${room.id} · ${room.type}${room.wing ? ` · ${room.wing}` : ''}${room.notes ? ` · ${room.notes}` : ''}${owedByRoom[room.id] ? ` · owes $${owedByRoom[room.id].toFixed(2)}` : ''}`}
-                                        className="flex cursor-pointer flex-col gap-0.5 rounded-md border border-white/[0.08] bg-white/[0.025] px-2 py-1.5 text-left transition hover:bg-white/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50"
+                                        className="flex cursor-pointer flex-col gap-0.5 rounded-md border border-fg/[0.08] bg-fg/[0.025] px-2 py-1.5 text-left transition hover:bg-fg/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50"
                                     >
                                         <span className="flex items-baseline justify-between gap-1">
-                                            <span className="font-display text-[16px] leading-none tabular-nums text-white">{room.id}</span>
+                                            <span className="font-display text-[16px] leading-none tabular-nums text-fg">{room.id}</span>
                                             {owedByRoom[room.id] ? (
                                                 <span
                                                     className="flex-shrink-0 rounded bg-rose-500/25 px-1 text-[8.5px] font-bold leading-[13px] tabular-nums text-rose-100 ring-1 ring-inset ring-rose-400/40"

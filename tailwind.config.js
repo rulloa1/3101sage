@@ -8,14 +8,27 @@ export default {
     extend: {
       colors: {
         // Dark operations shell
+        // Dark operations shell. Every neutral surface and text colour reads a
+        // CSS variable, so html.theme-light can swap the palette in one place
+        // (src/index.css). Dark values are the original ones.
         shell: {
-          950: '#101417',
-          900: '#151a1e',
-          850: '#1b2125',
-          800: '#242b30',
-          700: '#30393f',
-          600: '#3d484f',
-          500: '#526068',
+          950: 'rgb(var(--shell-950) / <alpha-value>)',
+          900: 'rgb(var(--shell-900) / <alpha-value>)',
+          850: 'rgb(var(--shell-850) / <alpha-value>)',
+          800: 'rgb(var(--shell-800) / <alpha-value>)',
+          700: 'rgb(var(--shell-700) / <alpha-value>)',
+          600: 'rgb(var(--shell-600) / <alpha-value>)',
+          500: 'rgb(var(--shell-500) / <alpha-value>)',
+        },
+        // Foreground on neutral surfaces: white on dark, ink on light.
+        // `fg` with an alpha (bg-fg/[0.06], border-fg/10) is the hairline and
+        // hover tint that used to be white-at-low-opacity.
+        fg: {
+          DEFAULT: 'rgb(var(--fg) / <alpha-value>)',
+          2: 'rgb(var(--fg-2) / <alpha-value>)',
+          3: 'rgb(var(--fg-3) / <alpha-value>)',
+          muted: 'rgb(var(--fg-muted) / <alpha-value>)',
+          subtle: 'rgb(var(--fg-subtle) / <alpha-value>)',
         },
         brand: {
           300: '#dbb3a5',

@@ -12,7 +12,7 @@ const NAV = [
 ];
 
 const TOOL_BUTTON =
-    'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[12px] font-semibold text-slate-400 transition hover:bg-white/[0.06] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70';
+    'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[12px] font-semibold text-fg-muted transition hover:bg-fg/[0.06] hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70';
 
 export default function Sidebar({
     activeView,
@@ -30,14 +30,14 @@ export default function Sidebar({
     unreadMessages = 0
 }) {
     return (
-        <aside className="hidden w-[236px] shrink-0 flex-col border-r border-white/[0.06] bg-shell-900 px-4 py-5 lg:flex">
+        <aside className="hidden w-[236px] shrink-0 flex-col border-r border-fg/[0.06] bg-shell-900 px-4 py-5 lg:flex">
             <div className="flex items-center gap-3">
                 <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white p-1.5">
                     <img src={OYO_LOGO} alt="OYO" className="h-full w-full object-contain" />
                 </span>
                 <div className="min-w-0">
-                    <p className="truncate text-[13px] font-extrabold tracking-tight text-white">RoomSync Pro</p>
-                    <p className="truncate text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">OYO #{PROPERTY.oyoId}</p>
+                    <p className="truncate text-[13px] font-extrabold tracking-tight text-fg">RoomSync Pro</p>
+                    <p className="truncate text-[10px] font-semibold uppercase tracking-[0.16em] text-fg-subtle">OYO #{PROPERTY.oyoId}</p>
                 </div>
             </div>
 
@@ -52,8 +52,8 @@ export default function Sidebar({
                             onClick={() => setActiveView(item.id)}
                             className={`flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70 ${
                                 isActive
-                                    ? 'bg-white/[0.08] text-white ring-1 ring-inset ring-white/10'
-                                    : 'text-slate-400 hover:bg-white/[0.06] hover:text-white'
+                                    ? 'bg-fg/[0.08] text-fg ring-1 ring-inset ring-fg/10'
+                                    : 'text-fg-muted hover:bg-fg/[0.06] hover:text-fg'
                             }`}
                         >
                             <i className={`${item.icon} w-4 text-center text-[13px]`} aria-hidden="true"></i>
@@ -68,7 +68,7 @@ export default function Sidebar({
                 <button
                     type="button"
                     onClick={onOpenRoomList}
-                    className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] font-semibold text-slate-400 transition hover:bg-white/[0.06] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70"
+                    className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] font-semibold text-fg-muted transition hover:bg-fg/[0.06] hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70"
                 >
                     <i className="fa-solid fa-layer-group w-4 text-center text-[13px]" aria-hidden="true"></i>
                     <span className="truncate">Inventory</span>
@@ -81,7 +81,7 @@ export default function Sidebar({
                     <button
                         type="button"
                         onClick={() => setActiveView('desk')}
-                        className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] font-semibold text-slate-400 transition hover:bg-white/[0.06] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70"
+                        className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] font-semibold text-fg-muted transition hover:bg-fg/[0.06] hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70"
                     >
                         <i className="fa-solid fa-screwdriver-wrench w-4 text-center text-[13px]" aria-hidden="true"></i>
                         <span className="truncate">{dict.maintenance}</span>
@@ -91,7 +91,7 @@ export default function Sidebar({
             </nav>
 
             <div className="mt-7">
-                <p className="px-3 text-[9.5px] font-bold uppercase tracking-[0.18em] text-slate-500">Property tools</p>
+                <p className="px-3 text-[9.5px] font-bold uppercase tracking-[0.18em] text-fg-subtle">Property tools</p>
                 <div className="mt-2 space-y-0.5">
                     <button type="button" onClick={onOpenEarlyCheckin} className={TOOL_BUTTON}>
                         <i className="fa-solid fa-hand-holding-dollar w-4 text-center text-[12px] text-emerald-400" aria-hidden="true"></i>
@@ -110,21 +110,21 @@ export default function Sidebar({
                         {dict.flyersTitle}
                     </button>
                     <a href={OYO_LISTING_URL} target="_blank" rel="noopener noreferrer" className={TOOL_BUTTON}>
-                        <i className="fa-solid fa-arrow-up-right-from-square w-4 text-center text-[12px] text-slate-500" aria-hidden="true"></i>
+                        <i className="fa-solid fa-arrow-up-right-from-square w-4 text-center text-[12px] text-fg-subtle" aria-hidden="true"></i>
                         OYO listing
                     </a>
                 </div>
             </div>
 
             <div className="mt-auto pt-6">
-                <div className="rounded-xl border border-white/[0.07] bg-shell-850 p-3">
+                <div className="rounded-xl border border-fg/[0.07] bg-shell-850 p-3">
                     <img src={propertyPhoto} alt="" className="h-16 w-full rounded-lg object-cover" />
-                    <p className="mt-2.5 text-[11.5px] font-bold text-white">{PROPERTY.address}</p>
-                    <p className="text-[10.5px] font-medium text-slate-500">{PROPERTY.city}</p>
+                    <p className="mt-2.5 text-[11.5px] font-bold text-fg">{PROPERTY.address}</p>
+                    <p className="text-[10.5px] font-medium text-fg-subtle">{PROPERTY.city}</p>
                     <button
                         type="button"
                         onClick={forceCloudResync}
-                        className="mt-2 flex w-full cursor-pointer items-center gap-1.5 rounded-md bg-white/[0.04] px-2 py-1.5 text-[10px] font-semibold text-slate-300 transition hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70"
+                        className="mt-2 flex w-full cursor-pointer items-center gap-1.5 rounded-md bg-fg/[0.04] px-2 py-1.5 text-[10px] font-semibold text-fg-3 transition hover:bg-fg/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70"
                         title={cloudStatus.connected ? 'Cloud sync live — click to force a re-sync' : 'Reconnecting — click to retry now'}
                     >
                         <span className={`h-1.5 w-1.5 rounded-full ${cloudStatus.connected ? 'bg-emerald-400' : 'animate-pulse bg-amber-400'}`} aria-hidden="true"></span>

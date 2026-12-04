@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import oyoLogo from '../assets/oyo-logo.png';
 
-const EYEBROW = 'text-[10px] font-semibold uppercase tracking-[0.18em] text-stone-500';
+const EYEBROW = 'text-[10px] font-semibold uppercase tracking-[0.18em] text-fg-subtle';
 
 function SectionTitle({ index, title, palette = 'text-brass-600' }) {
     return (
@@ -63,14 +63,14 @@ Payback Period: Immediate ($0 software or hardware fees).
         >
             <div className="memo-print-panel flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-ink-900/[0.08] bg-white shadow-panel">
                 {/* Modal Action Header (Screen Only) */}
-                <div className="screen-only flex flex-shrink-0 flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-ink-950 px-5 py-3.5 text-white">
+                <div className="screen-only flex flex-shrink-0 flex-wrap items-center justify-between gap-3 border-b border-fg/10 bg-ink-950 px-5 py-3.5 text-white">
                     <div className="flex items-center gap-3">
                         <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-brass-300/25 bg-brass-300/10 text-[13px] text-brass-200">
                             <i className="fa-regular fa-file-lines"></i>
                         </div>
                         <div>
                             <h3 className="font-display text-[17px] leading-none text-bone-50">Executive Pitch Memorandum</h3>
-                            <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-400">
+                            <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-fg-muted">
                                 Formal proposal for 3101 Sage Rd ownership
                             </p>
                         </div>
@@ -79,10 +79,10 @@ Payback Period: Immediate ($0 software or hardware fees).
                         <button
                             type="button"
                             onClick={handleCopy}
-                            className="flex cursor-pointer items-center gap-1.5 rounded-md border border-white/15 px-3 py-1.5 text-[11px] font-semibold text-bone-100 transition hover:border-white/30 hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass-300/40"
+                            className="flex cursor-pointer items-center gap-1.5 rounded-md border border-fg/15 px-3 py-1.5 text-[11px] font-semibold text-bone-100 transition hover:border-fg/30 hover:bg-fg/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass-300/40"
                             title="Copy memo text to clipboard"
                         >
-                            <i className={`fa-regular ${copied ? 'fa-circle-check text-emerald-400' : 'fa-copy text-stone-400'}`}></i>
+                            <i className={`fa-regular ${copied ? 'fa-circle-check text-emerald-400' : 'fa-copy text-fg-muted'}`}></i>
                             <span>{copied ? 'Copied' : 'Copy text'}</span>
                         </button>
                         <button
@@ -97,7 +97,7 @@ Payback Period: Immediate ($0 software or hardware fees).
                             type="button"
                             onClick={onClose}
                             aria-label="Close executive memorandum"
-                            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-stone-400 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass-300/40"
+                            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-fg-muted transition hover:bg-fg/10 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass-300/40"
                         >
                             <i className="fa-solid fa-xmark text-sm"></i>
                         </button>
@@ -115,14 +115,14 @@ Payback Period: Immediate ($0 software or hardware fees).
                                 </div>
                                 <div>
                                     <h2 className="font-display text-[24px] leading-none text-ink-900">3101 Sage Operations Suite</h2>
-                                    <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-stone-500">
+                                    <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-subtle">
                                         Parc Hotel &bull; OYO Galleria #90631 &bull; Stellar Stay
                                     </p>
                                 </div>
                             </div>
                             <div className="text-right">
                                 <div className={EYEBROW}>Executive Proposal</div>
-                                <div className="mt-1 text-[11px] font-medium text-stone-500">November 16, 2026</div>
+                                <div className="mt-1 text-[11px] font-medium text-fg-subtle">November 16, 2026</div>
                             </div>
                         </div>
 
@@ -223,7 +223,7 @@ Payback Period: Immediate ($0 software or hardware fees).
                                             <td className="p-2 text-ink-700 sm:p-2.5">Zero software licensing fees &bull; Instant deployment</td>
                                             <td className="p-2 text-right sm:p-2.5">
                                                 <span className="font-display text-lg leading-none tabular-nums text-brass-700">+$31,663</span>
-                                                <span className="ml-1 text-[10px] uppercase tracking-[0.1em] text-stone-500">/ yr</span>
+                                                <span className="ml-1 text-[10px] uppercase tracking-[0.1em] text-fg-subtle">/ yr</span>
                                             </td>
                                         </tr>
                                     </tbody>
@@ -248,7 +248,7 @@ Payback Period: Immediate ($0 software or hardware fees).
                         </div>
 
                         {/* Sign-off */}
-                        <div className="memo-section flex flex-wrap items-center justify-between gap-2 border-t border-ink-900/[0.08] pt-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-stone-500">
+                        <div className="memo-section flex flex-wrap items-center justify-between gap-2 border-t border-ink-900/[0.08] pt-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-subtle">
                             <div>RoomSync Pro &bull; Houston Galleria Operations</div>
                             <div>Authorized Proposal &bull; 3101 Sage Rd</div>
                         </div>

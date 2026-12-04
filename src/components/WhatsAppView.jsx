@@ -16,7 +16,7 @@ function ConversationRow({ conv, rooms, active, dict, onSelect }) {
             type="button"
             onClick={() => onSelect(conv.phone)}
             className={`flex w-full items-start gap-2.5 rounded-lg px-3 py-2.5 text-left transition ${
-                active ? 'bg-brand-600/15 border border-brand-500/30' : 'border border-transparent hover:bg-white/[0.04]'
+                active ? 'bg-brand-600/15 border border-brand-500/30' : 'border border-transparent hover:bg-fg/[0.04]'
             }`}
         >
             <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-300">
@@ -24,15 +24,15 @@ function ConversationRow({ conv, rooms, active, dict, onSelect }) {
             </div>
             <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-[12px] font-bold text-white">
+                    <span className="truncate text-[12px] font-bold text-fg">
                         {conv.guestName || room ? `${dict.suiteLabel} ${room?.id}` : conv.phone}
                     </span>
-                    <span className="flex-shrink-0 text-[10px] font-medium text-slate-500">{timeLabel(conv.lastAt)}</span>
+                    <span className="flex-shrink-0 text-[10px] font-medium text-fg-subtle">{timeLabel(conv.lastAt)}</span>
                 </div>
-                <p className="mt-0.5 truncate text-[11px] text-slate-400">
+                <p className="mt-0.5 truncate text-[11px] text-fg-muted">
                     {conv.lastDirection === 'out' ? `${dict.waYou}: ` : ''}{conv.lastBody}
                 </p>
-                <p className="mt-0.5 truncate text-[10px] text-slate-500">{conv.phone}</p>
+                <p className="mt-0.5 truncate text-[10px] text-fg-subtle">{conv.phone}</p>
             </div>
             {conv.unread && <span className="mt-1 h-2 w-2 flex-shrink-0 rounded-full bg-brand-500" aria-hidden="true"></span>}
         </button>
@@ -44,10 +44,10 @@ function MessageBubble({ message, dict }) {
     return (
         <div className={`flex ${isOut ? 'justify-end' : 'justify-start'}`}>
             <div className={`max-w-[80%] rounded-xl px-3 py-2 text-[12.5px] leading-relaxed ${
-                isOut ? 'bg-brand-600 text-white' : 'bg-shell-900 text-slate-100 border border-white/[0.06]'
+                isOut ? 'bg-brand-600 text-white' : 'bg-shell-900 text-fg-2 border border-fg/[0.06]'
             }`}>
                 <p className="whitespace-pre-wrap break-words">{message.body}</p>
-                <p className={`mt-1 text-[9.5px] ${isOut ? 'text-white/70' : 'text-slate-500'}`}>{timeLabel(message.timestamp)}</p>
+                <p className={`mt-1 text-[9.5px] ${isOut ? 'text-white/70' : 'text-fg-subtle'}`}>{timeLabel(message.timestamp)}</p>
             </div>
         </div>
     );
@@ -56,12 +56,12 @@ function MessageBubble({ message, dict }) {
 function StaffKeyForm({ dict, rejected, onSave }) {
     const [value, setValue] = useState('');
     return (
-        <section className="flex h-[60vh] flex-col items-center justify-center rounded-xl border border-dashed border-white/15 bg-shell-850 px-6 text-center">
+        <section className="flex h-[60vh] flex-col items-center justify-center rounded-xl border border-dashed border-fg/15 bg-shell-850 px-6 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-300">
                 <i className="fa-solid fa-key text-lg"></i>
             </div>
-            <h2 className="mt-3 font-display text-[20px] text-white">{dict.waKeyTitle}</h2>
-            <p className="mt-1.5 max-w-sm text-[11.5px] leading-relaxed text-slate-400">{dict.waKeyDesc}</p>
+            <h2 className="mt-3 font-display text-[20px] text-fg">{dict.waKeyTitle}</h2>
+            <p className="mt-1.5 max-w-sm text-[11.5px] leading-relaxed text-fg-muted">{dict.waKeyDesc}</p>
             {rejected && (
                 <p className="mt-2 rounded-md border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-rose-200">{dict.waKeyRejected}</p>
             )}
@@ -79,7 +79,7 @@ function StaffKeyForm({ dict, rejected, onSave }) {
                     onChange={(e) => setValue(e.target.value)}
                     placeholder={dict.waKeyPlaceholder}
                     aria-label={dict.waKeyPlaceholder}
-                    className="flex-1 rounded-lg border border-white/[0.08] bg-shell-900 px-3 py-2 text-[12px] font-medium text-slate-100 placeholder:text-slate-500 outline-none focus:border-brand-500/50 focus:ring-2 focus:ring-brand-500/20"
+                    className="flex-1 rounded-lg border border-fg/[0.08] bg-shell-900 px-3 py-2 text-[12px] font-medium text-fg-2 placeholder:text-fg-subtle outline-none focus:border-brand-500/50 focus:ring-2 focus:ring-brand-500/20"
                 />
                 <button
                     type="submit"
@@ -126,12 +126,12 @@ export default function WhatsAppView({
 
     if (!configured) {
         return (
-            <section className="flex h-[60vh] flex-col items-center justify-center rounded-xl border border-dashed border-white/15 bg-shell-850 px-6 text-center">
+            <section className="flex h-[60vh] flex-col items-center justify-center rounded-xl border border-dashed border-fg/15 bg-shell-850 px-6 text-center">
                 <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-300">
                     <i className="fa-brands fa-whatsapp text-xl"></i>
                 </div>
-                <h2 className="mt-3 font-display text-[20px] text-white">{dict.waUnconfiguredTitle}</h2>
-                <p className="mt-1.5 max-w-sm text-[11.5px] leading-relaxed text-slate-400">{dict.waUnconfiguredDesc}</p>
+                <h2 className="mt-3 font-display text-[20px] text-fg">{dict.waUnconfiguredTitle}</h2>
+                <p className="mt-1.5 max-w-sm text-[11.5px] leading-relaxed text-fg-muted">{dict.waUnconfiguredDesc}</p>
             </section>
         );
     }
@@ -153,19 +153,19 @@ export default function WhatsAppView({
     };
 
     return (
-        <section className="grid h-[70vh] grid-cols-1 gap-3.5 rounded-xl border border-white/[0.07] bg-shell-850 p-3 sm:grid-cols-[280px_1fr]">
+        <section className="grid h-[70vh] grid-cols-1 gap-3.5 rounded-xl border border-fg/[0.07] bg-shell-850 p-3 sm:grid-cols-[280px_1fr]">
             {/* Conversation list */}
-            <div className="flex min-h-0 flex-col border-b border-white/[0.07] pb-3 sm:border-b-0 sm:border-r sm:pb-0 sm:pr-3">
+            <div className="flex min-h-0 flex-col border-b border-fg/[0.07] pb-3 sm:border-b-0 sm:border-r sm:pb-0 sm:pr-3">
                 <div className="mb-2 flex items-start justify-between gap-2 px-1">
                     <div>
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">{dict.waTitle}</p>
-                        <h2 className="font-display text-[18px] leading-tight text-white">{dict.messagesTab}</h2>
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-fg-subtle">{dict.waTitle}</p>
+                        <h2 className="font-display text-[18px] leading-tight text-fg">{dict.messagesTab}</h2>
                     </div>
                     <button
                         type="button"
                         onClick={onForgetKey}
                         title={dict.waKeyForgetHint}
-                        className="mt-0.5 cursor-pointer rounded-md px-2 py-1 text-[10px] font-semibold text-slate-500 hover:bg-white/[0.04] hover:text-slate-300"
+                        className="mt-0.5 cursor-pointer rounded-md px-2 py-1 text-[10px] font-semibold text-fg-subtle hover:bg-fg/[0.04] hover:text-fg-3"
                     >
                         <i className="fa-solid fa-lock mr-1"></i>{dict.waKeyForget}
                     </button>
@@ -183,8 +183,8 @@ export default function WhatsAppView({
                 <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
                     {conversations.length === 0 && !loading ? (
                         <div className="px-2 py-6 text-center">
-                            <p className="text-[12px] font-bold text-white">{dict.waNoConversations}</p>
-                            <p className="mt-1 text-[11px] text-slate-500">{dict.waNoConversationsDesc}</p>
+                            <p className="text-[12px] font-bold text-fg">{dict.waNoConversations}</p>
+                            <p className="mt-1 text-[11px] text-fg-subtle">{dict.waNoConversationsDesc}</p>
                         </div>
                     ) : (
                         conversations.map((conv) => (
@@ -204,15 +204,15 @@ export default function WhatsAppView({
             {/* Thread */}
             <div className="flex min-h-0 flex-col">
                 {!activePhone ? (
-                    <div className="flex flex-1 items-center justify-center text-[12px] font-medium text-slate-500">
+                    <div className="flex flex-1 items-center justify-center text-[12px] font-medium text-fg-subtle">
                         {dict.waSelectConversation}
                     </div>
                 ) : (
                     <>
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] pb-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-fg/[0.07] pb-2.5">
                             <div className="min-w-0">
-                                <p className="truncate text-[13px] font-bold text-white">{activeConversation?.phone}</p>
-                                <p className="truncate text-[10.5px] text-slate-500">
+                                <p className="truncate text-[13px] font-bold text-fg">{activeConversation?.phone}</p>
+                                <p className="truncate text-[10.5px] text-fg-subtle">
                                     {activeConversation?.roomId
                                         ? `${dict.waLinkedRoom}: ${dict.suiteLabel} ${activeConversation.roomId}`
                                         : dict.waUnlinked}
@@ -230,7 +230,7 @@ export default function WhatsAppView({
                                         setLinking(false);
                                     }
                                 }}
-                                className="rounded-lg border border-white/[0.08] bg-shell-900 py-1.5 pl-2.5 pr-7 text-[11px] font-semibold text-stone-200 outline-none focus:ring-2 focus:ring-brand-500/30 [&_option]:bg-shell-850"
+                                className="rounded-lg border border-fg/[0.08] bg-shell-900 py-1.5 pl-2.5 pr-7 text-[11px] font-semibold text-fg-2 outline-none focus:ring-2 focus:ring-brand-500/30 [&_option]:bg-shell-850"
                             >
                                 <option value="">{dict.waLinkToRoom}</option>
                                 {rooms.map((r) => (
@@ -245,13 +245,13 @@ export default function WhatsAppView({
                             ))}
                         </div>
 
-                        <form onSubmit={handleSubmit} className="flex items-center gap-2 border-t border-white/[0.07] pt-2.5">
+                        <form onSubmit={handleSubmit} className="flex items-center gap-2 border-t border-fg/[0.07] pt-2.5">
                             <input
                                 type="text"
                                 value={draft}
                                 onChange={(e) => setDraft(e.target.value)}
                                 placeholder={dict.waTypeMessage}
-                                className="flex-1 rounded-lg border border-white/[0.08] bg-shell-900 px-3 py-2 text-[12px] font-medium text-slate-100 placeholder:text-slate-500 outline-none focus:border-brand-500/50 focus:ring-2 focus:ring-brand-500/20"
+                                className="flex-1 rounded-lg border border-fg/[0.08] bg-shell-900 px-3 py-2 text-[12px] font-medium text-fg-2 placeholder:text-fg-subtle outline-none focus:border-brand-500/50 focus:ring-2 focus:ring-brand-500/20"
                             />
                             <button
                                 type="submit"
