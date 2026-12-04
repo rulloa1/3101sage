@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { getStatusConfig } from '../constants/i18n';
+import { buildHandymanMessage, buildHandymanWhatsAppUrl, normalizeHandymanNumber } from '../services/handymanService';
 
 const CHIP = 'cursor-pointer rounded-md border px-2 py-0.5 text-[11px] font-semibold transition';
 const HANDYMAN_NUMBER_KEY = 'sage_handyman_whatsapp';
@@ -66,12 +67,11 @@ export default function EditRoomModal({
     const spanish = currentLang === 'es';
 
     const saveHandymanNumber = () => {
-        const number = numberInput.trim().replace(/[\s().-]/g, '');
-        if (!/^\+[1-9]\d{6,14}$/.test(number)) {
+        const digits = normalizeHandymanNumber(numberInput);
+        if (!digits) {
             setNumberError(spanish ? 'Incluye + y el código de país.' : 'Include + and the country code.');
             return;
         }
-        const digits = number.slice(1);
         try {
             localStorage.setItem(HANDYMAN_NUMBER_KEY, digits);
         } catch {
@@ -85,18 +85,13 @@ export default function EditRoomModal({
     };
 
     const dispatchHandyman = (channel) => {
-        if (channel === 'whatsapp' && (!handymanNumber || editingNumber)) return;
-        const issueText = notes.trim() || room.notes || "Urgent maintenance issue reported";
-        const messageText = `[URGENT REPAIR] 3101 Sage Rd\nRoom: ${room.id} (${room.type}, Floor ${room.floor})\nIssue: ${issueText}\nPlease report to Front Desk upon arrival.`;
-        const encoded = encodeURIComponent(messageText);
-
-        onSave(room.id, 'maintenance', notes);
-        onClose();
-        if (channel === 'whatsapp') {
-            window.open(`https://wa.me/${handymanNumber}?text=${encoded}`, '_blank', 'noopener,noreferrer');
-        } else {
-            window.location.href = `sms:?&body=${encoded}`;
+        onSave(room.id, 'maintenance', notes, channel);
+        if (channel === 'sms') {
+            onClose();
+            window.location.href = `sms:?&body=${encodeURIComponent(buildHandymanMessage(room, notes))}`;
         }
+        // Keep the link mounted until the browser completes its default navigation.
+        // The room editor can then be closed without interrupting WhatsApp.
     };
 
     return (
@@ -205,18 +200,28 @@ export default function EditRoomModal({
                             {numberError && <p role="alert" className="text-xs text-rose-200">{numberError}</p>}
                         </div>
                     )}
+                    {handymanNumber && !editingNumber && (
+                        <p className="text-xs text-slate-200">{spanish ? 'WhatsApp para' : 'WhatsApp recipient'}: <strong className="tabular-nums">+{handymanNumber}</strong></p>
+                    )}
                     <p className="text-xs text-slate-300">
-                        {spanish ? 'La habitación pasa a mantenimiento. Pulsa Enviar en WhatsApp o SMS.' : 'The room moves to Maintenance. Tap Send in WhatsApp or SMS.'}
+                        {spanish ? 'Verifica el número. Se marcará la habitación en mantenimiento; revisa el mensaje y pulsa Enviar en WhatsApp o SMS.' : 'Check the number. The room will be marked Maintenance; review the message and press Send in WhatsApp or SMS.'}
                     </p>
                     <div className="grid grid-cols-2 gap-2">
-                        <button 
-                            type="button" 
-                            onClick={() => dispatchHandyman('whatsapp')} 
-                            disabled={!handymanNumber || editingNumber}
-                            className="flex cursor-pointer items-center justify-center gap-1.5 rounded-md bg-emerald-600 px-2.5 py-2 text-xs font-bold text-white transition hover:bg-emerald-500 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                            <i className="fa-brands fa-whatsapp text-sm"></i> <span>{spanish ? 'Abrir WhatsApp' : 'Open WhatsApp'}</span>
-                        </button>
+                        {handymanNumber && !editingNumber ? (
+                            <a
+                                href={buildHandymanWhatsAppUrl(handymanNumber, room, notes)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={() => dispatchHandyman('whatsapp')}
+                                className="flex items-center justify-center gap-1.5 rounded-md bg-emerald-600 px-2.5 py-2 text-xs font-bold text-white transition hover:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+                            >
+                                <i className="fa-brands fa-whatsapp text-sm" aria-hidden="true"></i> <span>{spanish ? 'Abrir WhatsApp' : 'Open WhatsApp'}</span>
+                            </a>
+                        ) : (
+                            <button type="button" disabled className="rounded-md bg-emerald-600 px-2.5 py-2 text-xs font-bold text-white opacity-50">
+                                {spanish ? 'Abrir WhatsApp' : 'Open WhatsApp'}
+                            </button>
+                        )}
                         <button 
                             type="button" 
                             onClick={() => dispatchHandyman('sms')} 

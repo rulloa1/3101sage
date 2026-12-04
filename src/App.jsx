@@ -44,7 +44,8 @@ import {
     loadReservations,
     saveReservations,
     updateReservation,
-    updateKeyRequest
+    updateKeyRequest,
+    validateReservation
 } from './services/reservationService';
 import Toast from './components/Toast';
 
@@ -465,6 +466,8 @@ export default function App() {
 
     const handleSubmitReservation = (fields) => {
         const editing = reservationDraft.reservation;
+        const error = validateReservation(reservationsRef.current, fields, roomsRef.current, editing);
+        if (error) return error;
         if (editing) {
             applyReservations(updateReservation(reservationsRef.current, editing.id, fields));
             showToast(`${dict.resUpdated} ${fields.guestName}`, 'fa-calendar-check text-brand-400');
@@ -472,6 +475,7 @@ export default function App() {
             applyReservations(createReservation(reservationsRef.current, fields));
             showToast(`${dict.resCreated} ${fields.guestName}`, 'fa-calendar-check text-emerald-400');
         }
+        return null;
     };
 
     const handleCheckInReservation = (reservation) => {
@@ -486,7 +490,10 @@ export default function App() {
             showToast(dict.resNeedsRoom, 'fa-triangle-exclamation text-amber-400');
             return;
         }
-        if (reservation.waitingForKeyAt && target.status !== 'clean') return;
+        if (target.status !== 'clean' || findOpenReservationForRoom(reservationsRef.current, target.id)) {
+            showToast(dict.resRoomNotReady, 'fa-triangle-exclamation text-amber-400');
+            return;
+        }
 
         applyReservations(checkInReservation(reservationsRef.current, reservation.id));
 
@@ -501,6 +508,8 @@ export default function App() {
     };
 
     const handleCheckOutReservation = (reservation) => {
+        reservation = reservationsRef.current.find(entry => entry.id === reservation.id);
+        if (!reservation || reservation.status !== 'checked-in') return;
         applyReservations(checkOutReservation(reservationsRef.current, reservation.id));
         if (reservation.roomId && rooms.some(r => r.id === reservation.roomId)) {
             handleCheckout(reservation.roomId, reservation.guestName);
@@ -516,6 +525,8 @@ export default function App() {
     };
 
     const handleCancelReservation = (reservation) => {
+        reservation = reservationsRef.current.find(entry => entry.id === reservation.id);
+        if (!reservation || reservation.status !== 'upcoming') return;
         applyReservations(cancelReservation(reservationsRef.current, reservation.id));
         showToast(`${dict.resCancelled} ${reservation.guestName}`, 'fa-xmark text-rose-400');
     };
@@ -645,7 +656,7 @@ export default function App() {
     };
 
     // Modal Actions
-    const handleSaveEdit = (roomId, newStatus, newNotes) => {
+    const handleSaveEdit = (roomId, newStatus, newNotes, contactChannel = null) => {
         const target = rooms.find(r => r.id === roomId);
         if (!target) return;
 
@@ -670,13 +681,11 @@ export default function App() {
             cleaningStartedAt
         });
 
-        // A handyman dispatch is not a plain edit: say what actually happened.
-        const dispatched = newStatus === 'maintenance'
-            && /handyman alerted/i.test(newNotes)
-            && !/handyman alerted/i.test(target.notes || '');
-        const cfg = getStatusConfig(newStatus, currentLang);
-        if (dispatched) {
-            showToast(`Handyman alert sent — Room ${roomId} marked ${cfg.label}`, 'fa-screwdriver-wrench text-amber-400');
+        if (contactChannel) {
+            const message = currentLang === 'es'
+                ? `Habitación ${roomId} en mantenimiento. Revisa y envía el mensaje.`
+                : `Room ${roomId} marked Maintenance. Review and send the message.`;
+            showToast(message, 'fa-screwdriver-wrench text-amber-400');
         } else {
             showToast(`Room ${roomId} updated!`, 'fa-floppy-disk text-indigo-400');
         }

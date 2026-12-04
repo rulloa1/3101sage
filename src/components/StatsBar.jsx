@@ -18,7 +18,7 @@ function ReadinessRing({ pct }) {
 }
 
 const TILE_BASE =
-    'group relative flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70';
+    'group relative flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70';
 
 export default function StatsBar({ rooms, currentStatusFilter, onStatusFilter, dict }) {
     const count = (status) => rooms.filter((room) => room.status === status).length;
@@ -61,7 +61,7 @@ export default function StatsBar({ rooms, currentStatusFilter, onStatusFilter, d
 
     return (
         <section className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-7" aria-label="Suite status overview">
-            <div className="col-span-2 flex items-center gap-3 rounded-xl border border-white/[0.07] bg-shell-850 px-3 py-3 sm:col-span-1 xl:col-span-3 2xl:col-span-1">
+            <div className="col-span-2 flex items-center gap-3 rounded-lg border border-white/[0.07] bg-shell-850 px-3 py-3 sm:col-span-1 xl:col-span-3 2xl:col-span-1">
                 <div className="relative flex items-center justify-center">
                     <ReadinessRing pct={pct} />
                     <span className="absolute text-[13px] font-extrabold tabular-nums text-white">{pct}%</span>
@@ -83,7 +83,7 @@ export default function StatsBar({ rooms, currentStatusFilter, onStatusFilter, d
                         aria-pressed={isActive}
                         aria-label={`${tile.label} — ${tile.value}`}
                         onClick={() => onStatusFilter(tile.key)}
-                        className={`${TILE_BASE} ${tile.border} bg-shell-850 ${isActive ? tile.active : tile.idle}`}
+                        className={`${TILE_BASE} border-white/[0.08] bg-shell-850 ${isActive ? 'ring-1 ring-inset ring-slate-400/70' : 'hover:border-white/25'}`}
                     >
                         <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${tile.iconBg}`}>
                             <i className={`fa-solid ${tile.icon} text-[11px]`} aria-hidden="true"></i>

@@ -124,7 +124,7 @@ function ReservationRow({ r, rooms, dict, onEdit, onCheckIn, onCheckOut, onCance
                 <button type="button" onClick={() => onEdit(r)} className={`${ROW_ACTION} border border-white/10 bg-white/[0.04] text-slate-300 hover:text-white`}>
                     <i className="fa-solid fa-pen text-[10px]"></i>
                 </button>
-                {(r.status === 'upcoming' || r.status === 'checked-in') && (
+                {r.status === 'upcoming' && (
                     <button type="button" onClick={() => onCancel(r)} className={`${ROW_ACTION} border border-rose-500/30 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20`}>
                         <i className="fa-solid fa-xmark text-[10px]"></i>
                     </button>

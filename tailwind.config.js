@@ -9,20 +9,20 @@ export default {
       colors: {
         // Dark operations shell
         shell: {
-          950: '#060A12',
-          900: '#0B111D',
-          850: '#0F1726',
-          800: '#14202F',
-          700: '#1B2A3D',
-          600: '#24364D',
-          500: '#33475F',
+          950: '#101417',
+          900: '#151a1e',
+          850: '#1b2125',
+          800: '#242b30',
+          700: '#30393f',
+          600: '#3d484f',
+          500: '#526068',
         },
         brand: {
-          300: '#F58A9B',
-          400: '#F2506A',
-          500: '#E11D3A',
-          600: '#C8102E',
-          700: '#A50D26',
+          300: '#dbb3a5',
+          400: '#c69180',
+          500: '#ad7563',
+          600: '#895c4e',
+          700: '#714a40',
         },
         navy: {
           800: '#1e293b',
@@ -57,7 +57,7 @@ export default {
       },
       fontFamily: {
         sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
-        display: ['Instrument Serif', 'Iowan Old Style', 'Georgia', 'serif'],
+        display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
       },
       spacing: {
         '4.5': '1.125rem',

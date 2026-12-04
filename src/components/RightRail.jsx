@@ -3,7 +3,7 @@ import { formatElapsed } from '../services/checkoutService';
 
 function Panel({ title, icon, action, children }) {
     return (
-        <section className="rounded-xl border border-white/[0.07] bg-shell-850 p-3.5">
+        <section className="rounded-lg border border-white/[0.07] bg-shell-850 p-3.5">
             <div className="flex items-center justify-between gap-2">
                 <h2 className="flex items-center gap-2 text-[12.5px] font-bold text-white">
                     <i className={`fa-solid ${icon} text-[12px] text-brand-400`} aria-hidden="true"></i>
@@ -50,11 +50,11 @@ export default function RightRail({
     const readyPct = Math.round((clean / total) * 100);
 
     const quickActions = [
-        { label: dict.quickActionCheckIn, icon: 'fa-key', tone: 'bg-emerald-600 hover:bg-emerald-500 text-white', onClick: onOpenEarlyCheckin },
-        { label: dict.keycardBtn, icon: 'fa-qrcode', tone: 'bg-blue-600 hover:bg-blue-500 text-white', onClick: onOpenKeycardSleeve },
-        { label: dict.shiftReportBtn, icon: 'fa-clipboard-list', tone: 'bg-amber-500 hover:bg-amber-400 text-[#231500]', onClick: onOpenShiftReport },
-        { label: dict.addRoomBtn, icon: 'fa-plus', tone: 'bg-brand-600 hover:bg-brand-500 text-white', onClick: onOpenAddRoom },
-        { label: dict.flyersTitle, icon: 'fa-qrcode', tone: 'bg-shell-700 hover:bg-shell-600 text-white', onClick: onOpenFlyers }
+        { label: dict.quickActionCheckIn, icon: 'fa-key', onClick: onOpenEarlyCheckin },
+        { label: dict.keycardBtn, icon: 'fa-qrcode', onClick: onOpenKeycardSleeve },
+        { label: dict.shiftReportBtn, icon: 'fa-clipboard-list', onClick: onOpenShiftReport },
+        { label: dict.addRoomBtn, icon: 'fa-plus', onClick: onOpenAddRoom },
+        { label: dict.flyersTitle, icon: 'fa-qrcode', onClick: onOpenFlyers }
     ];
 
     const activity = [
@@ -67,16 +67,16 @@ export default function RightRail({
     return (
         <aside className="hidden w-[292px] shrink-0 space-y-3.5 xl:block" aria-label="Operations summary">
             <Panel title="Quick Actions" icon="fa-bolt">
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-1">
                     {quickActions.map((action) => (
                         <button
                             key={action.label}
                             type="button"
                             onClick={action.onClick}
-                            className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg px-2 py-3 text-[10.5px] font-bold leading-tight transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 active:scale-[0.98] ${action.tone}`}
+                            className="flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-2 text-left text-[11.5px] font-semibold text-slate-300 transition hover:bg-white/[0.06] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
                         >
-                            <i className={`fa-solid ${action.icon} text-[14px]`} aria-hidden="true"></i>
-                            <span className="text-center">{action.label}</span>
+                            <i className={`fa-solid ${action.icon} w-4 text-center text-[12px] text-slate-500`} aria-hidden="true"></i>
+                            <span>{action.label}</span>
                         </button>
                     ))}
                 </div>
