@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { getStatusConfig } from '../constants/i18n';
-import { buildHandymanMessage, buildHandymanWhatsAppUrl, normalizeHandymanNumber } from '../services/handymanService';
+import { buildHandymanMessage, buildHandymanSmsUrl, buildHandymanWhatsAppUrl, normalizeHandymanNumber } from '../services/handymanService';
 
 const CHIP = 'cursor-pointer rounded-md border px-2 py-0.5 text-[11px] font-semibold transition';
 const HANDYMAN_NUMBER_KEY = 'sage_handyman_whatsapp';
@@ -84,14 +84,11 @@ export default function EditRoomModal({
         setNumberError('');
     };
 
-    const dispatchHandyman = (channel) => {
+    const dispatchHandyman = (event, channel) => {
+        // Modified clicks should retain normal link behavior without changing room status.
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         onSave(room.id, 'maintenance', notes, channel);
-        if (channel === 'sms') {
-            onClose();
-            window.location.href = `sms:?&body=${encodeURIComponent(buildHandymanMessage(room, notes))}`;
-        }
-        // Keep the link mounted until the browser completes its default navigation.
-        // The room editor can then be closed without interrupting WhatsApp.
+        // Keep the link mounted while the browser completes its default navigation.
     };
 
     return (
@@ -136,6 +133,7 @@ export default function EditRoomModal({
                                     key={s}
                                     type="button"
                                     onClick={() => setPendingStatus(s)}
+                                    aria-pressed={isActive}
                                     className={`cursor-pointer p-2.5 rounded-lg text-xs font-bold border flex items-center justify-center space-x-2 transition ${
                                         isActive 
                                             ? `${cfg.bg} text-white border-transparent shadow` 
@@ -152,10 +150,11 @@ export default function EditRoomModal({
 
                 {/* Room Notes Input & Chips */}
                 <div>
-                    <label className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-                        Room Notes / Issue
+                    <label htmlFor="room-notes" className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                        {spanish ? 'Notas / problema' : 'Room notes / issue'}
                     </label>
                     <input
+                        id="room-notes"
                         type="text"
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
@@ -172,14 +171,14 @@ export default function EditRoomModal({
                 </div>
 
                 {/* 1-Tap Handyman Maintenance Dispatch */}
-                <div className="space-y-2 rounded-lg border border-amber-400/25 bg-amber-500/[0.08] p-3">
-                    <div className="flex items-center justify-between text-xs">
-                        <span className="flex items-center gap-1.5 font-bold text-amber-200">
-                            <i className="fa-solid fa-screwdriver-wrench text-amber-400"></i>
+                <div className="space-y-3 rounded-lg border border-white/[0.1] bg-shell-900/50 p-3">
+                    <div className="flex items-center justify-between gap-3 text-xs">
+                        <span className="flex items-center gap-2 font-bold text-slate-100">
+                            <i className="fa-solid fa-screwdriver-wrench text-slate-400" aria-hidden="true"></i>
                             <span>{spanish ? 'Avisar a mantenimiento' : 'Contact handyman'}</span>
                         </span>
                         {handymanNumber && !editingNumber && (
-                            <button type="button" onClick={() => setEditingNumber(true)} className="text-amber-200 underline">
+                            <button type="button" onClick={() => setEditingNumber(true)} className="text-slate-300 underline underline-offset-2 hover:text-white">
                                 {spanish ? 'Cambiar número' : 'Change number'}
                             </button>
                         )}
@@ -198,13 +197,18 @@ export default function EditRoomModal({
                                 </button>
                             </div>
                             {numberError && <p role="alert" className="text-xs text-rose-200">{numberError}</p>}
+                            {handymanNumber && <button type="button" onClick={() => { setNumberInput(`+${handymanNumber}`); setEditingNumber(false); setNumberError(''); }} className="text-xs text-slate-300 underline underline-offset-2 hover:text-white">{spanish ? 'Cancelar cambio' : 'Cancel change'}</button>}
                         </div>
                     )}
                     {handymanNumber && !editingNumber && (
-                        <p className="text-xs text-slate-200">{spanish ? 'WhatsApp para' : 'WhatsApp recipient'}: <strong className="tabular-nums">+{handymanNumber}</strong></p>
+                        <p className="text-xs text-slate-300">{spanish ? 'Destinatario' : 'Recipient'}: <strong className="tabular-nums text-slate-100">+{handymanNumber}</strong> <span className="text-slate-500">· {spanish ? 'Guardado en este navegador' : 'Saved in this browser'}</span></p>
                     )}
-                    <p className="text-xs text-slate-300">
-                        {spanish ? 'Verifica el número. Se marcará la habitación en mantenimiento; revisa el mensaje y pulsa Enviar en WhatsApp o SMS.' : 'Check the number. The room will be marked Maintenance; review the message and press Send in WhatsApp or SMS.'}
+                    <details className="rounded-md border border-white/[0.08] bg-white/[0.03] px-3 py-2">
+                        <summary className="cursor-pointer text-xs font-semibold text-slate-200">{spanish ? 'Vista previa del mensaje' : 'Preview message'}</summary>
+                        <p className="mt-2 whitespace-pre-wrap break-words text-xs leading-relaxed text-slate-300">{buildHandymanMessage(room, notes)}</p>
+                    </details>
+                    <p className="text-xs leading-relaxed text-slate-400">
+                        {spanish ? 'Al abrir, la habitación pasa a mantenimiento. Revisa el mensaje y pulsa Enviar en WhatsApp o SMS.' : 'Opening either app marks the room Maintenance. Review the message and press Send in WhatsApp or SMS.'}
                     </p>
                     <div className="grid grid-cols-2 gap-2">
                         {handymanNumber && !editingNumber ? (
@@ -212,7 +216,7 @@ export default function EditRoomModal({
                                 href={buildHandymanWhatsAppUrl(handymanNumber, room, notes)}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                onClick={() => dispatchHandyman('whatsapp')}
+                                onClick={(event) => dispatchHandyman(event, 'whatsapp')}
                                 className="flex items-center justify-center gap-1.5 rounded-md bg-emerald-600 px-2.5 py-2 text-xs font-bold text-white transition hover:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
                             >
                                 <i className="fa-brands fa-whatsapp text-sm" aria-hidden="true"></i> <span>{spanish ? 'Abrir WhatsApp' : 'Open WhatsApp'}</span>
@@ -222,13 +226,14 @@ export default function EditRoomModal({
                                 {spanish ? 'Abrir WhatsApp' : 'Open WhatsApp'}
                             </button>
                         )}
-                        <button 
-                            type="button" 
-                            onClick={() => dispatchHandyman('sms')} 
-                            className="flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-white/[0.12] bg-white/[0.06] px-2.5 py-2 text-xs font-bold text-slate-200 transition hover:bg-white/[0.1] active:scale-95"
-                        >
-                            <i className="fa-solid fa-comment-sms text-[11px] text-indigo-300"></i> <span>{spanish ? 'Abrir SMS' : 'Open SMS'}</span>
-                        </button>
+                        {handymanNumber && !editingNumber ? (
+                            <a href={buildHandymanSmsUrl(handymanNumber, room, notes)} onClick={(event) => dispatchHandyman(event, 'sms')}
+                                className="flex items-center justify-center gap-1.5 rounded-md border border-white/[0.12] bg-white/[0.06] px-2.5 py-2 text-xs font-bold text-slate-200 transition hover:bg-white/[0.1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300">
+                                <i className="fa-solid fa-comment-sms text-[11px] text-slate-400" aria-hidden="true"></i> <span>{spanish ? 'Abrir SMS' : 'Open SMS'}</span>
+                            </a>
+                        ) : (
+                            <button type="button" disabled className="rounded-md border border-white/[0.12] bg-white/[0.06] px-2.5 py-2 text-xs font-bold text-slate-200 opacity-50">{spanish ? 'Abrir SMS' : 'Open SMS'}</button>
+                        )}
                     </div>
                 </div>
 
