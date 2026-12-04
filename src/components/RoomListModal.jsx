@@ -111,8 +111,8 @@ export default function RoomListModal({
                 </div>
 
                 <div className="rounded-md border border-brass-400/30 border-l-2 border-l-brass-400 bg-brass-500/[0.08] p-3.5 text-[11px] leading-relaxed text-brass-200">
-                    <strong className="font-semibold text-white">The app currently shows a working model:</strong> suite numbers 101–115 / 201–215,
-                    an even three-wing split and a placeholder bed mix. Loading a list replaces all of that and
+                    <strong className="font-semibold text-white">The app currently shows a working model:</strong> the real suite numbers 1–30 in
+                    their three groups (9–16, 1–8, 17–30), with placeholder floors, bed types and statuses. Loading a list replaces all of that and
                     marks the inventory as <em>imported</em> everywhere (header, banner and shift report).
                 </div>
 

@@ -1,58 +1,59 @@
-// 3101 SAGE RD — 30-SUITE, TWO-STOREY COURTYARD INVENTORY
+// 3101 SAGE RD — 30-SUITE INVENTORY
 //
 // Verified from public records / OTA listings:
-//   • 30 suites, 2 floors, exterior corridors (HotelPlanner, EventGuru, HRS, OYO #90631)
+//   • 30 suites, exterior corridors (HotelPlanner, EventGuru, HRS, OYO #90631)
 //   • all-suite product with full kitchens (dishwasher, microwave, fridge, range)
 //   • one- and two-bedroom suites; 1 queen, 2 queen and accessible configurations
 //
-// Working model: suite numbers, wing assignment and per-room statuses are set by the
-// GM. Swap these rows for the owner's actual key list before go-live — the rest of
-// the app (filters, stats, housekeeping, reports) adapts automatically.
+// Suite numbers are the property's real ones: 1–30, kept in three groups in
+// the order the desk works them (9–16, 1–8, 17–30). Floors, bed types and the
+// statuses below are still placeholders — import the owner's room list to
+// replace them; the rest of the app adapts automatically.
+export const MODEL_ROOM_GROUPS = [
+    { label: "Rooms 9–16", from: 9, to: 16 },
+    { label: "Rooms 1–8", from: 1, to: 8 },
+    { label: "Rooms 17–30", from: 17, to: 30 }
+];
+
 export function createInitialRooms() {
     const now = Date.now();
 
     return [
-        // ── Ground floor · North Wing (courtyard-facing, 2-storey) ──
-        { id: 101, floor: 1, wing: "North Wing", type: "1BR Queen Suite", status: "clean", notes: "", cleaningStartedAt: null },
-        { id: 102, floor: 1, wing: "North Wing", type: "1BR Queen Suite", status: "dirty", notes: "Check-in 3 PM", cleaningStartedAt: null },
-        { id: 103, floor: 1, wing: "North Wing", type: "2-Queen Suite", status: "occupied", notes: "", cleaningStartedAt: null },
-        { id: 104, floor: 1, wing: "North Wing", type: "2BR 2-Queen Suite", status: "cleaning", notes: "", cleaningStartedAt: now - (12 * 60 * 1000) },
-        { id: 105, floor: 1, wing: "North Wing", type: "Studio Queen Suite", status: "clean", notes: "", cleaningStartedAt: null },
+        // ── Rooms 9–16 ──
+        { id: 9, floor: 1, wing: "Rooms 9–16", type: "1BR Queen Suite", status: "clean", notes: "", cleaningStartedAt: null },
+        { id: 10, floor: 1, wing: "Rooms 9–16", type: "1BR Queen Suite", status: "dirty", notes: "Check-in 3 PM", cleaningStartedAt: null },
+        { id: 11, floor: 1, wing: "Rooms 9–16", type: "2-Queen Suite", status: "occupied", notes: "", cleaningStartedAt: null },
+        { id: 12, floor: 1, wing: "Rooms 9–16", type: "2BR 2-Queen Suite", status: "cleaning", notes: "", cleaningStartedAt: now - (12 * 60 * 1000) },
+        { id: 13, floor: 1, wing: "Rooms 9–16", type: "Studio Queen Suite", status: "clean", notes: "", cleaningStartedAt: null },
+        { id: 14, floor: 1, wing: "Rooms 9–16", type: "1BR Queen Suite", status: "occupied", notes: "", cleaningStartedAt: null },
+        { id: 15, floor: 1, wing: "Rooms 9–16", type: "2-Queen Suite", status: "dirty", notes: "High priority turnover", cleaningStartedAt: null },
+        { id: 16, floor: 1, wing: "Rooms 9–16", type: "2BR 2-Queen Suite", status: "clean", notes: "", cleaningStartedAt: null },
 
-        // ── Ground floor · West Wing (Sage Rd side) ──
-        { id: 106, floor: 1, wing: "West Wing", type: "1BR Queen Suite", status: "occupied", notes: "", cleaningStartedAt: null },
-        { id: 107, floor: 1, wing: "West Wing", type: "2-Queen Suite", status: "dirty", notes: "High priority turnover", cleaningStartedAt: null },
-        { id: 108, floor: 1, wing: "West Wing", type: "2BR 2-Queen Suite", status: "clean", notes: "", cleaningStartedAt: null },
-        { id: 109, floor: 1, wing: "West Wing", type: "1BR Queen Suite", status: "occupied", notes: "", cleaningStartedAt: null },
-        { id: 110, floor: 1, wing: "West Wing", type: "Studio Queen Suite", status: "dnd", notes: "Guest requested privacy", cleaningStartedAt: null },
+        // ── Rooms 1–8 ──
+        { id: 1, floor: 1, wing: "Rooms 1–8", type: "1BR Queen Suite", status: "occupied", notes: "", cleaningStartedAt: null },
+        { id: 2, floor: 1, wing: "Rooms 1–8", type: "Studio Queen Suite", status: "dnd", notes: "Guest requested privacy", cleaningStartedAt: null },
+        { id: 3, floor: 1, wing: "Rooms 1–8", type: "2-Queen Suite", status: "occupied", notes: "", cleaningStartedAt: null },
+        { id: 4, floor: 1, wing: "Rooms 1–8", type: "1BR Queen Suite", status: "dirty", notes: "Late checkout 1 PM", cleaningStartedAt: null },
+        { id: 5, floor: 1, wing: "Rooms 1–8", type: "Accessible Queen Suite", status: "clean", notes: "", cleaningStartedAt: null },
+        { id: 6, floor: 1, wing: "Rooms 1–8", type: "2BR 2-Queen Suite", status: "occupied", notes: "", cleaningStartedAt: null },
+        { id: 7, floor: 1, wing: "Rooms 1–8", type: "1BR Queen Suite", status: "maintenance", notes: "AC leak reported", cleaningStartedAt: null },
+        { id: 8, floor: 1, wing: "Rooms 1–8", type: "1BR Queen Suite", status: "clean", notes: "", cleaningStartedAt: null },
 
-        // ── Ground floor · South Wing (pool courtyard) ──
-        { id: 111, floor: 1, wing: "South Wing", type: "2-Queen Suite", status: "occupied", notes: "", cleaningStartedAt: null },
-        { id: 112, floor: 1, wing: "South Wing", type: "1BR Queen Suite", status: "dirty", notes: "Late checkout 1 PM", cleaningStartedAt: null },
-        { id: 113, floor: 1, wing: "South Wing", type: "Accessible Queen Suite", status: "clean", notes: "", cleaningStartedAt: null },
-        { id: 114, floor: 1, wing: "South Wing", type: "2BR 2-Queen Suite", status: "occupied", notes: "", cleaningStartedAt: null },
-        { id: 115, floor: 1, wing: "South Wing", type: "1BR Queen Suite", status: "maintenance", notes: "AC leak reported", cleaningStartedAt: null },
-
-        // ── Second floor · North Wing ──
-        { id: 201, floor: 2, wing: "North Wing", type: "1BR Queen Suite", status: "clean", notes: "", cleaningStartedAt: null },
-        { id: 202, floor: 2, wing: "North Wing", type: "2-Queen Suite", status: "occupied", notes: "", cleaningStartedAt: null },
-        { id: 203, floor: 2, wing: "North Wing", type: "2BR 2-Queen Suite", status: "dirty", notes: "High priority turnover", cleaningStartedAt: null },
-        { id: 204, floor: 2, wing: "North Wing", type: "1BR Queen Suite", status: "cleaning", notes: "", cleaningStartedAt: now - (8 * 60 * 1000) },
-        { id: 205, floor: 2, wing: "North Wing", type: "Studio Queen Suite", status: "dnd", notes: "Do not disturb", cleaningStartedAt: null },
-
-        // ── Second floor · West Wing ──
-        { id: 206, floor: 2, wing: "West Wing", type: "2-Queen Suite", status: "clean", notes: "", cleaningStartedAt: null },
-        { id: 207, floor: 2, wing: "West Wing", type: "1BR Queen Suite", status: "occupied", notes: "", cleaningStartedAt: null },
-        { id: 208, floor: 2, wing: "West Wing", type: "2BR 2-Queen Suite", status: "dirty", notes: "", cleaningStartedAt: null },
-        { id: 209, floor: 2, wing: "West Wing", type: "Accessible Queen Suite", status: "occupied", notes: "", cleaningStartedAt: null },
-        { id: 210, floor: 2, wing: "West Wing", type: "Studio Queen Suite", status: "clean", notes: "", cleaningStartedAt: null },
-
-        // ── Second floor · South Wing ──
-        { id: 211, floor: 2, wing: "South Wing", type: "1BR Queen Suite", status: "occupied", notes: "", cleaningStartedAt: null },
-        { id: 212, floor: 2, wing: "South Wing", type: "2-Queen Suite", status: "dirty", notes: "Extra towels requested", cleaningStartedAt: null },
-        { id: 213, floor: 2, wing: "South Wing", type: "2BR 2-Queen Suite", status: "occupied", notes: "", cleaningStartedAt: null },
-        { id: 214, floor: 2, wing: "South Wing", type: "1BR Queen Suite", status: "dirty", notes: "", cleaningStartedAt: null },
-        { id: 215, floor: 2, wing: "South Wing", type: "Studio Queen Suite", status: "clean", notes: "", cleaningStartedAt: null }
+        // ── Rooms 17–30 ──
+        { id: 17, floor: 1, wing: "Rooms 17–30", type: "2-Queen Suite", status: "occupied", notes: "", cleaningStartedAt: null },
+        { id: 18, floor: 1, wing: "Rooms 17–30", type: "2BR 2-Queen Suite", status: "dirty", notes: "High priority turnover", cleaningStartedAt: null },
+        { id: 19, floor: 1, wing: "Rooms 17–30", type: "1BR Queen Suite", status: "cleaning", notes: "", cleaningStartedAt: now - (8 * 60 * 1000) },
+        { id: 20, floor: 1, wing: "Rooms 17–30", type: "Studio Queen Suite", status: "dnd", notes: "Do not disturb", cleaningStartedAt: null },
+        { id: 21, floor: 1, wing: "Rooms 17–30", type: "2-Queen Suite", status: "clean", notes: "", cleaningStartedAt: null },
+        { id: 22, floor: 1, wing: "Rooms 17–30", type: "1BR Queen Suite", status: "occupied", notes: "", cleaningStartedAt: null },
+        { id: 23, floor: 1, wing: "Rooms 17–30", type: "2BR 2-Queen Suite", status: "dirty", notes: "", cleaningStartedAt: null },
+        { id: 24, floor: 1, wing: "Rooms 17–30", type: "Accessible Queen Suite", status: "occupied", notes: "", cleaningStartedAt: null },
+        { id: 25, floor: 1, wing: "Rooms 17–30", type: "Studio Queen Suite", status: "clean", notes: "", cleaningStartedAt: null },
+        { id: 26, floor: 1, wing: "Rooms 17–30", type: "1BR Queen Suite", status: "occupied", notes: "", cleaningStartedAt: null },
+        { id: 27, floor: 1, wing: "Rooms 17–30", type: "2-Queen Suite", status: "dirty", notes: "Extra towels requested", cleaningStartedAt: null },
+        { id: 28, floor: 1, wing: "Rooms 17–30", type: "2BR 2-Queen Suite", status: "occupied", notes: "", cleaningStartedAt: null },
+        { id: 29, floor: 1, wing: "Rooms 17–30", type: "1BR Queen Suite", status: "dirty", notes: "", cleaningStartedAt: null },
+        { id: 30, floor: 1, wing: "Rooms 17–30", type: "Studio Queen Suite", status: "clean", notes: "", cleaningStartedAt: null }
     ];
 }
 

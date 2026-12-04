@@ -67,6 +67,7 @@ import {
     createModelInventory,
     inventoryMeta,
     isRoomArray,
+    isStaleModel,
     readInventory,
     writeInventory
 } from './constants/inventory';
@@ -92,15 +93,15 @@ function readEarlyFees() {
     }
 }
 
-// Sample folios for the demo build: one suite with a balance due, one paid up.
+// Sample folios for the demo build: suite 11 has a balance due, suite 14 is paid up.
 function demoLedger() {
     let l = loadLedger();
-    l = recordCharge(l, 103, { label: 'Weekly rate (Nov 28 – Dec 5)', amount: 595, guest: 'Sample Guest A' });
-    l = recordCharge(l, 103, { label: 'Early check-in fee', amount: 30 });
-    l = recordPayment(l, 103, { method: 'cash', amount: 300, note: 'Deposit at check-in' });
-    l = recordPayment(l, 103, { method: 'card', amount: 150, note: 'Mid-week payment' });
-    l = recordCharge(l, 106, { label: 'Nightly rate x3', amount: 267, guest: 'Sample Guest B' });
-    l = recordPayment(l, 106, { method: 'cash', amount: 267, note: 'Paid in full' });
+    l = recordCharge(l, 11, { label: 'Weekly rate (Nov 28 – Dec 5)', amount: 595, guest: 'Sample Guest A' });
+    l = recordCharge(l, 11, { label: 'Early check-in fee', amount: 30 });
+    l = recordPayment(l, 11, { method: 'cash', amount: 300, note: 'Deposit at check-in' });
+    l = recordPayment(l, 11, { method: 'card', amount: 150, note: 'Mid-week payment' });
+    l = recordCharge(l, 14, { label: 'Nightly rate x3', amount: 267, guest: 'Sample Guest B' });
+    l = recordPayment(l, 14, { method: 'cash', amount: 267, note: 'Paid in full' });
     return l;
 }
 
@@ -374,6 +375,11 @@ export default function App() {
             }
 
             if (data.type === 'FULL_SYNC' && isRoomArray(data.rooms)) {
+                // A device still on an older build can answer with the old
+                // invented sample numbers (101, 102 …); don't let it overwrite
+                // the current working model. Imported room lists always apply.
+                const incomingSource = data.meta && data.meta.source === 'imported' ? 'imported' : 'model';
+                if (isStaleModel({ source: incomingSource, rooms: data.rooms })) return;
                 setInventory(prev => {
                     const next = { ...prev, rooms: data.rooms };
                     if (data.meta && typeof data.meta === 'object') {
@@ -1325,7 +1331,7 @@ export default function App() {
                 isOpen={isKeycardSleeveOpen}
                 onClose={() => setIsKeycardSleeveOpen(false)}
                 rooms={rooms}
-                defaultRoomId={rooms[0]?.id ?? 101}
+                defaultRoomId={rooms[0]?.id ?? 9}
             />
 
             <EditRoomModal

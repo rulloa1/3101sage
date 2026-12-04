@@ -25,7 +25,7 @@ export default function ShiftSummaryModal({
 
     const inventoryLine = inventory?.source === 'imported'
         ? `Imported list: ${inventory.fileName || 'pasted list'} (${inventory.importedAt ? new Date(inventory.importedAt).toLocaleString() : 'unknown time'})`
-        : 'WORKING MODEL — suite numbers, wing split and bed mix are placeholders';
+        : 'WORKING MODEL — floors, bed types and statuses are placeholders';
 
     // Cash position for the handoff: what came in (folio cash plus the early
     // check-in fees, which are cash the desk is already holding), what is still
