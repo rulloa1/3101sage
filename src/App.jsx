@@ -31,7 +31,10 @@ import {
     fetchMessages as fetchWhatsAppMessages,
     sendWhatsAppMessage,
     tagConversation as tagWhatsAppConversation,
-    isWhatsAppConfigured
+    isWhatsAppConfigured,
+    getStaffKey as getWhatsAppStaffKey,
+    setStaffKey as setWhatsAppStaffKey,
+    WhatsAppAuthError
 } from './services/whatsappService';
 import {
     buildStatement,
@@ -170,18 +173,37 @@ export default function App() {
     const [whatsappActivePhone, setWhatsappActivePhone] = useState(null);
     const [whatsappError, setWhatsappError] = useState(null);
     const [whatsappLoading, setWhatsappLoading] = useState(false);
+    // Staff access key for the Worker, entered once per device (never bundled).
+    const [whatsappKey, setWhatsappKey] = useState(() => getWhatsAppStaffKey());
     const whatsappActivePhoneRef = useRef(null);
     whatsappActivePhoneRef.current = whatsappActivePhone;
 
+    const whatsappErrorKind = (err, fallback) => (err instanceof WhatsAppAuthError ? 'auth' : fallback);
+
     const loadWhatsAppConversations = useCallback(() => {
-        if (!whatsappConfigured) return;
+        if (!whatsappConfigured || !whatsappKey) return;
         setWhatsappLoading(true);
         setWhatsappError(null);
         fetchWhatsAppConversations()
             .then(setWhatsappConversations)
-            .catch(() => setWhatsappError('load'))
+            .catch((err) => setWhatsappError(whatsappErrorKind(err, 'load')))
             .finally(() => setWhatsappLoading(false));
-    }, [whatsappConfigured]);
+    }, [whatsappConfigured, whatsappKey]);
+
+    const handleSaveWhatsAppKey = useCallback((key) => {
+        setWhatsAppStaffKey(key);
+        setWhatsappKey(key.trim());
+        setWhatsappError(null);
+    }, []);
+
+    const handleForgetWhatsAppKey = useCallback(() => {
+        setWhatsAppStaffKey('');
+        setWhatsappKey('');
+        setWhatsappConversations([]);
+        setWhatsappThreads({});
+        setWhatsappActivePhone(null);
+        setWhatsappError(null);
+    }, []);
 
     const handleSelectWhatsAppConversation = useCallback((phone) => {
         setWhatsappActivePhone(phone);
@@ -190,12 +212,21 @@ export default function App() {
         if (!whatsappThreads[phone]) {
             fetchWhatsAppMessages(phone)
                 .then((messages) => setWhatsappThreads(prev => ({ ...prev, [phone]: messages })))
-                .catch(() => setWhatsappError('thread'));
+                .catch((err) => setWhatsappError(whatsappErrorKind(err, 'thread')));
         }
     }, [whatsappThreads]);
 
     const handleSendWhatsApp = useCallback(async (phone, body) => {
-        const result = await sendWhatsAppMessage(phone, body);
+        let result;
+        try {
+            result = await sendWhatsAppMessage(phone, body);
+        } catch (err) {
+            if (err instanceof WhatsAppAuthError) {
+                setWhatsappError('auth');
+                return;
+            }
+            throw err;
+        }
         setWhatsappThreads(prev => ({ ...prev, [phone]: [...(prev[phone] || []), result.message] }));
         setWhatsappConversations(prev => {
             const exists = prev.some(c => c.phone === phone);
@@ -207,7 +238,15 @@ export default function App() {
     }, []);
 
     const handleLinkWhatsAppRoom = useCallback(async (phone, roomId) => {
-        await tagWhatsAppConversation(phone, { roomId });
+        try {
+            await tagWhatsAppConversation(phone, { roomId });
+        } catch (err) {
+            if (err instanceof WhatsAppAuthError) {
+                setWhatsappError('auth');
+                return;
+            }
+            throw err;
+        }
         setWhatsappConversations(prev => prev.map(c => (c.phone === phone ? { ...c, roomId } : c)));
     }, []);
 
@@ -1142,6 +1181,10 @@ export default function App() {
                                     dict={dict}
                                     rooms={rooms}
                                     configured={whatsappConfigured}
+                                    needsKey={!whatsappKey || whatsappError === 'auth'}
+                                    keyRejected={Boolean(whatsappKey) && whatsappError === 'auth'}
+                                    onSaveKey={handleSaveWhatsAppKey}
+                                    onForgetKey={handleForgetWhatsAppKey}
                                     conversations={whatsappConversations}
                                     activePhone={whatsappActivePhone}
                                     thread={whatsappThreads[whatsappActivePhone]}

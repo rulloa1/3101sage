@@ -234,7 +234,14 @@ export const i18n = {
         waNewMessageToast: "New WhatsApp message",
         waLoadFailed: "Couldn't reach the WhatsApp bridge",
         waRetry: "Retry",
-        waYou: "You"
+        waYou: "You",
+        waKeyTitle: "Staff access key needed",
+        waKeyDesc: "Enter the WhatsApp staff key from the manager. It is saved on this device only, so you only enter it once here.",
+        waKeyPlaceholder: "Staff access key",
+        waKeySave: "Unlock",
+        waKeyRejected: "That key was not accepted. Check it with the manager and try again.",
+        waKeyForget: "Lock",
+        waKeyForgetHint: "Remove the staff key from this device"
     },
     es: {
         allSuites: "Todas",
@@ -471,7 +478,14 @@ export const i18n = {
         waNewMessageToast: "Nuevo mensaje de WhatsApp",
         waLoadFailed: "No se pudo conectar con el puente de WhatsApp",
         waRetry: "Reintentar",
-        waYou: "Tú"
+        waYou: "Tú",
+        waKeyTitle: "Se necesita la clave del personal",
+        waKeyDesc: "Ingresa la clave de WhatsApp del personal que te dio el gerente. Se guarda solo en este dispositivo, así que solo la ingresas una vez aquí.",
+        waKeyPlaceholder: "Clave del personal",
+        waKeySave: "Desbloquear",
+        waKeyRejected: "Esa clave no fue aceptada. Verifícala con el gerente e inténtalo de nuevo.",
+        waKeyForget: "Bloquear",
+        waKeyForgetHint: "Quitar la clave del personal de este dispositivo"
     }
 };
 

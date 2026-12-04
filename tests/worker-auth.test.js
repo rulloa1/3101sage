@@ -1,0 +1,78 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import worker, { timingSafeEqual } from '../worker/src/index.js';
+
+const ORIGIN = 'https://oyo.theroyeffect.com';
+
+function makeEnv(overrides = {}) {
+    const store = new Map([['conv:index', JSON.stringify([{ phone: '+15551234567', lastBody: 'hi' }])]]);
+    return {
+        STAFF_API_KEY: 'correct-horse-battery-staple',
+        ALLOWED_ORIGINS: `${ORIGIN}, http://localhost:5173`,
+        TWILIO_AUTH_TOKEN: 'twilio-token',
+        WHATSAPP_KV: {
+            get: async (k) => store.get(k) ?? null,
+            put: async (k, v) => { store.set(k, v); }
+        },
+        ...overrides
+    };
+}
+
+function call(path, { method = 'GET', key, origin = ORIGIN, body, headers = {} } = {}, env = makeEnv()) {
+    const h = { ...headers };
+    if (origin) h.Origin = origin;
+    if (key !== undefined) h.Authorization = `Bearer ${key}`;
+    if (body) h['Content-Type'] = 'application/json';
+    return worker.fetch(new Request(`https://bridge.example${path}`, {
+        method, headers: h, body: body ? JSON.stringify(body) : undefined
+    }), env);
+}
+
+test('dashboard routes reject requests with no key or a wrong key', async () => {
+    for (const [path, method, body] of [
+        ['/conversations', 'GET'],
+        ['/messages?phone=%2B15551234567', 'GET'],
+        ['/send', 'POST', { phone: '+15551234567', body: 'x' }],
+        ['/conversations/tag', 'POST', { phone: '+15551234567', markRead: true }]
+    ]) {
+        assert.equal((await call(path, { method, body })).status, 401, `${path} without key`);
+        assert.equal((await call(path, { method, body, key: 'wrong' })).status, 401, `${path} wrong key`);
+    }
+});
+
+test('a valid key reads conversations', async () => {
+    const res = await call('/conversations', { key: 'correct-horse-battery-staple' });
+    assert.equal(res.status, 200);
+    assert.equal((await res.json())[0].phone, '+15551234567');
+});
+
+test('fails closed when STAFF_API_KEY is not configured', async () => {
+    const env = makeEnv({ STAFF_API_KEY: undefined });
+    assert.equal((await call('/conversations', { key: '' }, env)).status, 503);
+    assert.equal((await call('/conversations', { key: 'undefined' }, env)).status, 503);
+});
+
+test('CORS headers only go to allowed origins', async () => {
+    const ok = await call('/conversations', { method: 'OPTIONS' });
+    assert.equal(ok.headers.get('Access-Control-Allow-Origin'), ORIGIN);
+    assert.match(ok.headers.get('Access-Control-Allow-Headers'), /Authorization/);
+
+    const evil = await call('/conversations', { method: 'OPTIONS', origin: 'https://evil.example' });
+    assert.equal(evil.headers.get('Access-Control-Allow-Origin'), null);
+});
+
+test('Twilio webhook still needs a valid signature, not the staff key', async () => {
+    const res = await worker.fetch(new Request('https://bridge.example/twilio/webhook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Twilio-Signature': 'forged' },
+        body: 'From=whatsapp%3A%2B15550000000&Body=hi'
+    }), makeEnv());
+    assert.equal(res.status, 403);
+});
+
+test('timingSafeEqual', () => {
+    assert.equal(timingSafeEqual('abc', 'abc'), true);
+    assert.equal(timingSafeEqual('abc', 'abd'), false);
+    assert.equal(timingSafeEqual('abc', 'abcd'), false);
+    assert.equal(timingSafeEqual('', ''), true);
+});
