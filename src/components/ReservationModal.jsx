@@ -3,8 +3,10 @@ import React, { useState, useEffect } from 'react';
 const FIELD = 'w-full rounded-md border border-white/[0.1] bg-white/[0.04] p-2.5 text-xs font-medium text-slate-100 placeholder:text-slate-500 outline-none transition focus:border-brand-500/50 focus:bg-white/[0.06] focus:ring-2 focus:ring-brand-500/20 [&_option]:bg-shell-850 [&_option]:text-slate-100';
 const LABEL = 'mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400';
 
-function todayISO() {
-    return new Date().toISOString().slice(0, 10);
+function localDateISO(daysAhead = 0) {
+    const date = new Date();
+    date.setDate(date.getDate() + daysAhead);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
 export default function ReservationModal({
@@ -19,8 +21,9 @@ export default function ReservationModal({
     const [guestName, setGuestName] = useState('');
     const [phone, setPhone] = useState('');
     const [roomId, setRoomId] = useState('');
-    const [checkIn, setCheckIn] = useState(todayISO());
-    const [checkOut, setCheckOut] = useState(todayISO());
+    const [checkIn, setCheckIn] = useState(localDateISO());
+    const [checkOut, setCheckOut] = useState(localDateISO(1));
+    const [error, setError] = useState(null);
     const [rate, setRate] = useState(132);
     const [source, setSource] = useState('direct');
     const [notes, setNotes] = useState('');
@@ -31,8 +34,9 @@ export default function ReservationModal({
         setGuestName(r.guestName || '');
         setPhone(r.phone || '');
         setRoomId(r.roomId != null ? String(r.roomId) : '');
-        setCheckIn(r.checkIn || todayISO());
-        setCheckOut(r.checkOut || todayISO());
+        setCheckIn(r.checkIn || localDateISO());
+        setCheckOut(r.checkOut || localDateISO(1));
+        setError(null);
         setRate(Number.isFinite(r.rate) && r.rate > 0 ? r.rate : 132);
         setSource(r.source || 'direct');
         setNotes(r.notes || '');
@@ -43,7 +47,7 @@ export default function ReservationModal({
     const handleSubmit = (e) => {
         e.preventDefault();
         if (!guestName.trim()) return;
-        onSubmit({
+        const validationError = onSubmit({
             guestName: guestName.trim(),
             phone: phone.trim(),
             roomId: roomId ? Number(roomId) : null,
@@ -53,6 +57,10 @@ export default function ReservationModal({
             source,
             notes: notes.trim()
         });
+        if (validationError) {
+            setError(validationError);
+            return;
+        }
         onClose();
     };
 
@@ -110,7 +118,7 @@ export default function ReservationModal({
                         </div>
                         <div>
                             <label htmlFor="res-room" className={LABEL}>{dict.resRoom}</label>
-                            <select id="res-room" value={roomId} onChange={(e) => setRoomId(e.target.value)} className={`${FIELD} font-semibold`}>
+                            <select id="res-room" value={roomId} onChange={(e) => setRoomId(e.target.value)} disabled={reservation?.status === 'checked-in'} className={`${FIELD} font-semibold disabled:opacity-60`}>
                                 <option value="">{dict.resUnassigned}</option>
                                 {rooms.map(r => (
                                     <option key={r.id} value={r.id}>{dict.suiteLabel} {r.id} &middot; {r.type}</option>
@@ -177,6 +185,8 @@ export default function ReservationModal({
                         />
                     </div>
 
+                    {reservation?.status === 'checked-in' && <p className="text-xs text-slate-400">{dict.resInHouseRoomLocked}</p>}
+                    {error && <p role="alert" className="rounded-md border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-200">{dict[error]}</p>}
                     <div className="flex justify-end gap-2 border-t border-white/[0.07] pt-3">
                         <button type="button" onClick={onClose} className="cursor-pointer rounded-md px-3.5 py-2 text-[11px] font-semibold text-slate-400 transition hover:bg-white/[0.06] hover:text-white">
                             {dict.resDialogCancel}

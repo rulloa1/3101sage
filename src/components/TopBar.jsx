@@ -114,7 +114,7 @@ export default function TopBar({
                             aria-selected={isActive}
                             onClick={() => setActiveView(item.id)}
                             className={`flex shrink-0 cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-[11.5px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70 ${
-                                isActive ? 'bg-brand-600 text-white' : 'text-slate-400 hover:bg-white/[0.06] hover:text-white'
+                                isActive ? 'bg-white/[0.09] text-white ring-1 ring-inset ring-white/10' : 'text-slate-400 hover:bg-white/[0.06] hover:text-white'
                             }`}
                         >
                             <i className={`fa-solid ${item.icon} text-[11px]`} aria-hidden="true"></i>

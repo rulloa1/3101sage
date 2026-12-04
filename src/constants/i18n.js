@@ -176,6 +176,12 @@ export const i18n = {
         resUpdated: "Reservation updated for",
         resCancelled: "Reservation cancelled for",
         resNeedsRoom: "Assign a room before checking this guest in.",
+        resRoomNotReady: "This room is not available for check-in. Confirm it is clean and unoccupied.",
+        resInvalidGuest: "Enter a guest name.",
+        resInvalidDates: "Choose valid dates with checkout after check-in.",
+        resInvalidRoom: "Select a room from the current inventory.",
+        resRoomConflict: "This room already has a reservation for those dates. Choose another room or dates.",
+        resInHouseRoomLocked: "The room cannot be changed while the guest is checked in.",
         resLocale: "en-US",
 
         // Guest-facing housekeeping request page (opened from a printed QR flyer)
@@ -386,6 +392,12 @@ export const i18n = {
         resUpdated: "Reservación actualizada para",
         resCancelled: "Reservación cancelada para",
         resNeedsRoom: "Asigna una habitación antes de hacer el check-in.",
+        resRoomNotReady: "Esta habitación no está disponible para el check-in. Confirma que esté limpia y desocupada.",
+        resInvalidGuest: "Ingresa el nombre del huésped.",
+        resInvalidDates: "Elige fechas válidas con la salida después de la llegada.",
+        resInvalidRoom: "Selecciona una habitación del inventario actual.",
+        resRoomConflict: "Esta habitación ya tiene una reserva para esas fechas. Elige otra habitación o fechas.",
+        resInHouseRoomLocked: "No se puede cambiar la habitación mientras el huésped esté registrado.",
         resLocale: "es-MX",
 
         // Página de solicitudes de limpieza para huéspedes (desde el folleto QR)

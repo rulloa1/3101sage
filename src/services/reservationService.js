@@ -11,7 +11,8 @@ export const SOURCES = ['direct', 'oyo'];
 export const STATUSES = ['upcoming', 'checked-in', 'checked-out', 'cancelled'];
 
 function todayISO() {
-    return new Date().toISOString().slice(0, 10);
+    const date = new Date();
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
 export function emptyReservation() {
@@ -40,7 +41,7 @@ function normalise(raw) {
     return {
         ...base,
         id: raw.id,
-        roomId: Number.isFinite(Number(raw.roomId)) ? Number(raw.roomId) : null,
+        roomId: raw.roomId != null && raw.roomId !== '' && Number.isFinite(Number(raw.roomId)) ? Number(raw.roomId) : null,
         guestName: typeof raw.guestName === 'string' ? raw.guestName.slice(0, 80) : '',
         phone: typeof raw.phone === 'string' ? raw.phone.slice(0, 32) : '',
         checkIn: typeof raw.checkIn === 'string' ? raw.checkIn.slice(0, 10) : base.checkIn,
@@ -72,6 +73,26 @@ export function saveReservations(list) {
     try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
     } catch (e) {}
+}
+
+// Stays are half-open intervals: a new arrival may use a room on the day
+// the previous guest checks out. Unassigned bookings do not block a room.
+export function validateReservation(list, fields, rooms, editing = null) {
+    const validDate = value => {
+        if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+        const date = new Date(`${value}T00:00:00Z`);
+        return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+    };
+    if (!fields.guestName?.trim()) return 'resInvalidGuest';
+    if (!validDate(fields.checkIn) || !validDate(fields.checkOut) || fields.checkOut <= fields.checkIn) return 'resInvalidDates';
+    if (editing?.status === 'checked-in' && fields.roomId !== editing.roomId) return 'resInHouseRoomLocked';
+    if (fields.roomId != null && !rooms.some(room => room.id === fields.roomId)) return 'resInvalidRoom';
+    if (fields.roomId != null && (!editing || ['upcoming', 'checked-in'].includes(editing.status))) {
+        const conflict = list.some(r => r.id !== editing?.id && ['upcoming', 'checked-in'].includes(r.status)
+            && r.roomId === fields.roomId && fields.checkIn < r.checkOut && r.checkIn < fields.checkOut);
+        if (conflict) return 'resRoomConflict';
+    }
+    return null;
 }
 
 export function createReservation(list, fields) {
@@ -110,7 +131,7 @@ export function updateKeyRequest(list, id, etaMinutes = null) {
 }
 
 export function checkOutReservation(list, id) {
-    return list.map(r => (r.id === id ? { ...r, status: 'checked-out', checkedOutAt: Date.now() } : r));
+    return list.map(r => (r.id === id && r.status === 'checked-in' ? { ...r, status: 'checked-out', checkedOutAt: Date.now() } : r));
 }
 
 // A room's checkout flow (front desk / housekeeping) and a reservation's

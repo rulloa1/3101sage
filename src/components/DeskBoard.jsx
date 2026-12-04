@@ -65,7 +65,7 @@ export default function DeskBoard({ rooms, ledger, onOpenEdit }) {
     const share = (value) => (total ? (value / total) * 100 : 0);
 
     return (
-        <section aria-label="Room status board" className="rounded-xl border border-white/[0.07] bg-shell-850 p-3.5">
+        <section aria-label="Room status board" className="rounded-lg border border-white/[0.07] bg-shell-850 p-3.5">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <p className="text-[9.5px] font-bold uppercase tracking-[0.16em] text-slate-500">At a glance</p>
@@ -121,7 +121,7 @@ export default function DeskBoard({ rooms, ledger, onOpenEdit }) {
                                         type="button"
                                         onClick={() => onOpenEdit(room.id)}
                                         title={`Suite ${room.id} · ${room.type}${room.wing ? ` · ${room.wing}` : ''}${room.notes ? ` · ${room.notes}` : ''}${owedByRoom[room.id] ? ` · owes $${owedByRoom[room.id].toFixed(2)}` : ''}`}
-                                        className={`flex cursor-pointer flex-col gap-0.5 rounded-lg border px-2 py-1.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50 ${theme.tile}`}
+                                        className="flex cursor-pointer flex-col gap-0.5 rounded-md border border-white/[0.08] bg-white/[0.025] px-2 py-1.5 text-left transition hover:bg-white/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50"
                                     >
                                         <span className="flex items-baseline justify-between gap-1">
                                             <span className="font-display text-[16px] leading-none tabular-nums text-white">{room.id}</span>

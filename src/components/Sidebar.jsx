@@ -50,7 +50,7 @@ export default function Sidebar({
                             onClick={() => setActiveView(item.id)}
                             className={`flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70 ${
                                 isActive
-                                    ? 'bg-brand-600 text-white shadow-lift'
+                                    ? 'bg-white/[0.08] text-white ring-1 ring-inset ring-white/10'
                                     : 'text-slate-400 hover:bg-white/[0.06] hover:text-white'
                             }`}
                         >
