@@ -125,9 +125,9 @@ export default function Sidebar({
                         type="button"
                         onClick={forceCloudResync}
                         className="mt-2 flex w-full cursor-pointer items-center gap-1.5 rounded-md bg-fg/[0.04] px-2 py-1.5 text-[10px] font-semibold text-fg-3 transition hover:bg-fg/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70"
-                        title={cloudStatus.connected ? 'Cloud sync live — click to force a re-sync' : 'Reconnecting — click to retry now'}
+                        title={cloudStatus.connected ? 'Cloud sync live — click to force a re-sync' : (cloudStatus.needsKey ? 'Sync is off on this device — click to enter the staff key' : 'Reconnecting — click to retry now')}
                     >
-                        <span className={`h-1.5 w-1.5 rounded-full ${cloudStatus.connected ? 'bg-emerald-400' : 'animate-pulse bg-amber-400'}`} aria-hidden="true"></span>
+                        <span className={`h-1.5 w-1.5 rounded-full ${cloudStatus.connected ? 'bg-emerald-400' : (cloudStatus.needsKey ? 'bg-rose-400' : 'animate-pulse bg-amber-400')}`} aria-hidden="true"></span>
                         <span className="truncate">{cloudStatus.connected ? 'Property online' : cloudStatus.label}</span>
                     </button>
                 </div>

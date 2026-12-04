@@ -16,7 +16,7 @@ A lightweight, enterprise-grade hotel operations management dashboard built spec
 - **Bilingual Interface**: 1-click toggle between **English** and **Spanish (Español)** for seamless housekeeping team coordination.
 - **Zero-Latency Real-Time Cloud Sync**:
   - Native browser `BroadcastChannel` for instant 0ms cross-tab synchronization.
-  - Free cloud WebSocket pub/sub (via `ntfy.sh`) syncing changes instantly across all front desk PCs, tablets, and housekeepers' mobile phones with zero logins or server setup.
+  - Live sync across all front desk PCs, tablets, and housekeepers' phones through the RoomSync Cloudflare Worker, locked with the staff key (see `worker/README.md`). Until the Worker is deployed, the app falls back to a public `ntfy.sh` topic.
 - **Walk-in Quick Matcher**: 1-click button displaying all immediately clean & inspect-certified rooms for walk-in arrivals.
 - **Live Turnover Timers**: Real-time counter showing elapsed cleaning minutes for active rooms.
 - **Shift Report Generator**: Formats a timestamped operational summary ready to copy into WhatsApp or daily management emails.
@@ -45,7 +45,7 @@ A lightweight, enterprise-grade hotel operations management dashboard built spec
 
 - **Frontend**: **React 18** + **Vite 6**
 - **Styling**: **Tailwind CSS 3** with custom executive dot-matrix luxury theme & glassmorphism
-- **Sync Engine**: Native browser `BroadcastChannel` (0ms multi-tab sync) + `ntfy.sh` Cloud WebSocket pub/sub (zero-config cross-device synchronization)
+- **Sync Engine**: Native browser `BroadcastChannel` (0ms multi-tab sync) + a staff-key WebSocket relay on a Cloudflare Worker (Durable Object) for cross-device sync
 - **Deployment**: Automated **GitHub Actions** CI/CD pipeline deploying to **GitHub Pages**
 - **Components Structure**:
   - `Header.jsx`: OYO brand badge, live clock, language toggle, view selector & tool launchers
