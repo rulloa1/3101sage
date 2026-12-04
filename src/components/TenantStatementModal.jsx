@@ -156,7 +156,7 @@ export default function TenantStatementModal({ isOpen, statement, room, onClose,
                     </button>
                     <a
                         href={url}
-                        target="_blank"
+                        target={import.meta.env.VITE_DEMO ? undefined : '_blank'}
                         rel="noreferrer"
                         className="flex cursor-pointer items-center gap-1.5 rounded-md bg-brand-600 px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-brand-500"
                     >

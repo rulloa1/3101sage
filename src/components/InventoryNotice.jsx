@@ -45,7 +45,7 @@ export default function InventoryNotice({ inventory, onOpenImport, onResetModel,
                     {dict.modelInventoryLabel}
                 </span>
                 <strong className="font-bold text-white">Demo inventory — not the owner's room list.</strong>{' '}
-                Suite numbers, the wing split and the bed-type mix are placeholders built from public property data.
+                Suite numbers (1–30) are real; floors, bed types and statuses are placeholders built from public property data.
             </p>
             <button
                 type="button"

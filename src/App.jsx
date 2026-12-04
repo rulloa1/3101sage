@@ -31,7 +31,10 @@ import {
     fetchMessages as fetchWhatsAppMessages,
     sendWhatsAppMessage,
     tagConversation as tagWhatsAppConversation,
-    isWhatsAppConfigured
+    isWhatsAppConfigured,
+    getStaffKey as getWhatsAppStaffKey,
+    setStaffKey as setWhatsAppStaffKey,
+    WhatsAppAuthError
 } from './services/whatsappService';
 import {
     buildStatement,
@@ -64,6 +67,7 @@ import {
     createModelInventory,
     inventoryMeta,
     isRoomArray,
+    isStaleModel,
     readInventory,
     writeInventory
 } from './constants/inventory';
@@ -87,6 +91,18 @@ function readEarlyFees() {
     } catch (e) {
         return [];
     }
+}
+
+// Sample folios for the demo build: suite 11 has a balance due, suite 14 is paid up.
+function demoLedger() {
+    let l = loadLedger();
+    l = recordCharge(l, 11, { label: 'Weekly rate (Nov 28 – Dec 5)', amount: 595, guest: 'Sample Guest A' });
+    l = recordCharge(l, 11, { label: 'Early check-in fee', amount: 30 });
+    l = recordPayment(l, 11, { method: 'cash', amount: 300, note: 'Deposit at check-in' });
+    l = recordPayment(l, 11, { method: 'card', amount: 150, note: 'Mid-week payment' });
+    l = recordCharge(l, 14, { label: 'Nightly rate x3', amount: 267, guest: 'Sample Guest B' });
+    l = recordPayment(l, 14, { method: 'cash', amount: 267, note: 'Paid in full' });
+    return l;
 }
 
 export default function App() {
@@ -141,7 +157,13 @@ export default function App() {
     const [checkoutLog, setCheckoutLog] = useState(() => loadCheckoutLog());
 
     // Cash folios: dues, payments and the envelope holding each suite's cash.
-    const [ledger, setLedger] = useState(() => loadLedger());
+    const [ledger, setLedger] = useState(() => {
+        const saved = loadLedger();
+        // Demo build only (VITE_DEMO=1): start with sample folios so a walkthrough
+        // has balances and payments to show. Real builds never seed data.
+        if (import.meta.env.VITE_DEMO && Object.keys(saved.folios).length === 0) return demoLedger();
+        return saved;
+    });
     ledgerRef.current = ledger;
 
     useEffect(() => {
@@ -170,18 +192,37 @@ export default function App() {
     const [whatsappActivePhone, setWhatsappActivePhone] = useState(null);
     const [whatsappError, setWhatsappError] = useState(null);
     const [whatsappLoading, setWhatsappLoading] = useState(false);
+    // Staff access key for the Worker, entered once per device (never bundled).
+    const [whatsappKey, setWhatsappKey] = useState(() => getWhatsAppStaffKey());
     const whatsappActivePhoneRef = useRef(null);
     whatsappActivePhoneRef.current = whatsappActivePhone;
 
+    const whatsappErrorKind = (err, fallback) => (err instanceof WhatsAppAuthError ? 'auth' : fallback);
+
     const loadWhatsAppConversations = useCallback(() => {
-        if (!whatsappConfigured) return;
+        if (!whatsappConfigured || !whatsappKey) return;
         setWhatsappLoading(true);
         setWhatsappError(null);
         fetchWhatsAppConversations()
             .then(setWhatsappConversations)
-            .catch(() => setWhatsappError('load'))
+            .catch((err) => setWhatsappError(whatsappErrorKind(err, 'load')))
             .finally(() => setWhatsappLoading(false));
-    }, [whatsappConfigured]);
+    }, [whatsappConfigured, whatsappKey]);
+
+    const handleSaveWhatsAppKey = useCallback((key) => {
+        setWhatsAppStaffKey(key);
+        setWhatsappKey(key.trim());
+        setWhatsappError(null);
+    }, []);
+
+    const handleForgetWhatsAppKey = useCallback(() => {
+        setWhatsAppStaffKey('');
+        setWhatsappKey('');
+        setWhatsappConversations([]);
+        setWhatsappThreads({});
+        setWhatsappActivePhone(null);
+        setWhatsappError(null);
+    }, []);
 
     const handleSelectWhatsAppConversation = useCallback((phone) => {
         setWhatsappActivePhone(phone);
@@ -190,12 +231,21 @@ export default function App() {
         if (!whatsappThreads[phone]) {
             fetchWhatsAppMessages(phone)
                 .then((messages) => setWhatsappThreads(prev => ({ ...prev, [phone]: messages })))
-                .catch(() => setWhatsappError('thread'));
+                .catch((err) => setWhatsappError(whatsappErrorKind(err, 'thread')));
         }
     }, [whatsappThreads]);
 
     const handleSendWhatsApp = useCallback(async (phone, body) => {
-        const result = await sendWhatsAppMessage(phone, body);
+        let result;
+        try {
+            result = await sendWhatsAppMessage(phone, body);
+        } catch (err) {
+            if (err instanceof WhatsAppAuthError) {
+                setWhatsappError('auth');
+                return;
+            }
+            throw err;
+        }
         setWhatsappThreads(prev => ({ ...prev, [phone]: [...(prev[phone] || []), result.message] }));
         setWhatsappConversations(prev => {
             const exists = prev.some(c => c.phone === phone);
@@ -207,7 +257,15 @@ export default function App() {
     }, []);
 
     const handleLinkWhatsAppRoom = useCallback(async (phone, roomId) => {
-        await tagWhatsAppConversation(phone, { roomId });
+        try {
+            await tagWhatsAppConversation(phone, { roomId });
+        } catch (err) {
+            if (err instanceof WhatsAppAuthError) {
+                setWhatsappError('auth');
+                return;
+            }
+            throw err;
+        }
         setWhatsappConversations(prev => prev.map(c => (c.phone === phone ? { ...c, roomId } : c)));
     }, []);
 
@@ -317,6 +375,11 @@ export default function App() {
             }
 
             if (data.type === 'FULL_SYNC' && isRoomArray(data.rooms)) {
+                // A device still on an older build can answer with the old
+                // invented sample numbers (101, 102 …); don't let it overwrite
+                // the current working model. Imported room lists always apply.
+                const incomingSource = data.meta && data.meta.source === 'imported' ? 'imported' : 'model';
+                if (isStaleModel({ source: incomingSource, rooms: data.rooms })) return;
                 setInventory(prev => {
                     const next = { ...prev, rooms: data.rooms };
                     if (data.meta && typeof data.meta === 'object') {
@@ -1142,6 +1205,10 @@ export default function App() {
                                     dict={dict}
                                     rooms={rooms}
                                     configured={whatsappConfigured}
+                                    needsKey={!whatsappKey || whatsappError === 'auth'}
+                                    keyRejected={Boolean(whatsappKey) && whatsappError === 'auth'}
+                                    onSaveKey={handleSaveWhatsAppKey}
+                                    onForgetKey={handleForgetWhatsAppKey}
                                     conversations={whatsappConversations}
                                     activePhone={whatsappActivePhone}
                                     thread={whatsappThreads[whatsappActivePhone]}
@@ -1264,7 +1331,7 @@ export default function App() {
                 isOpen={isKeycardSleeveOpen}
                 onClose={() => setIsKeycardSleeveOpen(false)}
                 rooms={rooms}
-                defaultRoomId={rooms[0]?.id ?? 101}
+                defaultRoomId={rooms[0]?.id ?? 9}
             />
 
             <EditRoomModal

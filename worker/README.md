@@ -30,13 +30,24 @@ no polling, no separate realtime system.
    npx wrangler kv namespace create WHATSAPP_KV
    ```
 3. Copy the `id` that command prints into `wrangler.toml`, replacing `REPLACE_WITH_YOUR_KV_NAMESPACE_ID`.
-4. Set the three secrets (each prompts for the value — nothing is typed on the command line or stored in this repo):
+4. Set the four secrets (each prompts for the value — nothing is typed on the command line or stored in this repo):
    ```
    npx wrangler secret put TWILIO_ACCOUNT_SID
    npx wrangler secret put TWILIO_AUTH_TOKEN
    npx wrangler secret put TWILIO_WHATSAPP_FROM
    ```
    `TWILIO_WHATSAPP_FROM` is the Sandbox number from step 1, in `+1XXXXXXXXXX` format (no `whatsapp:` prefix).
+
+   Then the staff access key — the password the dashboard needs to read or send messages:
+   ```
+   openssl rand -base64 24          # copy the output
+   npx wrangler secret put STAFF_API_KEY
+   ```
+   Without `STAFF_API_KEY` the Worker answers every dashboard request with 503, so it never runs open.
+   Give the key to staff privately (not in WhatsApp groups, not in this repo). Each device enters it
+   once in the **Messages** view; it is stored only in that browser. Anyone on a device can tap
+   **Lock** to remove it. To revoke access for everyone, run `wrangler secret put STAFF_API_KEY`
+   again with a new value — every device will be asked for the new key.
 5. Deploy:
    ```
    npx wrangler deploy
@@ -52,6 +63,21 @@ Method: `HTTP POST`.
 
 ### 4. Point the dashboard at the Worker
 In `src/constants/integrations.js`, set `WHATSAPP_API_BASE` to the same Worker URL from step 2, then rebuild/redeploy the main app.
+
+### Allowed origins
+`ALLOWED_ORIGINS` in `wrangler.toml` lists the sites the dashboard is served from
+(default `https://oyo.theroyeffect.com`). Browsers on other sites get no CORS headers.
+Add `http://localhost:5173` while developing locally.
+
+### What is protected
+| Route | Protection |
+|---|---|
+| `POST /twilio/webhook` | Twilio request signature (Auth Token) |
+| `GET /conversations`, `GET /messages`, `POST /send`, `POST /conversations/tag` | `Authorization: Bearer <STAFF_API_KEY>` |
+
+**Still open:** the Worker copies each message onto the public `ntfy.sh` sync topic so open
+dashboards update live. Anyone who knows the topic name can read those copies. Fixing that is part
+of moving the app's sync off the public topic.
 
 ## Local development
 ```

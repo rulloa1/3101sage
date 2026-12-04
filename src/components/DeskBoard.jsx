@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { folioTotals, getFolio } from '../services/folioService';
 
-// One tile per suite, grouped by floor, so the desk can read the whole property
+// One tile per suite, grouped by floor and section, so the desk can read the whole property
 // without scrolling through photo cards. Colours match the status language used
 // by the cards and the stat tiles.
 const STATUS = {
@@ -40,17 +40,23 @@ export default function DeskBoard({ rooms, ledger, onOpenEdit }) {
         return owed;
     }, [ledger, rooms]);
 
+    // Grouped by floor, then by section (wing) in the order the room list keeps
+    // them — at 3101 Sage that is 9–16, 1–8, 17–30, the order the desk works.
     const byFloor = useMemo(() => {
         const groups = new Map();
-        rooms.forEach((room) => {
+        rooms.forEach((room, index) => {
             const floor = Number(room.floor) || 0;
-            if (!groups.has(floor)) groups.set(floor, []);
-            groups.get(floor).push(room);
+            const wing = room.wing || '';
+            const key = `${floor}|${wing}`;
+            if (!groups.has(key)) groups.set(key, { floor, wing, first: index, list: [] });
+            groups.get(key).list.push(room);
         });
-        return [...groups.entries()]
-            .sort((a, b) => a[0] - b[0])
-            .map(([floor, list]) => ({
-                floor,
+        const floorCount = new Set([...groups.values()].map((g) => g.floor)).size;
+        return [...groups.values()]
+            .sort((a, b) => (a.floor - b.floor) || (a.first - b.first))
+            .map(({ floor, wing, list }) => ({
+                key: `${floor}|${wing}`,
+                label: wing ? (floorCount > 1 ? `Floor ${floor} · ${wing}` : wing) : `Floor ${floor}`,
                 list: list.slice().sort((a, b) => a.id - b.id),
                 clean: list.filter((room) => room.status === 'clean').length,
                 dirty: list.filter((room) => room.status === 'dirty').length
@@ -105,9 +111,9 @@ export default function DeskBoard({ rooms, ledger, onOpenEdit }) {
 
             <div className="mt-3 space-y-2.5">
                 {byFloor.map((floor) => (
-                    <div key={floor.floor}>
+                    <div key={floor.key}>
                         <div className="mb-1 flex items-baseline justify-between">
-                            <p className="text-[9.5px] font-bold uppercase tracking-[0.16em] text-slate-500">Floor {floor.floor}</p>
+                            <p className="text-[9.5px] font-bold uppercase tracking-[0.16em] text-slate-500">{floor.label}</p>
                             <p className="text-[9.5px] font-semibold text-slate-500">
                                 {floor.clean} clean · {floor.dirty} dirty · {floor.list.length} suites
                             </p>

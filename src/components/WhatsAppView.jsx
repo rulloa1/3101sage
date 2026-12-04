@@ -53,10 +53,54 @@ function MessageBubble({ message, dict }) {
     );
 }
 
+function StaffKeyForm({ dict, rejected, onSave }) {
+    const [value, setValue] = useState('');
+    return (
+        <section className="flex h-[60vh] flex-col items-center justify-center rounded-xl border border-dashed border-white/15 bg-shell-850 px-6 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-300">
+                <i className="fa-solid fa-key text-lg"></i>
+            </div>
+            <h2 className="mt-3 font-display text-[20px] text-white">{dict.waKeyTitle}</h2>
+            <p className="mt-1.5 max-w-sm text-[11.5px] leading-relaxed text-slate-400">{dict.waKeyDesc}</p>
+            {rejected && (
+                <p className="mt-2 rounded-md border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-rose-200">{dict.waKeyRejected}</p>
+            )}
+            <form
+                className="mt-4 flex w-full max-w-sm items-center gap-2"
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    if (value.trim()) onSave(value.trim());
+                }}
+            >
+                <input
+                    type="password"
+                    autoComplete="current-password"
+                    value={value}
+                    onChange={(e) => setValue(e.target.value)}
+                    placeholder={dict.waKeyPlaceholder}
+                    aria-label={dict.waKeyPlaceholder}
+                    className="flex-1 rounded-lg border border-white/[0.08] bg-shell-900 px-3 py-2 text-[12px] font-medium text-slate-100 placeholder:text-slate-500 outline-none focus:border-brand-500/50 focus:ring-2 focus:ring-brand-500/20"
+                />
+                <button
+                    type="submit"
+                    disabled={!value.trim()}
+                    className="cursor-pointer rounded-lg bg-emerald-600 px-3.5 py-2 text-[11.5px] font-bold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                    {dict.waKeySave}
+                </button>
+            </form>
+        </section>
+    );
+}
+
 export default function WhatsAppView({
     dict,
     rooms,
     configured,
+    needsKey,
+    keyRejected,
+    onSaveKey,
+    onForgetKey,
     conversations,
     activePhone,
     thread,
@@ -92,6 +136,10 @@ export default function WhatsAppView({
         );
     }
 
+    if (needsKey) {
+        return <StaffKeyForm dict={dict} rejected={keyRejected} onSave={onSaveKey} />;
+    }
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!draft.trim() || !activePhone || sending) return;
@@ -108,9 +156,19 @@ export default function WhatsAppView({
         <section className="grid h-[70vh] grid-cols-1 gap-3.5 rounded-xl border border-white/[0.07] bg-shell-850 p-3 sm:grid-cols-[280px_1fr]">
             {/* Conversation list */}
             <div className="flex min-h-0 flex-col border-b border-white/[0.07] pb-3 sm:border-b-0 sm:border-r sm:pb-0 sm:pr-3">
-                <div className="mb-2 px-1">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">{dict.waTitle}</p>
-                    <h2 className="font-display text-[18px] leading-tight text-white">{dict.messagesTab}</h2>
+                <div className="mb-2 flex items-start justify-between gap-2 px-1">
+                    <div>
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">{dict.waTitle}</p>
+                        <h2 className="font-display text-[18px] leading-tight text-white">{dict.messagesTab}</h2>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={onForgetKey}
+                        title={dict.waKeyForgetHint}
+                        className="mt-0.5 cursor-pointer rounded-md px-2 py-1 text-[10px] font-semibold text-slate-500 hover:bg-white/[0.04] hover:text-slate-300"
+                    >
+                        <i className="fa-solid fa-lock mr-1"></i>{dict.waKeyForget}
+                    </button>
                 </div>
 
                 {error && (

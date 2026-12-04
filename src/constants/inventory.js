@@ -1,10 +1,10 @@
-import { createInitialRooms } from './initialRooms';
+import { createInitialRooms } from './initialRooms.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Inventory provenance & persistence
 //
 // The app ships with a WORKING MODEL of the property (30 suites, 2 floors,
-// invented suite numbers/wing split/bed mix). It must never be mistaken for the
+// real suite numbers 1–30, placeholder floors/bed mix). It must never be mistaken for the
 // owner's real key list, so the inventory is stored as one record that carries
 // its own provenance:
 //
@@ -101,12 +101,21 @@ function sanitizeInventoryRecord(value) {
     };
 }
 
+// A device that saved the working model before the real suite numbers were
+// known still holds the old invented numbers (101, 102 …). Replace that saved
+// model with the current one; an imported room list is always kept.
+export function isStaleModel(record) {
+    if (!record || record.source === 'imported') return false;
+    const current = new Set(createInitialRooms().map(room => room.id));
+    return !record.rooms.every(room => current.has(Number(room.id)));
+}
+
 export function readInventory() {
     try {
         const saved = localStorage.getItem(INVENTORY_STORAGE_KEY);
         if (saved) {
             const record = sanitizeInventoryRecord(JSON.parse(saved));
-            if (record) return record;
+            if (record && !isStaleModel(record)) return record;
         }
     } catch (e) {}
 
@@ -115,7 +124,7 @@ export function readInventory() {
         const legacy = localStorage.getItem(LEGACY_ROOMS_STORAGE_KEY);
         if (legacy) {
             const rooms = JSON.parse(legacy);
-            if (isRoomArray(rooms)) {
+            if (isRoomArray(rooms) && !isStaleModel({ source: 'model', rooms })) {
                 return { ...createModelInventory(), rooms };
             }
         }
@@ -142,7 +151,7 @@ export function writeInventory(record) {
 
 export function describeInventorySource(record) {
     if (!record || record.source !== 'imported') {
-        return 'Working model — suite numbers, wings and bed mix are placeholders';
+        return 'Working model — real suite numbers; floors, bed types and statuses are placeholders';
     }
     const when = record.importedAt ? new Date(record.importedAt).toLocaleString() : 'unknown time';
     return `Imported list — ${record.fileName || 'pasted list'} · ${when}`;
@@ -421,9 +430,9 @@ export function toRoomCsv(rooms) {
 export function buildRoomListTemplate() {
     return [
         ROOM_CSV_HEADERS.join(','),
-        '101,1,North Wing,1BR Queen Suite,clean,',
-        '102,1,North Wing,1BR Queen Suite,dirty,Check-in 3 PM',
-        '201,2,West Wing,2-Queen Suite,occupied,',
-        '202,2,West Wing,2BR 2-Queen Suite,maintenance,AC leak reported'
+        '9,1,Rooms 9–16,1BR Queen Suite,clean,',
+        '10,1,Rooms 9–16,1BR Queen Suite,dirty,Check-in 3 PM',
+        '1,1,Rooms 1–8,2-Queen Suite,occupied,',
+        '17,1,Rooms 17–30,2BR 2-Queen Suite,maintenance,AC leak reported'
     ].join('\n');
 }
