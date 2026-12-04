@@ -4,7 +4,7 @@ import { createInitialRooms } from './initialRooms.js';
 // Inventory provenance & persistence
 //
 // The app ships with a WORKING MODEL of the property (30 suites, 2 floors,
-// real suite numbers 1–30, placeholder floors/bed mix). It must never be mistaken for the
+// real suite numbers 1–32, placeholder floors/bed mix). It must never be mistaken for the
 // owner's real key list, so the inventory is stored as one record that carries
 // its own provenance:
 //
@@ -33,7 +33,10 @@ export function inventoryMeta(record) {
     return {
         source: record?.source === 'imported' ? 'imported' : 'model',
         importedAt: record?.importedAt || null,
-        fileName: record?.fileName || null
+        fileName: record?.fileName || null,
+        // Bumped by an import or a reset; a newer generation replaces the
+        // whole room list on every device (see services/mergeService.js).
+        generation: Number(record?.generation) || 0
     };
 }
 
@@ -85,7 +88,9 @@ function sanitizeInventoryRecord(value) {
             // Preserve "no timer" as null; Number(null) would silently become 0.
             cleaningStartedAt: room.cleaningStartedAt != null && Number.isFinite(startedAt) && startedAt > 0
                 ? startedAt
-                : null
+                : null,
+            // When this room was last changed on any device (newest wins on sync).
+            updatedAt: Number(room.updatedAt) > 0 ? Number(room.updatedAt) : 0
         });
     });
 
@@ -97,6 +102,7 @@ function sanitizeInventoryRecord(value) {
         source: value.source === 'imported' ? 'imported' : 'model',
         importedAt: value.importedAt != null && Number.isFinite(importedAt) && importedAt > 0 ? importedAt : null,
         fileName: typeof value.fileName === 'string' ? value.fileName.slice(0, 120) : null,
+        generation: Number(value.generation) > 0 ? Number(value.generation) : 0,
         rooms
     };
 }
@@ -110,12 +116,34 @@ export function isStaleModel(record) {
     return !record.rooms.every(room => current.has(Number(room.id)));
 }
 
+// A saved working model from an earlier build may lack suites added to the
+// model since (31 and 32) or carry old section labels. Add the missing suites
+// and refresh the labels, keeping every status and note already on the board.
+// An imported room list is never touched.
+export function upgradeModel(record) {
+    if (!record || record.source === 'imported') return record;
+    const model = createInitialRooms();
+    const modelById = new Map(model.map(room => [room.id, room]));
+    const have = new Set(record.rooms.map(room => room.id));
+    const missing = model.filter(room => !have.has(room.id));
+    const relabelled = record.rooms.map((room) => {
+        const fresh = modelById.get(room.id);
+        return fresh && fresh.wing !== room.wing ? { ...room, wing: fresh.wing } : room;
+    });
+    const changed = missing.length > 0 || relabelled.some((room, i) => room !== record.rooms[i]);
+    if (!changed) return record;
+    const rooms = [...relabelled, ...missing];
+    const order = new Map(model.map((room, i) => [room.id, i]));
+    rooms.sort((a, b) => (order.get(a.id) ?? Infinity) - (order.get(b.id) ?? Infinity));
+    return { ...record, rooms };
+}
+
 export function readInventory() {
     try {
         const saved = localStorage.getItem(INVENTORY_STORAGE_KEY);
         if (saved) {
             const record = sanitizeInventoryRecord(JSON.parse(saved));
-            if (record && !isStaleModel(record)) return record;
+            if (record && !isStaleModel(record)) return upgradeModel(record);
         }
     } catch (e) {}
 
@@ -433,6 +461,6 @@ export function buildRoomListTemplate() {
         '9,1,Rooms 9–16,1BR Queen Suite,clean,',
         '10,1,Rooms 9–16,1BR Queen Suite,dirty,Check-in 3 PM',
         '1,1,Rooms 1–8,2-Queen Suite,occupied,',
-        '17,1,Rooms 17–30,2BR 2-Queen Suite,maintenance,AC leak reported'
+        '17,1,Rooms 17–32,2BR 2-Queen Suite,maintenance,AC leak reported'
     ].join('\n');
 }

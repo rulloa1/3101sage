@@ -73,7 +73,15 @@ import {
 } from './constants/inventory';
 import { syncService, myClientId } from './services/syncService';
 import { playChime } from './services/soundService';
-import { loadCheckoutLog, appendCheckout, saveCheckoutLog } from './services/checkoutService';
+import { loadCheckoutLog, appendCheckout, saveCheckoutLog, loadCheckoutClearedAt, saveCheckoutClearedAt } from './services/checkoutService';
+import {
+    mergeInventory,
+    applyLocalRoomChanges,
+    shouldApplyRoomUpdate,
+    mergeLedger,
+    sameLedger,
+    mergeCheckoutLog
+} from './services/mergeService';
 
 function selectTodayFees(history) {
     const todayStr = new Date().toDateString();
@@ -150,11 +158,38 @@ export default function App() {
     const langRef = useRef(currentLang);
     inventoryRef.current = inventory;
     roomsRef.current = rooms;
+    // The room list as last drawn: actions build their edits from it, and
+    // persistRooms compares against it to see which rooms an action changed.
+    const renderedRoomsRef = useRef(rooms);
+    renderedRoomsRef.current = rooms;
     langRef.current = currentLang;
     const dict = i18n[currentLang] || i18n.en;
 
     // Checkout log
     const [checkoutLog, setCheckoutLog] = useState(() => loadCheckoutLog());
+    const checkoutLogRef = useRef(checkoutLog);
+    checkoutLogRef.current = checkoutLog;
+    const checkoutClearedAtRef = useRef(loadCheckoutClearedAt());
+
+    // Merge another device's checkout log into ours (see services/mergeService.js).
+    const mergeIncomingCheckoutLog = (incomingLog, incomingClearedAt) => {
+        const merged = mergeCheckoutLog(checkoutLogRef.current, checkoutClearedAtRef.current, incomingLog, incomingClearedAt);
+        checkoutClearedAtRef.current = merged.clearedAt;
+        saveCheckoutClearedAt(merged.clearedAt);
+        saveCheckoutLog(merged.log);
+        checkoutLogRef.current = merged.log;
+        setCheckoutLog(merged.log);
+    };
+
+    // This device's full state, sent when it (re)connects and in answer to
+    // another device's SYNC_REQUEST. Receivers merge it rather than replace.
+    const publishSnapshot = () => {
+        syncService.publish({ type: 'FULL_SYNC', rooms: roomsRef.current, meta: inventoryMeta(inventoryRef.current) });
+        if (ledgerRef.current) syncService.publish({ type: 'LEDGER_SYNC', ledger: ledgerRef.current });
+        syncService.publish({ type: 'CHECKOUT_LOG_SYNC', log: checkoutLogRef.current, clearedAt: checkoutClearedAtRef.current });
+    };
+    const publishSnapshotRef = useRef(publishSnapshot);
+    publishSnapshotRef.current = publishSnapshot;
 
     // Cash folios: dues, payments and the envelope holding each suite's cash.
     const [ledger, setLedger] = useState(() => {
@@ -319,17 +354,24 @@ export default function App() {
         document.documentElement.lang = currentLang;
     }, [currentLang]);
 
+    // Rooms this device changed get a fresh `updatedAt`, so on every other
+    // device the newer version of each room wins. Returns the stamped list.
     const persistRooms = useCallback((newRooms, publish = true) => {
-        setInventory(prev => ({ ...prev, rooms: newRooms }));
+        const stamped = applyLocalRoomChanges(roomsRef.current, renderedRoomsRef.current, newRooms);
+        roomsRef.current = stamped;
+        setInventory(prev => ({ ...prev, rooms: stamped }));
 
         if (publish) {
             syncService.publish({
                 type: 'FULL_SYNC',
-                rooms: newRooms,
+                rooms: stamped,
                 meta: inventoryMeta(inventoryRef.current)
             });
         }
+        return stamped;
     }, []);
+
+    const stampOf = (list, roomId) => (list.find(r => r.id === roomId) || {}).updatedAt;
 
     const addEarlyFee = useCallback((record) => {
         if (!record || !record.id) return;
@@ -349,8 +391,13 @@ export default function App() {
     useEffect(() => {
         syncService.init();
 
+        let wasConnected = false;
         const unsubscribeStatus = syncService.subscribeStatus((connected, label) => {
             setCloudStatus({ connected, label });
+            // On every (re)connect, send this device's state too, so changes
+            // made while offline reach the others (they merge, not replace).
+            if (connected && !wasConnected) publishSnapshotRef.current();
+            wasConnected = connected;
         });
 
         const unsubscribeSync = syncService.subscribe((data) => {
@@ -358,19 +405,17 @@ export default function App() {
 
             if (data.type === 'SYNC_REQUEST') {
                 // Reply with current snapshot without stale-closure risk
-                syncService.publish({
-                    type: 'FULL_SYNC',
-                    rooms: roomsRef.current,
-                    meta: inventoryMeta(inventoryRef.current)
-                });
-                if (ledgerRef.current) {
-                    syncService.publish({ type: 'LEDGER_SYNC', ledger: ledgerRef.current });
-                }
+                publishSnapshotRef.current();
                 return;
             }
 
             if (data.type === 'LEDGER_SYNC' && data.ledger && typeof data.ledger === 'object' && data.ledger.folios) {
-                setLedger(data.ledger);
+                // Merge by entry id: cash taken on two devices at once all counts.
+                const merged = mergeLedger(ledgerRef.current, data.ledger);
+                if (!sameLedger(merged, ledgerRef.current)) {
+                    ledgerRef.current = merged;
+                    setLedger(merged);
+                }
                 return;
             }
 
@@ -380,21 +425,30 @@ export default function App() {
                 // the current working model. Imported room lists always apply.
                 const incomingSource = data.meta && data.meta.source === 'imported' ? 'imported' : 'model';
                 if (isStaleModel({ source: incomingSource, rooms: data.rooms })) return;
-                setInventory(prev => {
-                    const next = { ...prev, rooms: data.rooms };
-                    if (data.meta && typeof data.meta === 'object') {
-                        next.source = data.meta.source === 'imported' ? 'imported' : 'model';
-                        next.importedAt = Number.isFinite(Number(data.meta.importedAt)) ? Number(data.meta.importedAt) : null;
-                        next.fileName = typeof data.meta.fileName === 'string' ? data.meta.fileName.slice(0, 120) : null;
-                    }
-                    return next;
-                });
+
+                // Room by room, the newer change wins; an import or reset from
+                // another device (newer generation) replaces the list.
+                const current = inventoryRef.current;
+                const meta = data.meta && typeof data.meta === 'object' ? {
+                    source: incomingSource,
+                    importedAt: Number.isFinite(Number(data.meta.importedAt)) ? Number(data.meta.importedAt) : null,
+                    fileName: typeof data.meta.fileName === 'string' ? data.meta.fileName.slice(0, 120) : null,
+                    generation: Number(data.meta.generation) || 0
+                } : { source: incomingSource };
+                const next = mergeInventory(current, data.rooms, meta);
+                if (next === current) return;
+                inventoryRef.current = next;
+                roomsRef.current = next.rooms;
+                setInventory(next);
                 showToast("Synced with property network!", "fa-tower-broadcast text-emerald-400");
                 playChime(659.25, 0.25);
                 return;
             }
 
             if (data.type === 'ROOM_UPDATE' && data.roomId) {
+                // Ignore an update older than what this device already has.
+                const localRoom = roomsRef.current.find(r => r.id === data.roomId);
+                if (!shouldApplyRoomUpdate(localRoom, data)) return;
                 setInventory(prev => ({
                     ...prev,
                     rooms: prev.rooms.map(r => {
@@ -403,7 +457,8 @@ export default function App() {
                                 ...r,
                                 status: data.status,
                                 notes: data.notes !== undefined ? data.notes : r.notes,
-                                cleaningStartedAt: data.cleaningStartedAt !== undefined ? data.cleaningStartedAt : r.cleaningStartedAt
+                                cleaningStartedAt: data.cleaningStartedAt !== undefined ? data.cleaningStartedAt : r.cleaningStartedAt,
+                                updatedAt: Number(data.updatedAt) > 0 ? Number(data.updatedAt) : Date.now()
                             };
                         }
                         return r;
@@ -455,8 +510,7 @@ export default function App() {
             }
 
             if (data.type === 'CHECKOUT_LOG_SYNC' && Array.isArray(data.log)) {
-                setCheckoutLog(data.log);
-                saveCheckoutLog(data.log);
+                mergeIncomingCheckoutLog(data.log, data.clearedAt);
             }
 
             if (data.type === 'WHATSAPP_MESSAGE' && data.phone && data.message) {
@@ -731,7 +785,12 @@ export default function App() {
         setSearchQuery('');
     };
 
-    const applyInventory = (record) => {
+    // An import or reset replaces the room list everywhere: a new generation
+    // outranks every older list, whatever its per-room stamps say.
+    const applyInventory = (incomingRecord) => {
+        const record = { ...incomingRecord, generation: Date.now() };
+        inventoryRef.current = record;
+        roomsRef.current = record.rooms;
         setInventory(record);
         syncService.publish({
             type: 'FULL_SYNC',
@@ -796,14 +855,15 @@ export default function App() {
             return r;
         });
 
-        persistRooms(updated, false);
+        const stamped = persistRooms(updated, false);
 
         syncService.publish({
             type: 'ROOM_UPDATE',
             roomId: target.id,
             status: newStatus,
             notes: target.notes,
-            cleaningStartedAt
+            cleaningStartedAt,
+            updatedAt: stampOf(stamped, target.id)
         });
 
         const cfg = getStatusConfig(newStatus, currentLang);
@@ -826,14 +886,15 @@ export default function App() {
             return r;
         });
 
-        persistRooms(updated, false);
+        const stamped = persistRooms(updated, false);
 
         syncService.publish({
             type: 'ROOM_UPDATE',
             roomId,
             status: newStatus,
             notes: newNotes,
-            cleaningStartedAt
+            cleaningStartedAt,
+            updatedAt: stampOf(stamped, roomId)
         });
 
         if (contactChannel) {
@@ -954,18 +1015,20 @@ export default function App() {
             return r;
         });
 
-        persistRooms(updated, false);
+        const stamped = persistRooms(updated, false);
 
         syncService.publish({
             type: 'ROOM_UPDATE',
             roomId: target.id,
             status: 'dirty',
             notes: '',
-            cleaningStartedAt: null
+            cleaningStartedAt: null,
+            updatedAt: stampOf(stamped, target.id)
         });
         syncService.publish({
             type: 'CHECKOUT_LOG_SYNC',
-            log: updatedLog
+            log: updatedLog,
+            clearedAt: checkoutClearedAtRef.current
         });
 
         playChime(523.25, 0.2);
@@ -976,9 +1039,15 @@ export default function App() {
     };
 
     const handleClearCheckoutLog = () => {
+        // Recorded as a time, so the clear reaches every device instead of
+        // being undone by another device's older copy.
+        const clearedAt = Date.now();
+        checkoutClearedAtRef.current = clearedAt;
+        saveCheckoutClearedAt(clearedAt);
         saveCheckoutLog([]);
+        checkoutLogRef.current = [];
         setCheckoutLog([]);
-        syncService.publish({ type: 'CHECKOUT_LOG_SYNC', log: [] });
+        syncService.publish({ type: 'CHECKOUT_LOG_SYNC', log: [], clearedAt });
     };
 
     // 6. FILTER LOGIC

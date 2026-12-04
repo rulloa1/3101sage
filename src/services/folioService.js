@@ -28,6 +28,8 @@ function normaliseFolio(raw) {
     const folio = emptyFolio();
     if (!raw || typeof raw !== 'object') return folio;
     folio.guest = typeof raw.guest === 'string' ? raw.guest.slice(0, 80) : '';
+    // When the guest name was last set, so two devices agree on the newest one.
+    if (Number(raw.guestAt) > 0) folio.guestAt = Number(raw.guestAt);
     folio.charges = Array.isArray(raw.charges)
         ? raw.charges.filter(c => c && typeof c.id === 'string').map(c => ({
             id: c.id,
@@ -121,6 +123,12 @@ function nextEnvelope(ledger, roomId) {
     };
 }
 
+function guestFields(folio, guest) {
+    const name = typeof guest === 'string' ? guest.trim().slice(0, 80) : '';
+    if (!name || name === folio.guest) return {};
+    return { guest: name, guestAt: Date.now() };
+}
+
 export function recordCharge(ledger, roomId, { label, amount, note = '', guest }) {
     const key = String(roomId);
     const value = money(amount);
@@ -129,7 +137,7 @@ export function recordCharge(ledger, roomId, { label, amount, note = '', guest }
     const folio = getFolio(ledger, key);
     const nextFolio = {
         ...folio,
-        guest: typeof guest === 'string' && guest.trim() ? guest.trim().slice(0, 80) : folio.guest,
+        ...guestFields(folio, guest),
         charges: [
             ...folio.charges,
             {
@@ -176,7 +184,7 @@ export function recordPayment(ledger, roomId, { method = 'cash', amount, note = 
 
     const nextFolio = {
         ...folio,
-        guest: typeof guest === 'string' && guest.trim() ? guest.trim().slice(0, 80) : folio.guest,
+        ...guestFields(folio, guest),
         payments: [
             ...folio.payments,
             {

@@ -41,7 +41,7 @@ export default function DeskBoard({ rooms, ledger, onOpenEdit }) {
     }, [ledger, rooms]);
 
     // Grouped by floor, then by section (wing) in the order the room list keeps
-    // them — at 3101 Sage that is 9–16, 1–8, 17–30, the order the desk works.
+    // them — at 3101 Sage that is 9–16, 1–8, 17–32, the order the desk works.
     const byFloor = useMemo(() => {
         const groups = new Map();
         rooms.forEach((room, index) => {

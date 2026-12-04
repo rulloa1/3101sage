@@ -2,6 +2,23 @@
 // Each entry: { id, roomId, roomType, floor, guestName, fee, timestamp }
 
 const STORAGE_KEY = 'sage_checkout_log';
+// When the log was last cleared on any device; entries older than this are
+// dropped when copies from other devices are merged in.
+const CLEARED_KEY = 'sage_checkout_log_cleared_at';
+
+export function loadCheckoutClearedAt() {
+    try {
+        return Number(localStorage.getItem(CLEARED_KEY)) || 0;
+    } catch {
+        return 0;
+    }
+}
+
+export function saveCheckoutClearedAt(at) {
+    try {
+        localStorage.setItem(CLEARED_KEY, String(Number(at) || 0));
+    } catch {}
+}
 
 export function loadCheckoutLog() {
     try {
