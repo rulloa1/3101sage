@@ -79,11 +79,11 @@ export default function TopBar({
                         type="button"
                         onClick={forceCloudResync}
                         className={`${ICON_BUTTON} relative`}
-                        title={cloudStatus.connected ? 'Cloud sync live — click to force a re-sync' : 'Reconnecting — click to retry now'}
+                        title={cloudStatus.connected ? 'Cloud sync live — click to force a re-sync' : (cloudStatus.needsKey ? 'Sync is off on this device — click to enter the staff key' : 'Reconnecting — click to retry now')}
                         aria-label={cloudStatus.connected ? 'Cloud sync live' : cloudStatus.label}
                     >
                         <i className="fa-solid fa-tower-broadcast text-[12px]" aria-hidden="true"></i>
-                        <span className={`h-1.5 w-1.5 rounded-full ${cloudStatus.connected ? 'bg-emerald-400' : 'animate-pulse bg-amber-400'}`} aria-hidden="true"></span>
+                        <span className={`h-1.5 w-1.5 rounded-full ${cloudStatus.connected ? 'bg-emerald-400' : (cloudStatus.needsKey ? 'bg-rose-400' : 'animate-pulse bg-amber-400')}`} aria-hidden="true"></span>
                         {maintenanceCount > 0 && (
                             <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-600 px-1 text-[9px] font-bold text-white">{maintenanceCount}</span>
                         )}

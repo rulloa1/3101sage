@@ -204,6 +204,7 @@ export const i18n = {
         grConfirmDesc: "The front desk has been notified. Someone will follow up shortly.",
         grSendAnother: "Send another request",
         grCallDesk: "Or call the front desk",
+        grSendFailed: "The request didn't go through. Check your connection and try again, or call the front desk:",
 
         // Printable per-suite QR flyers
         flyerEyebrow: "Housekeeping Requests · Limpieza",
@@ -241,7 +242,10 @@ export const i18n = {
         waKeySave: "Unlock",
         waKeyRejected: "That key was not accepted. Check it with the manager and try again.",
         waKeyForget: "Lock",
-        waKeyForgetHint: "Remove the staff key from this device"
+        waKeyForgetHint: "Remove the staff key from this device",
+        syncKeyTitle: "Enter the staff key to sync",
+        syncKeyDesc: "Rooms, cash and guest requests sync between devices only once this device has the staff key from the manager. It is saved on this device only, and also unlocks Messages.",
+        syncKeyLater: "Not now"
     },
     es: {
         allSuites: "Todas",
@@ -448,6 +452,7 @@ export const i18n = {
         grConfirmDesc: "Recepción ha sido notificada. Alguien dará seguimiento pronto.",
         grSendAnother: "Enviar otra solicitud",
         grCallDesk: "O llama a recepción",
+        grSendFailed: "La solicitud no se envió. Revisa tu conexión e inténtalo de nuevo, o llama a recepción:",
 
         // Folletos QR imprimibles por suite
         flyerEyebrow: "Housekeeping Requests · Limpieza",
@@ -485,7 +490,10 @@ export const i18n = {
         waKeySave: "Desbloquear",
         waKeyRejected: "Esa clave no fue aceptada. Verifícala con el gerente e inténtalo de nuevo.",
         waKeyForget: "Bloquear",
-        waKeyForgetHint: "Quitar la clave del personal de este dispositivo"
+        waKeyForgetHint: "Quitar la clave del personal de este dispositivo",
+        syncKeyTitle: "Ingresa la clave del personal para sincronizar",
+        syncKeyDesc: "Las habitaciones, el efectivo y las solicitudes de huéspedes se sincronizan entre dispositivos solo cuando este dispositivo tiene la clave del personal que te dio el gerente. Se guarda solo en este dispositivo y también desbloquea Mensajes.",
+        syncKeyLater: "Ahora no"
     }
 };
 
