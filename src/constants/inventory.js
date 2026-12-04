@@ -33,7 +33,10 @@ export function inventoryMeta(record) {
     return {
         source: record?.source === 'imported' ? 'imported' : 'model',
         importedAt: record?.importedAt || null,
-        fileName: record?.fileName || null
+        fileName: record?.fileName || null,
+        // Bumped by an import or a reset; a newer generation replaces the
+        // whole room list on every device (see services/mergeService.js).
+        generation: Number(record?.generation) || 0
     };
 }
 
@@ -85,7 +88,9 @@ function sanitizeInventoryRecord(value) {
             // Preserve "no timer" as null; Number(null) would silently become 0.
             cleaningStartedAt: room.cleaningStartedAt != null && Number.isFinite(startedAt) && startedAt > 0
                 ? startedAt
-                : null
+                : null,
+            // When this room was last changed on any device (newest wins on sync).
+            updatedAt: Number(room.updatedAt) > 0 ? Number(room.updatedAt) : 0
         });
     });
 
@@ -97,6 +102,7 @@ function sanitizeInventoryRecord(value) {
         source: value.source === 'imported' ? 'imported' : 'model',
         importedAt: value.importedAt != null && Number.isFinite(importedAt) && importedAt > 0 ? importedAt : null,
         fileName: typeof value.fileName === 'string' ? value.fileName.slice(0, 120) : null,
+        generation: Number(value.generation) > 0 ? Number(value.generation) : 0,
         rooms
     };
 }

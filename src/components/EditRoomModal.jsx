@@ -138,7 +138,7 @@ export default function EditRoomModal({
                                     onClick={() => setPendingStatus(s)}
                                     className={`cursor-pointer p-2.5 rounded-lg text-xs font-bold border flex items-center justify-center space-x-2 transition ${
                                         isActive 
-                                            ? `${cfg.bg} text-fg border-transparent shadow` 
+                                            ? `${cfg.bg} text-white border-transparent shadow` 
                                             : 'border-fg/[0.08] bg-fg/[0.04] text-fg-3 hover:bg-fg/[0.07]'
                                     }`}
                                 >
