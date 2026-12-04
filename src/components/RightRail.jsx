@@ -49,12 +49,11 @@ export default function RightRail({
     const occupancyPct = Math.round((occupied / total) * 100);
     const readyPct = Math.round((clean / total) * 100);
 
-    const quickActions = [
-        { label: dict.quickActionCheckIn, icon: 'fa-key', onClick: onOpenEarlyCheckin },
-        { label: dict.keycardBtn, icon: 'fa-qrcode', onClick: onOpenKeycardSleeve },
-        { label: dict.shiftReportBtn, icon: 'fa-clipboard-list', onClick: onOpenShiftReport },
-        { label: dict.addRoomBtn, icon: 'fa-plus', onClick: onOpenAddRoom },
-        { label: dict.flyersTitle, icon: 'fa-qrcode', onClick: onOpenFlyers }
+    const secondaryActions = [
+        { label: dict.keycardBtn, icon: 'fa-qrcode', tone: 'text-sky-300 bg-sky-500/10', onClick: onOpenKeycardSleeve },
+        { label: dict.shiftReportBtn, icon: 'fa-clipboard-list', tone: 'text-amber-300 bg-amber-500/10', onClick: onOpenShiftReport },
+        { label: dict.addRoomBtn, icon: 'fa-plus', tone: 'text-violet-300 bg-violet-500/10', onClick: onOpenAddRoom },
+        { label: dict.flyersTitle, icon: 'fa-qrcode', tone: 'text-rose-300 bg-rose-500/10', onClick: onOpenFlyers }
     ];
 
     const activity = [
@@ -67,16 +66,27 @@ export default function RightRail({
     return (
         <aside className="hidden w-[292px] shrink-0 space-y-3.5 xl:block" aria-label="Operations summary">
             <Panel title="Quick Actions" icon="fa-bolt">
-                <div className="grid grid-cols-1 gap-1">
-                    {quickActions.map((action) => (
+                <div className="space-y-1.5">
+                    <button
+                        type="button"
+                        onClick={onOpenEarlyCheckin}
+                        className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg bg-brand-600 px-3 py-2.5 text-left text-[12px] font-bold text-white shadow-sm transition hover:bg-brand-500 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+                    >
+                        <i className="fa-solid fa-key w-4 text-center text-[13px]" aria-hidden="true"></i>
+                        <span>{dict.quickActionCheckIn}</span>
+                    </button>
+
+                    {secondaryActions.map((action) => (
                         <button
                             key={action.label}
                             type="button"
                             onClick={action.onClick}
-                            className="flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-2 text-left text-[11.5px] font-semibold text-fg-3 transition hover:bg-fg/[0.06] hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+                            className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg border border-fg/[0.06] bg-fg/[0.02] px-3 py-2 text-left text-[11.5px] font-semibold text-fg-3 transition hover:border-fg/15 hover:bg-fg/[0.06] hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
                         >
-                            <i className={`fa-solid ${action.icon} w-4 text-center text-[12px] text-fg-subtle`} aria-hidden="true"></i>
-                            <span>{action.label}</span>
+                            <span className={`flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md text-[11px] ${action.tone}`}>
+                                <i className={`fa-solid ${action.icon}`} aria-hidden="true"></i>
+                            </span>
+                            <span className="truncate">{action.label}</span>
                         </button>
                     ))}
                 </div>
