@@ -54,12 +54,11 @@ body {
   text-transform: uppercase;
 }
 
-/* The supplied wordmark is red on an opaque white box; multiply drops the box
-   into the cream ground without recolouring the mark. */
+/* Transparent copy of the wordmark (scripts/make-transparent-logo.py), so the
+   mark sits on the cream instead of inside a white box. */
 .brand-logo {
   display: block;
   height: 17px;
-  mix-blend-mode: multiply;
   width: auto;
 }
 

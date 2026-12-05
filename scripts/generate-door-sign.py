@@ -13,7 +13,6 @@ Fonts are fetched once into scripts/fonts/ if missing (both SIL OFL).
 
 import os
 import sys
-import tempfile
 import urllib.request
 
 import pymupdf
@@ -26,7 +25,7 @@ from reportlab.pdfgen import canvas
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONT_DIR = os.path.join(ROOT, "scripts", "fonts")
 QR_PATH = os.path.join(ROOT, "qr", "arrival-qr.png")
-LOGO_PATH = os.path.join(ROOT, "assets", "oyo-logo.png")
+LOGO_PATH = os.path.join(ROOT, "assets", "oyo-logo-transparent.png")
 OUT_DIR = os.path.join(ROOT, "sign")
 
 CREAM = HexColor("#f6f2ec")
@@ -80,31 +79,10 @@ def draw_centered(c, text, font, size, y, color):
     c.drawCentredString(W / 2, y, text)
 
 
-def wordmark_path():
-    """The OYO wordmark with its opaque white box cleared, on a temp path.
-
-    The supplied PNG has no usable transparency, so drawn as-is it would put a
-    white rectangle on the cream paper. Every near-white pixel becomes
-    transparent and the red stays.
-    """
-    pix = pymupdf.Pixmap(LOGO_PATH)
-    if not pix.alpha:
-        pix = pymupdf.Pixmap(pix, 1)
-    for y in range(pix.height):
-        for x in range(pix.width):
-            r, g, b, a = pix.pixel(x, y)
-            if a and r >= 244 and g >= 244 and b >= 244:
-                pix.set_pixel(x, y, (255, 255, 255, 0))
-    out = os.path.join(tempfile.gettempdir(), "oyo-wordmark.png")
-    pix.save(out)
-    return out
-
-
 def draw_wordmark(c, y_bottom, height=26):
     """The OYO lockup, centred, at its 175:90 proportion."""
-    path = wordmark_path()
     width = height * 175 / 90
-    c.drawImage(path, W / 2 - width / 2, y_bottom, width=width, height=height, mask="auto")
+    c.drawImage(LOGO_PATH, W / 2 - width / 2, y_bottom, width=width, height=height, mask="auto")
 
 
 def build():
