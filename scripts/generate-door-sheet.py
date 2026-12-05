@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Print-ready paper version of the after-hours arrival page, to post at the door.
+"""Print-ready door sheet — the one printable for the after-hours arrival door.
 
 Renders sign/arrival-door-sheet.pdf (vector, embedded fonts) and
 sign/arrival-door-sheet.png (300 DPI, letter paper), using the same QR as the
 web page and the same honest wording: the tap opens a message to security, and
-nothing reaches the hotel until the guest presses Send. The existing
-sign/arrival-door-sign.* stays as it is — that one is only a QR prompt.
+nothing reaches the hotel until the guest presses Send. An earlier QR-only sign
+said the same thing in fewer words; it has been retired into this sheet, which
+also carries the URL for a camera that will not focus and both phone numbers for
+the guest with no WhatsApp.
 
     python3 scripts/generate-door-sheet.py
 

@@ -70,9 +70,10 @@ numbers. No login, no app.
   site, e.g. **https://rulloa1.github.io/3101sage/arrival/**
 - **QR code**: [`qr/arrival-qr.svg`](qr/arrival-qr.svg) and
   [`qr/arrival-qr.png`](qr/arrival-qr.png) — generated from the deployed URL.
-- **Door sign**: [`sign/arrival-door-sign.pdf`](sign/arrival-door-sign.pdf)
-  (letter, vector) and [`sign/arrival-door-sign.png`](sign/arrival-door-sign.png)
-  (2550×3300, 300 DPI).
+- **Door sheet**: [`sign/arrival-door-sheet.pdf`](sign/arrival-door-sheet.pdf)
+  (letter, vector) and [`sign/arrival-door-sheet.png`](sign/arrival-door-sheet.png)
+  (2550×3300, 300 DPI). One printable, posted at the door: the three steps, the
+  QR, the URL for a camera that will not focus, and both phone numbers.
 
 Tapping **I’m at the door** swaps in a confirmation state in place — no reload
 and no URL change, so refreshing the page can never send a second alert.
@@ -181,17 +182,13 @@ Optional non-secret settings in `arrival-worker/wrangler.toml`:
   global rate limit — a caller spread across Cloudflare's edges can still get
   more than one through.
 
-### Regenerating the QR and the sign
+### Regenerating the QR and the door sheet
 
 ```bash
 # after the page is deployed, so the code points at the real URL
 node scripts/generate-qr.mjs https://rulloa1.github.io/3101sage/arrival/
 
-# letter PDF + 300 DPI PNG (pip install reportlab pymupdf)
-python3 scripts/generate-door-sign.py
-
-# the paper version to post at the door: the three steps the page walks the
-# guest through, the QR, and both phone numbers
+# three steps, QR, URL, both numbers (pip install reportlab pymupdf)
 python3 scripts/generate-door-sheet.py
 ```
 
