@@ -92,7 +92,7 @@ export default function DeskView({
                         style={{ animationDelay: `${Math.min(index, 12) * 25}ms` }}
                         className="room-card animate-cardIn flex flex-col overflow-hidden rounded-lg border border-fg/[0.09] bg-shell-850 transition-colors hover:border-fg/20"
                     >
-                        <div className="theme-dark-scope relative h-[82px] shrink-0">
+                        <div className="relative h-[82px] shrink-0">
 
                             <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2.5">
                                 <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.08em] backdrop-blur-sm ${theme.pill} ${isCleaning ? 'pulse-live' : ''}`}>
