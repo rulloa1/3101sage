@@ -3,7 +3,7 @@
 // change fails silently from the guest's side.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import worker from '../arrival-worker/src/index.js';
+import worker, { templateParam } from '../arrival-worker/src/index.js';
 
 const ARRIVED_AT = '2026-12-05T07:07:00Z'; // 1:07 AM in Houston
 const ALERT_TEXT = 'Guest at the front door of Galleria Parc, arrived 1:07 AM.';
@@ -12,6 +12,20 @@ const ENV = {
     WHATSAPP_ACCESS_TOKEN: 'meta-token',
     WHATSAPP_PHONE_NUMBER_ID: '1234567890'
 };
+
+/** The exact payload each after-hours number should receive. */
+function templateBody(to) {
+    return {
+        messaging_product: 'whatsapp',
+        to,
+        type: 'template',
+        template: {
+            name: 'arrival_alert',
+            language: { code: 'en_US' },
+            components: [{ type: 'body', parameters: [{ type: 'text', text: ALERT_TEXT }] }]
+        }
+    };
+}
 
 function stubFetch(reply = () => new Response('{"messages":[{"id":"wamid.TEST"}]}', { status: 200 })) {
     const calls = [];
@@ -68,28 +82,13 @@ test('one template message per after-hours number, in the documented shape', asy
         assert.equal(call.contentType, 'application/json');
     }
 
-    // The whole body, pinned: a template (never free-form text), one body
+    // Both bodies, pinned in full: a template (never free-form text), one body
     // parameter, and the alert line the worker computed for Houston.
-    assert.deepEqual(calls[0].body, {
-        messaging_product: 'whatsapp',
-        to: '18328340203',
-        type: 'template',
-        template: {
-            name: 'arrival_alert',
-            language: { code: 'en_US' },
-            components: [{ type: 'body', parameters: [{ type: 'text', text: ALERT_TEXT }] }]
-        }
-    });
-    assert.equal(calls[1].body.to, '17134460395');
-    assert.equal(calls[1].body.template.components[0].body?.parameters, undefined, 'no stray `body` key');
-    assert.equal(
-        calls[1].body.template.components[0].parameters[0].text,
-        ALERT_TEXT,
-        'both numbers get the same wording'
-    );
+    assert.deepEqual(calls[0].body, templateBody('18328340203'));
+    assert.deepEqual(calls[1].body, templateBody('17134460395'));
 });
 
-test('an alert with no arrivedAt still sends a one-line, parameter-safe body', async (t) => {
+test('an alert with no arrivedAt still reads as an arrival at the door', async (t) => {
     const { calls, restore } = stubFetch();
     t.after(restore);
 
@@ -98,8 +97,18 @@ test('an alert with no arrivedAt still sends a one-line, parameter-safe body', a
 
     const sent = calls[0].body.template.components[0].parameters[0].text;
     assert.match(sent, /^Guest at the front door of Galleria Parc, arrived .+\.$/);
-    assert.doesNotMatch(sent, /[\n\t]/, 'template parameters reject line breaks');
-    assert.doesNotMatch(sent, / {4,}/, 'template parameters reject runs of four spaces');
+});
+
+// The alert wording is one clean line by construction, so nothing can reach the
+// flattening through /alert. It exists to survive a wording change, so test it
+// where it lives rather than pretending the endpoint exercises it.
+test('template parameters are flattened and capped', () => {
+    assert.equal(
+        templateParam('Guest at the door,\n\narrived\t1:07 AM.'),
+        'Guest at the door, arrived 1:07 AM.'
+    );
+    assert.equal(templateParam('   padded    value   '), 'padded value');
+    assert.equal(templateParam('x'.repeat(2000)).length, 900);
 });
 
 test('GRAPH_VERSION, template name/language and recipients are all overridable', async (t) => {

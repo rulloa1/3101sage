@@ -96,7 +96,8 @@ function alertNumbers(env) {
 // Template parameters reject newlines, tabs and runs of four or more spaces,
 // and cap at 1024 characters. The alert is one short line already; flatten it
 // anyway so a malformed body can never be the reason nobody was told.
-function templateParam(text) {
+// Exported for tests: the fixed alert text cannot reach this through /alert.
+export function templateParam(text) {
   return String(text).replace(/\s+/g, ' ').trim().slice(0, 900);
 }
 
