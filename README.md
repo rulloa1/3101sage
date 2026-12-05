@@ -74,6 +74,10 @@ numbers. No login, no app.
   (letter, vector) and [`sign/arrival-door-sheet.png`](sign/arrival-door-sheet.png)
   (2550×3300, 300 DPI). One printable, posted at the door: the three steps, the
   QR, the URL for a camera that will not focus, and both phone numbers.
+- **Room sign-in cards**: [`sign/arrival-room-cards.pdf`](sign/arrival-room-cards.pdf)
+  — 32 cut-out cards, four to a letter page, one QR per suite. Each code opens
+  `arrival/?room=<suite>`, so a guest scanning from inside the room signs in for
+  that suite instead of alerting us to "a guest at the front door".
 
 Tapping **I’m at the door** swaps in a confirmation state in place — no reload
 and no URL change, so refreshing the page can never send a second alert.
@@ -190,6 +194,10 @@ node scripts/generate-qr.mjs https://rulloa1.github.io/3101sage/arrival/
 
 # three steps, QR, URL, both numbers (pip install reportlab pymupdf)
 python3 scripts/generate-door-sheet.py
+
+# one code per suite into qr/rooms/, then the four-up in-room cards
+node scripts/generate-room-qr.mjs
+python3 scripts/generate-room-cards.py
 ```
 
 ---

@@ -1,5 +1,7 @@
 import { sendArrivalAlert } from './alert.js';
 
+const introTitle = document.querySelector('.intro h1');
+const lede = document.querySelector('.intro .lede');
 const actions = document.getElementById('actions');
 const arriveButton = document.getElementById('arrive');
 const arriveLabel = document.getElementById('arrive-label');
@@ -14,11 +16,53 @@ const confirmedIconServer = document.getElementById('confirmed-icon-server');
 const confirmedIconWhatsApp = document.getElementById('confirmed-icon-whatsapp');
 const confirmedRowsServer = document.getElementById('confirmed-rows-server');
 const confirmedRowsWhatsApp = document.getElementById('confirmed-rows-whatsapp');
+const confirmedPlaceLabel = document.getElementById('confirmed-place-label');
+const confirmedPlaceValue = document.getElementById('confirmed-place-value');
 const fallback = document.getElementById('fallback');
 const fallbackTitle = fallback.querySelector('h2');
+const fallbackCopy = document.getElementById('fallback-copy');
 
-const LABEL_IDLE = 'I’m at the door';
 const LABEL_SENDING = 'Sending…';
+
+/**
+ * The suite this page is signing in, from a room card's code (?room=106).
+ * Only a whole number from 1 to 999 counts: a mangled, hand-typed or missing
+ * value leaves every string exactly as the shared front-door page has it.
+ */
+const suite = (() => {
+  const raw = String(new URLSearchParams(window.location.search).get('room') ?? '').trim();
+  if (!/^\d{1,3}$/.test(raw)) return null;
+  const value = Number(raw);
+  return value >= 1 && value <= 999 ? value : null;
+})();
+
+function withSuite(text) {
+  return text.replace(/\{suite\}/g, String(suite));
+}
+
+/**
+ * The room wording lives in the HTML beside the front-door wording, in
+ * data-room-text / data-room-label / data-room-value, so copy stays in one
+ * place and only the suite number is filled in here. With no valid ?room= this
+ * touches nothing.
+ */
+function applySuiteCopy() {
+  if (suite === null) return;
+
+  for (const el of [introTitle, lede, arriveLabel, fallbackCopy]) {
+    if (el?.dataset.roomText) el.textContent = withSuite(el.dataset.roomText);
+  }
+  if (confirmedPlaceLabel?.dataset.roomLabel) {
+    confirmedPlaceLabel.textContent = withSuite(confirmedPlaceLabel.dataset.roomLabel);
+  }
+  if (confirmedPlaceValue?.dataset.roomValue) {
+    confirmedPlaceValue.textContent = withSuite(confirmedPlaceValue.dataset.roomValue);
+  }
+}
+
+applySuiteCopy();
+
+const LABEL_IDLE = arriveLabel.textContent;
 
 let busy = false;
 
@@ -39,11 +83,16 @@ function setSending(sending) {
  * hand-off or a browser showed a download page instead. So that copy claims
  * only what is true — the message is written, not sent — and points at the call
  * buttons for the case we cannot see.
+ *
+ * The server copy has a room variant (data-server-room); the WhatsApp copy is
+ * generic and needs none.
  */
 function renderConfirmed(channel) {
   const onWhatsApp = channel === 'whatsapp';
   for (const el of [confirmedTitle, confirmedCopy, confirmedEscalate]) {
-    el.textContent = onWhatsApp ? el.dataset.whatsapp : el.dataset.server;
+    const base = onWhatsApp ? el.dataset.whatsapp : el.dataset.server;
+    const text = !onWhatsApp && suite !== null && el.dataset.serverRoom ? el.dataset.serverRoom : base;
+    el.textContent = suite === null ? text : withSuite(text);
   }
   confirmedIconServer.hidden = onWhatsApp;
   confirmedIconWhatsApp.hidden = !onWhatsApp;
@@ -66,7 +115,7 @@ arriveButton.addEventListener('click', async () => {
 
   let result;
   try {
-    result = await sendArrivalAlert();
+    result = await sendArrivalAlert({ room: suite });
   } catch {
     result = { ok: false, channel: 'none' };
   }

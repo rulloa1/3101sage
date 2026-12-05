@@ -115,8 +115,13 @@ function houstonTime(iso) {
   });
 }
 
-function alertText(iso) {
-  return `Guest at the front door of OYO 90631 (3101 Sage Rd), arrived ${houstonTime(iso)}.`;
+function alertText(iso, room) {
+  const time = houstonTime(iso);
+  // A room card's code carries the suite; the shared door code carries nothing,
+  // and the wording must stay exactly as it was for that case.
+  return room
+    ? `Guest in suite ${room}, arrived ${time}.`
+    : `Guest at the front door of OYO 90631 (3101 Sage Rd), arrived ${time}.`;
 }
 
 function alertNumbers(env) {
@@ -219,15 +224,22 @@ async function handleAlert(request, env) {
   }
 
   let arrivedAt;
+  let room;
   try {
     const raw = await request.text();
     if (raw.length > MAX_BODY_BYTES) return json({ ok: false, reason: 'too_large' }, 413);
-    arrivedAt = raw ? JSON.parse(raw).arrivedAt : undefined;
+    const body = raw ? JSON.parse(raw) : {};
+    arrivedAt = body?.arrivedAt;
+    // Only a plausible suite number travels into the message. Absent, "abc",
+    // "1234", a number >999 or an object all fall back to front-door wording
+    // rather than carrying a strange string into the alert.
+    const candidate = String(body?.room ?? '').trim();
+    room = /^\d{1,3}$/.test(candidate) ? candidate : undefined;
   } catch {
     arrivedAt = undefined; // a malformed body still means "guest is here"
   }
 
-  const text = alertText(arrivedAt);
+  const text = alertText(arrivedAt, room);
   const whatsappReady = Boolean(env.WHATSAPP_ACCESS_TOKEN && env.WHATSAPP_PHONE_NUMBER_ID);
   const telegramReady = Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID);
 

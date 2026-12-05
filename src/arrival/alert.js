@@ -28,10 +28,24 @@ const TONY = '17134460395';
 
 const DELIVERY_TIMEOUT_MS = 9000;
 
-/** "Guest at the front door of OYO 90631 (3101 Sage Rd), arrived 1:07 AM." */
-export function buildAlertMessage(at = new Date()) {
+/** A suite number is 1–999 digits; anything else means the shared front door. */
+export function validSuite(room) {
+  const text = String(room ?? '').trim();
+  if (!/^\d{1,3}$/.test(text)) return null;
+  const value = Number(text);
+  return value >= 1 ? String(value) : null;
+}
+
+/**
+ * "Guest at the front door of OYO 90631 (3101 Sage Rd), arrived 1:07 AM."
+ * or, scanned from a room card, "Guest in suite 106, arrived 1:07 AM."
+ */
+export function buildAlertMessage(at = new Date(), room = null) {
   const time = at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-  return `Guest at the front door of OYO 90631 (3101 Sage Rd), arrived ${time}.`;
+  const suite = validSuite(room);
+  return suite
+    ? `Guest in suite ${suite}, arrived ${time}.`
+    : `Guest at the front door of OYO 90631 (3101 Sage Rd), arrived ${time}.`;
 }
 
 function withTimeout(ms) {
@@ -45,9 +59,14 @@ function withTimeout(ms) {
  * Resolves to { ok, channel, message } — never throws.
  * channel: "server" (Worker accepted it) | "whatsapp" (guest sends from
  * their own phone) | "none" (nothing could be opened).
+ *
+ * `room` is a suite number from a room card's code: when it is valid the alert
+ * names the suite, and the Worker is told so it can name it too. Anything else
+ * is dropped, leaving the front-door alert exactly as it was.
  */
-export async function sendArrivalAlert({ at = new Date() } = {}) {
-  const message = buildAlertMessage(at);
+export async function sendArrivalAlert({ at = new Date(), room = null } = {}) {
+  const message = buildAlertMessage(at, room);
+  const suite = validSuite(room);
 
   if (ALERT_ENDPOINT) {
     const timeout = withTimeout(DELIVERY_TIMEOUT_MS);
@@ -55,7 +74,9 @@ export async function sendArrivalAlert({ at = new Date() } = {}) {
       const response = await fetch(ALERT_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ arrivedAt: at.toISOString() }),
+        body: JSON.stringify(
+          suite ? { arrivedAt: at.toISOString(), room: suite } : { arrivedAt: at.toISOString() },
+        ),
         signal: timeout.signal,
         // The alert is worthless if it is served from a cache.
         cache: 'no-store',

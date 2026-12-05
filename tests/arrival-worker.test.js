@@ -14,7 +14,7 @@ const ENV = {
 };
 
 /** The exact payload each after-hours number should receive. */
-function templateBody(to) {
+function templateBody(to, text = ALERT_TEXT) {
     return {
         messaging_product: 'whatsapp',
         to,
@@ -22,7 +22,7 @@ function templateBody(to) {
         template: {
             name: 'arrival_alert',
             language: { code: 'en_US' },
-            components: [{ type: 'body', parameters: [{ type: 'text', text: ALERT_TEXT }] }]
+            components: [{ type: 'body', parameters: [{ type: 'text', text }] }]
         }
     };
 }
@@ -193,6 +193,47 @@ test('the throttle is per IP, so another phone at the door still gets through', 
     assert.equal((await tap(ENV, { arrivedAt: ARRIVED_AT }, '203.0.113.7')).status, 200);
     assert.equal((await tap(ENV, { arrivedAt: ARRIVED_AT }, '203.0.113.8')).status, 200);
     assert.equal(calls.length, 4, 'two numbers, two phones');
+});
+
+// A room card's code opens the same page with ?room=106, so the alert has to
+// say which suite instead of pretending the guest is at the shared door.
+test('a room number puts the suite in both messages', async (t) => {
+    const { calls, restore } = stubFetch();
+    t.after(restore);
+
+    const res = await tap(ENV, { arrivedAt: ARRIVED_AT, room: 106 });
+    assert.equal(res.status, 200);
+
+    assert.equal(calls.length, 2);
+    assert.deepEqual(
+        calls[0].body,
+        templateBody('18328340203', 'Guest in suite 106, arrived 1:07 AM.')
+    );
+    assert.deepEqual(
+        calls[1].body,
+        templateBody('17134460395', 'Guest in suite 106, arrived 1:07 AM.'),
+        'security gets the same suite, not the front door'
+    );
+});
+
+test('a room value that is not a suite number is ignored, not echoed', async (t) => {
+    const { calls, restore } = stubFetch();
+    t.after(restore);
+
+    for (const junk of ['abc', '1234', '10.5', '', null, {}, '0x1f', '  ']) {
+        const res = await tap(ENV, { arrivedAt: ARRIVED_AT, room: junk });
+        assert.equal(res.status, 200, `room=${JSON.stringify(junk)}`);
+    }
+
+    assert.equal(calls.length, 16, 'two numbers per tap');
+    for (const call of calls) {
+        assert.equal(
+            call.body.template.components[0].parameters[0].text,
+            ALERT_TEXT,
+            'front-door wording stands'
+        );
+        assert.doesNotMatch(JSON.stringify(call.body), /suite|abc|1234|10\.5|0x1f/);
+    }
 });
 
 test('a bound ALERT_KV throttles too, before any send', async (t) => {
