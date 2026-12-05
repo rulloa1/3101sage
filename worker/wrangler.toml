@@ -24,6 +24,12 @@ binding = "WHATSAPP_KV"
 id = "3f0e6e230f0e4374ac68ee147618e46f"
 
 # Secrets (never put these here — set with `wrangler secret put <NAME>`):
+# Meta WhatsApp Cloud API (used for sending whenever the first two are set):
+#   META_ACCESS_TOKEN      token from Meta app → WhatsApp → API Setup (or a System User token)
+#   META_PHONE_NUMBER_ID   "Phone number ID" from the same page (not the phone number itself)
+#   META_APP_SECRET        Meta app → App settings → Basic → App secret (checks webhook signatures)
+#   META_VERIFY_TOKEN      any random string; type the same value into Meta's webhook setup
+# Twilio (fallback when the META_* send secrets are not set):
 #   TWILIO_ACCOUNT_SID
 #   TWILIO_AUTH_TOKEN
 #   TWILIO_WHATSAPP_FROM   e.g. +14155238886 (no "whatsapp:" prefix, no quotes needed by wrangler)

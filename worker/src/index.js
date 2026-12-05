@@ -1,9 +1,10 @@
 // ROOMSYNC WHATSAPP BRIDGE
 // A Cloudflare Worker so the static RoomSync Pro dashboard (GitHub Pages, no
 // server of its own) can hold a real two-way WhatsApp conversation through
-// Twilio's WhatsApp API. Twilio can only deliver incoming messages to a
-// public webhook, and the Twilio Auth Token must never reach the browser —
-// both require something server-side, which is all this Worker is for.
+// Meta's WhatsApp Cloud API (when META_* secrets are set) or Twilio's
+// WhatsApp API otherwise. Either provider can only deliver incoming messages
+// to a public webhook, and their tokens must never reach the browser — both
+// require something server-side, which is all this Worker is for.
 //
 // Every message (in or out) is also published to the app's existing ntfy.sh
 // sync topic, so it reaches every open dashboard tab the same way a room
@@ -88,6 +89,41 @@ async function verifyTwilioSignature(request, authToken, fullUrl) {
     const mac = await crypto.subtle.sign('HMAC', key, enc.encode(data));
     const expected = btoa(String.fromCharCode(...new Uint8Array(mac)));
     return timingSafeEqual(expected, signature);
+}
+
+// Meta signs every Cloud API webhook POST with the app secret
+// (X-Hub-Signature-256: sha256=<hex HMAC of the raw body>).
+async function verifyMetaSignature(rawBody, header, appSecret) {
+    if (!header || !appSecret) return false;
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey(
+        'raw', enc.encode(appSecret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+    );
+    const mac = await crypto.subtle.sign('HMAC', key, enc.encode(rawBody));
+    const hex = [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    return timingSafeEqual(`sha256=${hex}`, header.trim());
+}
+
+// Meta sends numbers as bare digits ("15551234567"); store them the same
+// "+15551234567" way Twilio's do so threads stay keyed consistently.
+function normalizeMetaPhone(waId) {
+    const digits = String(waId || '').replace(/\D/g, '');
+    return digits ? `+${digits}` : '';
+}
+
+function useMeta(env) {
+    return Boolean(env.META_ACCESS_TOKEN && env.META_PHONE_NUMBER_ID);
+}
+
+// Shared by both providers' webhooks: store, index, broadcast, let the bot answer.
+async function recordIncoming(env, ctx, { from, body, id, profileName }) {
+    const entry = { id: id || `in_${Date.now()}`, direction: 'in', body, timestamp: Date.now(), profileName };
+    const conv = await getConversation(env, from);
+    conv.push(entry);
+    await saveConversation(env, from, conv);
+    await touchIndex(env, from, body, entry.timestamp, 'in');
+    await publishToNtfy(env, { type: 'WHATSAPP_MESSAGE', phone: from, message: entry, profileName });
+    ctx.waitUntil(handleIncomingForBot(env, from).catch((e) => console.error('[bot]', e)));
 }
 
 async function getConversation(env, phone) {
@@ -261,6 +297,28 @@ async function runBookingAgent(env, phone, conversation) {
 }
 
 async function sendWhatsAppText(env, phone, body) {
+    if (useMeta(env)) {
+        const version = env.META_GRAPH_VERSION || 'v21.0';
+        const metaResp = await fetch(
+            `https://graph.facebook.com/${version}/${env.META_PHONE_NUMBER_ID}/messages`,
+            {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${env.META_ACCESS_TOKEN}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    messaging_product: 'whatsapp',
+                    to: String(phone).replace(/\D/g, ''),
+                    type: 'text',
+                    text: { body }
+                })
+            }
+        );
+        if (!metaResp.ok) {
+            throw new Error(`WhatsApp Cloud API send failed (${metaResp.status}): ${await metaResp.text()}`);
+        }
+        const metaData = await metaResp.json();
+        return { id: metaData.messages?.[0]?.id || `out_${Date.now()}`, direction: 'out', body, timestamp: Date.now(), by: 'bot' };
+    }
+
     const auth = btoa(`${env.TWILIO_ACCOUNT_SID}:${env.TWILIO_AUTH_TOKEN}`);
     const form = new URLSearchParams({
         From: `whatsapp:${env.TWILIO_WHATSAPP_FROM}`,
@@ -318,6 +376,48 @@ async function route(request, env, ctx) {
         return new Response(null, { status: 204 });
     }
 
+    // --- Meta WhatsApp Cloud API: one-time webhook verification handshake ---
+    if (url.pathname === '/meta/webhook' && request.method === 'GET') {
+        const mode = url.searchParams.get('hub.mode');
+        const token = url.searchParams.get('hub.verify_token') || '';
+        const challenge = url.searchParams.get('hub.challenge') || '';
+        if (mode === 'subscribe' && env.META_VERIFY_TOKEN && timingSafeEqual(token, env.META_VERIFY_TOKEN)) {
+            return new Response(challenge, { status: 200, headers: { 'Content-Type': 'text/plain' } });
+        }
+        return new Response('Forbidden', { status: 403 });
+    }
+
+    // --- Incoming WhatsApp message (Meta Cloud API webhook) ---
+    if (url.pathname === '/meta/webhook' && request.method === 'POST') {
+        const rawBody = await request.text();
+        const valid = await verifyMetaSignature(rawBody, request.headers.get('X-Hub-Signature-256'), env.META_APP_SECRET);
+        if (!valid) return new Response('Invalid signature', { status: 403 });
+
+        let payload;
+        try { payload = JSON.parse(rawBody); } catch { return new Response('Bad JSON', { status: 400 }); }
+
+        for (const e of payload.entry || []) {
+            for (const change of e.changes || []) {
+                const value = change.value || {};
+                const names = {};
+                for (const c of value.contacts || []) names[c.wa_id] = c.profile?.name || '';
+                // Delivery/read receipts arrive as value.statuses; only messages are stored.
+                for (const m of value.messages || []) {
+                    const from = normalizeMetaPhone(m.from);
+                    if (!from) continue;
+                    const body = m.type === 'text'
+                        ? (m.text?.body || '')
+                        : m.type === 'button' ? (m.button?.text || '')
+                        : m.type === 'interactive' ? (m.interactive?.button_reply?.title || m.interactive?.list_reply?.title || '')
+                        : `[${m.type} message]`;
+                    await recordIncoming(env, ctx, { from, body, id: m.id, profileName: names[m.from] || '' });
+                }
+            }
+        }
+        // Meta retries anything that isn't a fast 200.
+        return new Response('OK', { status: 200 });
+    }
+
     // --- Incoming WhatsApp message (Twilio webhook) ---
     if (url.pathname === '/twilio/webhook' && request.method === 'POST') {
         const valid = await verifyTwilioSignature(request, env.TWILIO_AUTH_TOKEN, request.url);
@@ -329,22 +429,8 @@ async function route(request, env, ctx) {
         const profileName = formData.get('ProfileName') || '';
 
         if (from) {
-            const entry = {
-                id: formData.get('MessageSid') || `in_${Date.now()}`,
-                direction: 'in',
-                body,
-                timestamp: Date.now(),
-                profileName
-            };
-            const conv = await getConversation(env, from);
-            conv.push(entry);
-            await saveConversation(env, from, conv);
-            await touchIndex(env, from, body, entry.timestamp, 'in');
-            await publishToNtfy(env, { type: 'WHATSAPP_MESSAGE', phone: from, message: entry, profileName });
-
-            // Twilio's webhook has to return fast — the bot's reply goes out
-            // over the separate Twilio send API, not this response.
-            ctx.waitUntil(handleIncomingForBot(env, from).catch((e) => console.error('[bot]', e)));
+            // The bot's reply goes out over the send API (waitUntil), not this response.
+            await recordIncoming(env, ctx, { from, body, id: formData.get('MessageSid'), profileName });
         }
 
         // Empty TwiML = accept the message, send no auto-reply.
@@ -402,7 +488,7 @@ async function route(request, env, ctx) {
         try {
             entry = { ...(await sendWhatsAppText(env, phone, body)), by: 'staff' };
         } catch (e) {
-            return json({ error: 'Twilio send failed', detail: String(e.message || e) }, 502);
+            return json({ error: 'WhatsApp send failed', detail: String(e.message || e) }, 502);
         }
 
         const conv = await getConversation(env, phone);

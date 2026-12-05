@@ -34,14 +34,43 @@ usage beyond the free tier is billed by Cloudflare.
 
 ## One-time setup (do this yourself — none of it can be done on your behalf)
 
-### 1. Twilio WhatsApp Sandbox
+There are two ways to connect WhatsApp. **Meta's WhatsApp Cloud API (option A)
+is the default**: it's free to test with Meta's test number, and newer Twilio
+trial accounts no longer get a WhatsApp Sandbox. Twilio (option B) still works
+if the `META_*` secrets are left unset.
+
+### A. Meta WhatsApp Cloud API
+1. In [developers.facebook.com](https://developers.facebook.com/apps), open your app (e.g. **RoomSync Pro**) → **WhatsApp → API Setup**.
+2. Under **To**, add and verify each phone that should be able to text in while you're on Meta's test number (up to 5).
+3. From that page, set these Worker secrets (each command prompts for the value):
+   ```
+   npx wrangler secret put META_ACCESS_TOKEN      # "Temporary access token" (expires in 24h; use a System User token for production)
+   npx wrangler secret put META_PHONE_NUMBER_ID   # "Phone number ID" (not the phone number)
+   npx wrangler secret put META_APP_SECRET        # App settings → Basic → App secret
+   npx wrangler secret put META_VERIFY_TOKEN      # any random string, e.g. from: openssl rand -hex 16
+   npx wrangler secret put STAFF_API_KEY          # if not set already (see step 2.4 below)
+   npx wrangler deploy
+   ```
+4. In **WhatsApp → Configuration → Webhook**, click **Edit**:
+   - Callback URL: `https://roomsync-whatsapp.<your-subdomain>.workers.dev/meta/webhook`
+   - Verify token: the same `META_VERIFY_TOKEN` value
+   - Click **Verify and save**, then under **Webhook fields** subscribe to **messages**.
+5. Text the Meta test number from one of the verified phones. The message shows up in the
+   Messages view and the booking bot answers.
+
+Meta only allows free-form replies within 24 hours of the guest's last message; that's
+how this bot and staff replies are used, so no message templates are needed.
+
+### B. Twilio (alternative)
+
+#### 1. Twilio WhatsApp Sandbox
 1. Create a free account at [twilio.com](https://www.twilio.com/try-twilio) if you don't have one.
 2. In the Twilio Console, go to **Messaging → Try it out → Send a WhatsApp message**.
 3. Follow the on-screen steps to activate the Sandbox — you'll get a Twilio WhatsApp number and a join code like `join happy-tiger`.
 4. From the phone(s) that should be able to text the hotel (front desk, a test guest phone), send that join code as a WhatsApp message to the Sandbox number. **This is a Twilio Sandbox limitation**: every phone that wants to message in has to join once. A paid, approved WhatsApp Sender (later, if you want this in real production) removes that requirement.
 5. From the Twilio Console dashboard home, copy your **Account SID** and **Auth Token** — keep these secret, never commit them or paste them into chat.
 
-### 2. Cloudflare account + Wrangler
+#### 2. Cloudflare account + Wrangler
 1. Create a free account at [dash.cloudflare.com](https://dash.cloudflare.com/sign-up) if you don't have one.
 2. From this `worker/` folder:
    ```
@@ -74,14 +103,14 @@ usage beyond the free tier is billed by Cloudflare.
    ```
    This prints your Worker's URL, e.g. `https://roomsync-whatsapp.<your-subdomain>.workers.dev`.
 
-### 3. Point Twilio at the Worker
+#### 3. Point Twilio at the Worker
 In the Twilio Console Sandbox settings ("WHEN A MESSAGE COMES IN"), set the webhook URL to:
 ```
 https://roomsync-whatsapp.<your-subdomain>.workers.dev/twilio/webhook
 ```
 Method: `HTTP POST`.
 
-### 4. Point the dashboard at the Worker
+### Point the dashboard at the Worker
 In `src/constants/integrations.js`, set `WHATSAPP_API_BASE` to the same Worker URL from step 2, then rebuild/redeploy the main app.
 
 ### Allowed origins
@@ -92,6 +121,8 @@ Add `http://localhost:5173` while developing locally.
 ### What is protected
 | Route | Protection |
 |---|---|
+| `GET /meta/webhook` | Meta verify token (`META_VERIFY_TOKEN`) |
+| `POST /meta/webhook` | Meta request signature (`META_APP_SECRET`) |
 | `POST /twilio/webhook` | Twilio request signature (Auth Token) |
 | `GET /conversations`, `GET /messages`, `GET /reservations`, `POST /send`, `POST /conversations/tag` | `Authorization: Bearer <STAFF_API_KEY>` |
 
