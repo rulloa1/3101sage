@@ -47,8 +47,9 @@ arriveButton.addEventListener('click', async () => {
 
   setSending(false);
 
-  // Both delivery paths end in the same confirmation: the Worker accepted the
-  // ping, or WhatsApp is open with the message written to Tony.
+  // Delivered (Worker accepted the ping, or WhatsApp opened in a new tab with
+  // the message written) → confirmation. The browser refused to open anything
+  // → call buttons, so the guest is never told a ping happened when it did not.
   if (result.ok) {
     showPanel(confirmed, confirmedTitle);
     return;
