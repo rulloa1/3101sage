@@ -44,7 +44,7 @@ function cors(response, request, env) {
   const origin = request?.headers.get('Origin');
   if (origin && allowedOrigins(env).includes(origin)) {
     response.headers.set('Access-Control-Allow-Origin', origin);
-    response.headers.set('Access-Control-Allow-Methods', 'POST,OPTIONS');
+          response.headers.set('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
     response.headers.set('Access-Control-Allow-Headers', 'Content-Type');
     response.headers.set('Access-Control-Max-Age', '86400');
     response.headers.append('Vary', 'Origin');
@@ -265,6 +265,107 @@ async function handleAlert(request, env) {
   return json({ ok: true, delivered, whatsapp: whatsappSent, telegram: telegramSent });
 }
 
+// ---------------------------------------------------------------------------
+// DURABLE SIGN-IN
+//
+// A room card's code says SIGN IN, and a guest scanning at 2am leaves no trace
+// if the only delivery is a WhatsApp draft on their own phone. The page posts
+// the suite here; the desk board reads it back when it opens, so an arrival is
+// not lost because nobody had the board up at that minute.
+//
+// One key per suite (KV), last scan wins, expiring after a week: a stale badge
+// must not outlive the stay it describes. No guest name is stored, only a suite
+// number and a time.
+// ---------------------------------------------------------------------------
+
+const SIGNIN_TTL_SECONDS = 7 * 24 * 60 * 60;
+const SIGNIN_THROTTLE_SECONDS = 15;
+const signinSeen = new Map(); // ip -> timestamp when it may write again
+
+function suiteOf(value) {
+  const text = String(value ?? '').trim();
+  if (!/^\d{1,3}$/.test(text)) return null;
+  const number = Number(text);
+  return number >= 1 ? number : null;
+}
+
+// A sign-in is cheap to repeat and harmless to overwrite, so its window is
+// short and it is kept apart from the alert's: a guest who triggers both must
+// never have the alert throttled by the sign-in riding alongside it.
+function signinThrottled(ip) {
+  const now = Date.now();
+  const until = signinSeen.get(ip);
+  if (until !== undefined && until > now) return true;
+  if (signinSeen.size >= THROTTLE_MAX_TRACKED) signinSeen.clear();
+  signinSeen.set(ip, now + SIGNIN_THROTTLE_SECONDS * 1000);
+  return false;
+}
+
+async function handleSignIn(request, env) {
+  if (!originAllowed(request, env)) {
+    return json({ ok: false, reason: 'origin_not_allowed' }, 403);
+  }
+  if (!env.SIGNIN_KV) {
+    // Expected until the namespace is created: the page keeps working, the
+    // sign-in is simply live-only.
+    return json({ ok: false, reason: 'storage_not_configured' }, 503);
+  }
+
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  if (signinThrottled(ip)) return json({ ok: false, reason: 'throttled' }, 429);
+
+  let room = null;
+  let at = Date.now();
+  try {
+    const raw = await request.text();
+    if (raw.length > MAX_BODY_BYTES) return json({ ok: false, reason: 'too_large' }, 413);
+    const body = raw ? JSON.parse(raw) : {};
+    room = suiteOf(body?.room);
+    const sent = Number(body?.signedInAt);
+    // A phone with a wrong clock must not pin a suite into the future; past
+    // times are kept as sent, so "signed in at 2:07" stays the time it was.
+    if (Number.isFinite(sent) && sent > 0) at = Math.min(sent, Date.now() + 60000);
+  } catch {
+    room = null;
+  }
+
+  if (room === null) return json({ ok: false, reason: 'bad_room' }, 400);
+
+  await env.SIGNIN_KV.put(`signin:${room}`, JSON.stringify({ room, at }), {
+    expirationTtl: SIGNIN_TTL_SECONDS,
+  });
+
+  return json({ ok: true, room, at });
+}
+
+async function handleSignIns(request, env) {
+  if (!originAllowed(request, env)) {
+    return json({ ok: false, reason: 'origin_not_allowed' }, 403);
+  }
+  if (!env.SIGNIN_KV) {
+    return json({ ok: false, reason: 'storage_not_configured' }, 503);
+  }
+
+  const { keys } = await env.SIGNIN_KV.list({ prefix: 'signin:' });
+  const signins = await Promise.all(
+    keys.map(async (key) => {
+      const raw = await env.SIGNIN_KV.get(key.name);
+      if (!raw) return null;
+      try {
+        const parsed = JSON.parse(raw);
+        const room = suiteOf(parsed?.room);
+        const at = Number(parsed?.at);
+        if (room === null || !Number.isFinite(at) || at <= 0) return null;
+        return { room, at };
+      } catch {
+        return null;
+      }
+    }),
+  );
+
+  return json({ ok: true, signins: signins.filter(Boolean).sort((a, b) => a.at - b.at) });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -282,6 +383,20 @@ export default {
         );
       }
       return cors(await handleAlert(request, env), request, env);
+    }
+
+    if (url.pathname === '/signin') {
+      if (request.method !== 'POST') {
+        return cors(json({ ok: false, reason: 'method_not_allowed' }, 405), request, env);
+      }
+      return cors(await handleSignIn(request, env), request, env);
+    }
+
+    if (url.pathname === '/signins') {
+      if (request.method !== 'GET') {
+        return cors(json({ ok: false, reason: 'method_not_allowed' }, 405), request, env);
+      }
+      return cors(await handleSignIns(request, env), request, env);
     }
 
     return cors(json({ ok: false, reason: 'not_found' }, 404), request, env);

@@ -25,6 +25,15 @@ ALLOWED_ORIGINS = "https://rulloa1.github.io,https://oyo.theroyeffect.com"
 # binding = "ALERT_KV"
 # id = "<id from: npx wrangler kv namespace create ALERT_KV>"
 
+# Durable sign-ins (needed for the in-room cards): the page posts a suite here
+# and the desk board reads every stored suite back when it opens, so a guest who
+# scans while no board is open is still shown as signed in. One key per suite,
+# expiring after a week; no guest names. Without this binding the routes answer
+# 503 storage_not_configured and sign-ins stay live-only.
+# [[kv_namespaces]]
+# binding = "SIGNIN_KV"
+# id = "<id from: npx wrangler kv namespace create SIGNIN_KV>"
+
 # Secrets — set with `npx wrangler secret put <NAME>`, never in this file:
 #   WhatsApp Cloud API (sent to both after-hours numbers):
 #     WHATSAPP_ACCESS_TOKEN      Meta app → WhatsApp → API Setup (use a System User token for production)

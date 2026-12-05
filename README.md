@@ -189,6 +189,44 @@ Optional non-secret settings in `arrival-worker/wrangler.toml`:
   global rate limit — a caller spread across Cloudflare's edges can still get
   more than one through.
 
+### Recording room sign-ins durably
+
+A room card's code says SIGN IN, so the tap records the suite. There are two
+deliveries, and they fail differently:
+
+- **Live** — the page publishes `ARRIVAL_SIGNIN` on the operations sync channel
+  (the same no-backend topic the housekeeping flyers use). Every desk board open
+  at that moment marks the suite signed in straight away; a board that was
+  closed misses it.
+- **Durable** — the Worker stores the last sign-in per suite in KV and the board
+  polls `/signins` every 30 seconds, so opening the board in the morning shows
+  last night's arrivals.
+
+The durable half is off until the Worker is deployed. To turn it on:
+
+```bash
+npx wrangler kv namespace create SIGNIN_KV   # inside arrival-worker/
+# paste the id into the [[kv_namespaces]] block in arrival-worker/wrangler.toml
+npx wrangler deploy
+```
+
+Then set the Worker origin in [`src/constants/arrival.js`](src/constants/arrival.js)
+and rebuild:
+
+```js
+export const ARRIVAL_WORKER_URL = 'https://oyo-90631-arrival.<account>.workers.dev';
+```
+
+That one constant also switches the alert from the WhatsApp draft to the
+server-side push (`/alert`); with no Meta or Telegram secrets the Worker answers
+503 and the page falls back to the draft, so setting it early is safe.
+
+Both endpoints are public in the same way the sync topic already is — this app
+has no login anywhere. `/signin` takes a suite number and a time; `/signins`
+lists which suites have signed in since. No guest names, no contact details. A
+sign-in is cleared when the board checks the suite out or re-statuses it, and by
+KV when the week is up.
+
 ### Regenerating the QR and the door sheet
 
 ```bash

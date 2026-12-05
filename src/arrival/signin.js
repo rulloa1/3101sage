@@ -11,6 +11,7 @@
 // guest's phone. So `true` means "sent to the desk board", never "the desk has
 // seen it", and the page words it that way.
 
+import { ARRIVAL_WORKER_URL } from '../constants/arrival.js';
 import { syncService } from '../services/syncService.js';
 
 export const SIGNIN_TYPE = 'ARRIVAL_SIGNIN';
@@ -24,19 +25,42 @@ function suiteNumber(room) {
 }
 
 /**
- * Tell the desk board that a guest is signing in to `room`.
- * Resolves true when the relay accepted the message; never throws.
+ * Store the sign-in on the arrival Worker, so a board opened later still sees
+ * it. False when no Worker is configured or it refuses (503 until SIGNIN_KV
+ * exists) — the sync channel may still have delivered it live.
+ */
+async function storeSignIn(suite, at) {
+  if (!ARRIVAL_WORKER_URL) return false;
+  try {
+    const response = await fetch(`${ARRIVAL_WORKER_URL.replace(/\/+$/, '')}/signin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ room: suite, signedInAt: at }),
+      cache: 'no-store',
+      keepalive: true,
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Tell the desk board that a guest is signing in to `room`. Two deliveries, in
+ * parallel: the live sync channel (a board that is open already) and the Worker
+ * (a board that opens later). Resolves true when either accepted it.
  */
 export async function sendSignIn(room, at = new Date()) {
   const suite = suiteNumber(room);
   if (suite === null) return false;
-  try {
-    return (await syncService.publish({
-      type: SIGNIN_TYPE,
-      roomId: suite,
-      signedInAt: at.getTime(),
-    })) === true;
-  } catch {
-    return false;
-  }
+
+  const time = at.getTime();
+  const [relayed, stored] = await Promise.all([
+    syncService
+      .publish({ type: SIGNIN_TYPE, roomId: suite, signedInAt: time })
+      .catch(() => false),
+    storeSignIn(suite, time),
+  ]);
+
+  return relayed === true || stored === true;
 }

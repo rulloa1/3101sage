@@ -1,3 +1,5 @@
+import { ARRIVAL_WORKER_URL } from '../constants/arrival.js';
+
 // THE ONE PLACE THE ARRIVAL ALERT LIVES.
 //
 // Everything about "tell the team a guest is at the door" is behind
@@ -18,10 +20,11 @@
 // one — so `channel: "whatsapp"` deliberately means "a tab opened", never
 // "delivered", and the page words it that way.
 
-/** Worker URL that pushes the alert server-side, e.g.
- *  "https://galleria-parc-arrival.<account>.workers.dev/alert".
- *  Empty = no-setup WhatsApp fallback. */
-const ALERT_ENDPOINT = '';
+/** Worker endpoint that pushes the alert server-side. Empty (no Worker set in
+ *  src/constants/arrival.js) = the no-setup WhatsApp fallback. */
+const ALERT_ENDPOINT = ARRIVAL_WORKER_URL
+  ? `${ARRIVAL_WORKER_URL.replace(/\/+$/, '')}/alert`
+  : '';
 
 /** Tony — security. The fallback composer is addressed to him. */
 const TONY = '17134460395';

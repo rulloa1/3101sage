@@ -75,6 +75,8 @@ import {
     writeInventory
 } from './constants/inventory';
 import { syncService, myClientId } from './services/syncService';
+import { fetchSignIns } from './services/arrivalSignInService';
+import { ARRIVAL_WORKER_URL } from './constants/arrival';
 import { playChime } from './services/soundService';
 import { loadCheckoutLog, appendCheckout, saveCheckoutLog, loadCheckoutClearedAt, saveCheckoutClearedAt } from './services/checkoutService';
 import {
@@ -816,6 +818,43 @@ export default function App() {
         applyReservations(cancelReservation(reservationsRef.current, reservation.id));
         showToast(`${dict.resCancelled} ${reservation.guestName}`, 'fa-xmark text-rose-400');
     };
+
+    // DURABLE SIGN-INS. The live event above only reaches a board that is
+    // already open. The arrival Worker keeps the last sign-in per suite, so this
+    // poll folds in what happened while nobody was watching — silently, because
+    // opening the board should not chime for last night's arrivals.
+    useEffect(() => {
+        if (!ARRIVAL_WORKER_URL) return undefined;
+
+        let cancelled = false;
+
+        const poll = async () => {
+            const signins = await fetchSignIns();
+            if (cancelled || signins.length === 0) return;
+
+            const latest = new Map(signins.map(({ room, at }) => [room, at]));
+            setInventory(prev => {
+                let changed = false;
+                const nextRooms = prev.rooms.map(room => {
+                    const at = latest.get(room.id);
+                    const known = Number(room.signedInAt) || 0;
+                    if (!at || at <= known) return room;
+                    changed = true;
+                    return { ...room, signedInAt: at, updatedAt: Math.max(at, Number(room.updatedAt) || 0) };
+                });
+                if (!changed) return prev;
+                roomsRef.current = nextRooms;
+                return { ...prev, rooms: nextRooms };
+            });
+        };
+
+        poll();
+        const timer = setInterval(poll, 30000);
+        return () => {
+            cancelled = true;
+            clearInterval(timer);
+        };
+    }, []);
 
     const statementRoom = useMemo(
         () => rooms.find(room => room.id === statementRoomId) || null,
