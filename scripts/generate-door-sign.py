@@ -79,6 +79,16 @@ def draw_centered(c, text, font, size, y, color):
     c.drawCentredString(W / 2, y, text)
 
 
+def draw_block(c, lines, font, size, leading, top, color):
+    """Left-aligned lines, the block itself centred on the page."""
+    width = max(pdfmetrics.stringWidth(line, font, size) for line in lines)
+    x = (W - width) / 2
+    c.setFont(font, size)
+    c.setFillColor(color)
+    for index, line in enumerate(lines):
+        c.drawString(x, top - index * leading, line)
+
+
 def draw_wordmark(c, y_bottom, height=26):
     """The OYO lockup, centred, at its 175:90 proportion."""
     width = height * 175 / 90
@@ -122,14 +132,29 @@ def build():
     # Kicker
     draw_tracked(c, "ARRIVING AFTER HOURS?", "Sans", 11.5, 3.4, top - 66, ACCENT)
 
-    # Serif headline
-    draw_centered(c, "Scan here and we’ll", "Serif", 33, top - 106, INK)
-    draw_centered(c, "come to the door.", "Serif", 33, top - 144, INK)
+    # Headline, sub-line and the three real steps — the same wording as the door
+    # sheet, so neither printable promises more than a scan and a Send do.
+    draw_centered(c, "You’re at the right door.", "Serif", 31, 556, INK)
+    draw_centered(c, "Scan the code and we’ll open a message to security.", "Sans", 11.5, 526, MUTED)
+    draw_block(
+        c,
+        [
+            "1    Scan the code with your phone camera.",
+            "2    Tap “I’m at the door”.",
+            "3    Press Send in WhatsApp.",
+        ],
+        "Sans",
+        11,
+        18,
+        496,
+        INK,
+    )
+    draw_centered(c, "Nothing reaches us until you press Send.", "Serif-Italic", 12, 434, MUTED)
 
     # QR, on a white tile so it scans even under warm lobby light
-    qr_size = 236
+    qr_size = 190
     qr_x = (W - qr_size) / 2
-    qr_y = 246
+    qr_y = 214
     pad = 12
     c.setFillColor(HexColor("#ffffff"))
     c.rect(qr_x - pad, qr_y - pad, qr_size + pad * 2, qr_size + pad * 2, stroke=0, fill=1)
@@ -145,12 +170,12 @@ def build():
         "Sans",
         9.2,
         1.5,
-        198,
+        172,
         MUTED,
     )
 
     # Closing line
-    draw_centered(c, "We look forward to welcoming you.", "Serif", 16, 138, INK)
+    draw_centered(c, "We look forward to welcoming you.", "Serif", 15, 124, INK)
 
     c.showPage()
     c.save()
