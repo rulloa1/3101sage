@@ -69,18 +69,61 @@ export async function sendArrivalAlert({ at = new Date() } = {}) {
   return openWhatsAppFallback(message);
 }
 
+/* How long the page waits for WhatsApp to take over before deciding the hand-off
+ * failed. Short enough that a guest is never left waiting at the door. */
+const HANDOFF_GRACE_MS = 2200;
+
+/**
+ * Hand the guest a prefilled WhatsApp message to Tony.
+ * Resolves ok:true only if the browser actually acted on the link (the page
+ * went away — to the app or to WhatsApp web). If nothing happens, that is a
+ * real failure and the guest gets the call buttons instead of a false
+ * "we've got it".
+ */
 function openWhatsAppFallback(message) {
   const url = `https://wa.me/${TONY}?text=${encodeURIComponent(message)}`;
-  try {
-    // A plain navigation is not popup-blocked on iOS/Android and hands the
-    // guest straight to WhatsApp with the message already written. Deferred a
-    // beat so the confirmation state paints first: on a laptop WhatsApp opens
-    // as a page, and the guest should still see what happens next.
+
+  return new Promise((resolve) => {
+    let settled = false;
+    let timer;
+
+    function settle(opened) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', onLeave);
+      window.removeEventListener('blur', onLeave);
+      resolve(
+        opened
+          ? { ok: true, channel: 'whatsapp', message, url }
+          : { ok: false, channel: 'none', message, url },
+      );
+    }
+
+    function onVisibility() {
+      if (document.visibilityState === 'hidden') settle(true);
+    }
+    function onLeave() {
+      settle(true);
+    }
+
+    // The page leaving = the link worked (app switch or same-tab WhatsApp).
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', onLeave);
+    window.addEventListener('blur', onLeave);
+
+    timer = setTimeout(() => settle(false), HANDOFF_GRACE_MS);
+
+    // Deferred a beat so the confirmation state paints before the hand-off:
+    // on a laptop WhatsApp opens as a page and the guest should still see what
+    // happens next. A plain navigation is not popup-blocked on iOS/Android.
     setTimeout(() => {
-      window.location.href = url;
+      try {
+        window.location.href = url;
+      } catch {
+        settle(false);
+      }
     }, 250);
-    return { ok: true, channel: 'whatsapp', message, url };
-  } catch {
-    return { ok: false, channel: 'none', message, url };
-  }
+  });
 }
