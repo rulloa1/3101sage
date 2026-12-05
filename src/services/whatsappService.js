@@ -65,6 +65,12 @@ export function sendWhatsAppMessage(phone, body) {
     });
 }
 
+// Reservations the WhatsApp auto-reply booking agent has taken — fetched for
+// dashboard backfill the same way conversations are.
+export function fetchWhatsAppReservations() {
+    return request('/reservations');
+}
+
 export function tagConversation(phone, fields) {
     return request('/conversations/tag', {
         method: 'POST',

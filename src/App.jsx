@@ -29,6 +29,7 @@ import WhatsAppView from './components/WhatsAppView';
 import {
     fetchConversations as fetchWhatsAppConversations,
     fetchMessages as fetchWhatsAppMessages,
+    fetchWhatsAppReservations,
     sendWhatsAppMessage,
     tagConversation as tagWhatsAppConversation,
     isWhatsAppConfigured,
@@ -54,7 +55,7 @@ import {
     createReservation,
     findOpenReservationForRoom,
     loadReservations,
-    mergeVoiceReservations,
+    mergeAgentReservations,
     saveReservations,
     updateReservation,
     updateKeyRequest,
@@ -219,20 +220,28 @@ export default function App() {
         saveReservations(reservations);
     }, [reservations]);
 
-    // Backfill bookings the voice agent took while this device wasn't open —
-    // live ones already arrive via the VOICE_RESERVATION_CREATED sync event
-    // above, this just catches up a freshly loaded tab.
+    // Backfill bookings an AI agent (phone or WhatsApp) took while this
+    // device wasn't open — live ones already arrive via the
+    // AGENT_RESERVATION_CREATED sync event above, this just catches up a
+    // freshly loaded tab.
     useEffect(() => {
-        if (!isVoiceConfigured()) return;
-        fetchVoiceReservations()
-            .then((voiceReservations) => {
-                const next = mergeVoiceReservations(reservationsRef.current, voiceReservations);
-                if (next !== reservationsRef.current) {
-                    reservationsRef.current = next;
-                    setReservations(next);
-                }
-            })
-            .catch(() => {});
+        const fetchers = [
+            isVoiceConfigured() ? fetchVoiceReservations() : null,
+            isWhatsAppConfigured() ? fetchWhatsAppReservations() : null
+        ].filter(Boolean);
+        if (!fetchers.length) return;
+
+        Promise.allSettled(fetchers).then((results) => {
+            const fetched = results
+                .filter(r => r.status === 'fulfilled')
+                .flatMap(r => r.value);
+            if (!fetched.length) return;
+            const next = mergeAgentReservations(reservationsRef.current, fetched);
+            if (next !== reservationsRef.current) {
+                reservationsRef.current = next;
+                setReservations(next);
+            }
+        });
     }, []);
 
     // WhatsApp (real two-way, via the Cloudflare Worker + Twilio bridge —
@@ -320,6 +329,21 @@ export default function App() {
             throw err;
         }
         setWhatsappConversations(prev => prev.map(c => (c.phone === phone ? { ...c, roomId } : c)));
+    }, []);
+
+    // Staff can hand a thread back to the bot (or take it back off the bot)
+    // without that being an implicit side effect of just linking a room.
+    const handleToggleWhatsAppBot = useCallback(async (phone, botActive) => {
+        try {
+            await tagWhatsAppConversation(phone, { botActive });
+        } catch (err) {
+            if (err instanceof WhatsAppAuthError) {
+                setWhatsappError('auth');
+                return;
+            }
+            throw err;
+        }
+        setWhatsappConversations(prev => prev.map(c => (c.phone === phone ? { ...c, botActive } : c)));
     }, []);
 
     useEffect(() => {
@@ -555,19 +579,20 @@ export default function App() {
 
                 if (message.direction === 'in') {
                     const activeDict = i18n[langRef.current] || i18n.en;
-                    showToast(`${activeDict.waNewMessageToast}: ${message.body}`.slice(0, 90), 'fa-brands fa-whatsapp text-emerald-400');
+                    showToast(`${activeDict.waNewMessageToast}: ${message.body}`.slice(0, 90), 'fa-comment-dots text-emerald-400');
                     playChime(698.46, 0.22);
                 }
             }
 
-            if (data.type === 'VOICE_RESERVATION_CREATED' && data.reservation) {
+            if (data.type === 'AGENT_RESERVATION_CREATED' && data.reservation) {
                 const incoming = data.reservation;
                 if (!reservationsRef.current.some(r => r.id === incoming.id)) {
                     const next = [...reservationsRef.current, incoming];
                     reservationsRef.current = next;
                     setReservations(next);
                     const activeDict = i18n[langRef.current] || i18n.en;
-                    showToast(`${activeDict.resVoiceBookedToast}: ${incoming.guestName}`, 'fa-solid fa-phone-volume text-emerald-400');
+                    const icon = incoming.channel === 'whatsapp' ? 'fa-comment-dots' : 'fa-phone-volume';
+                    showToast(`${activeDict.resVoiceBookedToast}: ${incoming.guestName}`, `${icon} text-emerald-400`);
                     playChime(659.25, 0.25);
                 }
             }
@@ -1309,6 +1334,7 @@ export default function App() {
                                     onSaveKey={handleSaveWhatsAppKey}
                                     onForgetKey={handleForgetWhatsAppKey}
                                     conversations={whatsappConversations}
+                                    onToggleBot={handleToggleWhatsAppBot}
                                     activePhone={whatsappActivePhone}
                                     thread={whatsappThreads[whatsappActivePhone]}
                                     loading={whatsappLoading}

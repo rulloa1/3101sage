@@ -142,7 +142,7 @@ async function createVoiceReservation(env: Env, args: BookingArgs) {
     list.push(reservation);
     await env.VOICE_KV.put('voice:list', JSON.stringify(list.slice(-500)));
 
-    await publishToNtfy(env, { type: 'VOICE_RESERVATION_CREATED', reservation });
+    await publishToNtfy(env, { type: 'AGENT_RESERVATION_CREATED', reservation });
 
     return reservation;
 }

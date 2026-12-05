@@ -9,7 +9,7 @@ const STORAGE_KEY = 'sage_reservations_v1';
 
 export const SOURCES = ['direct', 'oyo'];
 export const STATUSES = ['upcoming', 'checked-in', 'checked-out', 'cancelled'];
-export const CHANNELS = ['staff', 'voice'];
+export const CHANNELS = ['staff', 'voice', 'whatsapp'];
 
 function todayISO() {
     const date = new Date();
@@ -149,11 +149,12 @@ export function isToday(dateStr) {
     return dateStr === todayISO();
 }
 
-// Merges reservations the voice agent booked (fetched from its Worker) into
-// the local list without duplicating ones already synced in via ntfy.
-export function mergeVoiceReservations(list, voiceReservations) {
+// Merges reservations an AI agent (voice or WhatsApp) booked, fetched from
+// its Worker, into the local list without duplicating ones already synced
+// in via ntfy.
+export function mergeAgentReservations(list, agentReservations) {
     const known = new Set(list.map(r => r.id));
-    const toAdd = voiceReservations.map(normalise).filter(r => r && !known.has(r.id));
+    const toAdd = agentReservations.map(normalise).filter(r => r && !known.has(r.id));
     return toAdd.length ? [...list, ...toAdd] : list;
 }
 

@@ -12,6 +12,26 @@ already uses for live sync (`roomsync_3101_sage_operations_v2`), so a new
 message shows up instantly in every open Front Desk / Housekeeping tab —
 no polling, no separate realtime system.
 
+## AI auto-reply booking agent
+
+Incoming messages get answered automatically by a booking agent (Workers AI's
+`@cf/meta/llama-3.3-70b-instruct-fp8-fast`, with native tool calling — same
+Cloudflare AI platform the phone voice agent uses, no separate vendor). It
+holds a short natural conversation, and once the guest confirms the details,
+books the reservation the same way a staff phone-in would — it lands in the
+**Reservations** tab tagged `channel: "whatsapp"`.
+
+**The bot backs off the moment a staff member sends a message into that
+thread** — `POST /send` sets `botActive: false` on that conversation so the
+two never talk over each other. Staff can hand it back any time with the
+toggle at the top of an open conversation in the **Messages** view (or
+directly via `POST /conversations/tag {phone, botActive: true}`). A brand new
+conversation starts with the bot active by default.
+
+This needs Workers AI enabled on your Cloudflare account — it's part of the
+same account as everything else here, nothing extra to sign up for, though
+usage beyond the free tier is billed by Cloudflare.
+
 ## One-time setup (do this yourself — none of it can be done on your behalf)
 
 ### 1. Twilio WhatsApp Sandbox
@@ -73,7 +93,7 @@ Add `http://localhost:5173` while developing locally.
 | Route | Protection |
 |---|---|
 | `POST /twilio/webhook` | Twilio request signature (Auth Token) |
-| `GET /conversations`, `GET /messages`, `POST /send`, `POST /conversations/tag` | `Authorization: Bearer <STAFF_API_KEY>` |
+| `GET /conversations`, `GET /messages`, `GET /reservations`, `POST /send`, `POST /conversations/tag` | `Authorization: Bearer <STAFF_API_KEY>` |
 
 **Still open:** the Worker copies each message onto the public `ntfy.sh` sync topic so open
 dashboards update live. Anyone who knows the topic name can read those copies. Fixing that is part

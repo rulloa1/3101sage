@@ -2,6 +2,11 @@ name = "roomsync-whatsapp"
 main = "src/index.js"
 compatibility_date = "2024-11-01"
 
+# Powers the WhatsApp auto-reply booking agent (runBookingAgent in
+# src/index.js) — same Workers AI used by voice-worker, no separate vendor.
+[ai]
+binding = "AI"
+
 # Not a secret — must match CLOUD_SYNC_TOPIC in src/services/syncService.js
 # so an incoming/outgoing WhatsApp message reaches every open dashboard tab
 # over the same ntfy.sh channel the rest of the app already uses.

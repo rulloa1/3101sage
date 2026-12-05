@@ -128,6 +128,9 @@ function SourceBadge({ source, channel, dict }) {
             {channel === 'voice' && (
                 <i className="fa-solid fa-phone-volume text-[9px]" role="img" title={dict.resChannelVoice} aria-label={dict.resChannelVoice}></i>
             )}
+            {channel === 'whatsapp' && (
+                <i className="fa-brands fa-whatsapp text-[9px]" role="img" title={dict.resChannelWhatsapp} aria-label={dict.resChannelWhatsapp}></i>
+            )}
         </span>
     );
 }
