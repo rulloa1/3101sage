@@ -9,6 +9,7 @@ const STORAGE_KEY = 'sage_reservations_v1';
 
 export const SOURCES = ['direct', 'oyo'];
 export const STATUSES = ['upcoming', 'checked-in', 'checked-out', 'cancelled'];
+export const CHANNELS = ['staff', 'voice'];
 
 function todayISO() {
     const date = new Date();
@@ -25,6 +26,7 @@ export function emptyReservation() {
         checkOut: todayISO(),
         rate: 0,
         source: 'direct',
+        channel: 'staff',
         status: 'upcoming',
         notes: '',
         createdAt: null,
@@ -48,6 +50,7 @@ function normalise(raw) {
         checkOut: typeof raw.checkOut === 'string' ? raw.checkOut.slice(0, 10) : base.checkOut,
         rate: Number.isFinite(Number(raw.rate)) ? Number(raw.rate) : 0,
         source: SOURCES.includes(raw.source) ? raw.source : 'direct',
+        channel: CHANNELS.includes(raw.channel) ? raw.channel : 'staff',
         status: STATUSES.includes(raw.status) ? raw.status : 'upcoming',
         notes: typeof raw.notes === 'string' ? raw.notes.slice(0, 200) : '',
         createdAt: Number(raw.createdAt) || Date.now(),
@@ -144,6 +147,14 @@ export function findOpenReservationForRoom(list, roomId) {
 
 export function isToday(dateStr) {
     return dateStr === todayISO();
+}
+
+// Merges reservations the voice agent booked (fetched from its Worker) into
+// the local list without duplicating ones already synced in via ntfy.
+export function mergeVoiceReservations(list, voiceReservations) {
+    const known = new Set(list.map(r => r.id));
+    const toAdd = voiceReservations.map(normalise).filter(r => r && !known.has(r.id));
+    return toAdd.length ? [...list, ...toAdd] : list;
 }
 
 export function groupReservations(list) {

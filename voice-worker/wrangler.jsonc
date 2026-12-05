@@ -1,0 +1,32 @@
+{
+  "name": "roomsync-voice-agent",
+  "main": "src/index.ts",
+  "compatibility_date": "2024-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "ai": { "binding": "AI" },
+  "durable_objects": {
+    "bindings": [
+      { "name": "ReservationVoiceAgent", "class_name": "ReservationVoiceAgent" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["ReservationVoiceAgent"] }
+  ],
+  // Not secrets — NTFY_TOPIC must match CLOUD_SYNC_TOPIC in
+  // src/services/syncService.js so a voice booking reaches every open
+  // dashboard tab the same way a WhatsApp message or room update does.
+  // Add http://localhost:5173 to ALLOWED_ORIGINS while developing locally.
+  "vars": {
+    "NTFY_TOPIC": "roomsync_3101_sage_operations_v2",
+    "ALLOWED_ORIGINS": "https://oyo.theroyeffect.com"
+  },
+  // Run `wrangler kv namespace create VOICE_KV` and paste the id below
+  // before the first `wrangler deploy`. Can reuse the WhatsApp worker's
+  // namespace or be its own — either works, this just needs one.
+  "kv_namespaces": [
+    { "binding": "VOICE_KV", "id": "REPLACE_WITH_YOUR_KV_NAMESPACE_ID" }
+  ]
+
+  // Secrets (never put these here — set with `wrangler secret put <NAME>`):
+  //   STAFF_API_KEY   same idea as the WhatsApp worker's — dashboard auth
+}

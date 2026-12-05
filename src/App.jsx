@@ -36,6 +36,7 @@ import {
     setStaffKey as setWhatsAppStaffKey,
     WhatsAppAuthError
 } from './services/whatsappService';
+import { fetchVoiceReservations, isVoiceConfigured } from './services/voiceAgentService';
 import {
     buildStatement,
     dropEnvelopes,
@@ -53,6 +54,7 @@ import {
     createReservation,
     findOpenReservationForRoom,
     loadReservations,
+    mergeVoiceReservations,
     saveReservations,
     updateReservation,
     updateKeyRequest,
@@ -216,6 +218,22 @@ export default function App() {
     useEffect(() => {
         saveReservations(reservations);
     }, [reservations]);
+
+    // Backfill bookings the voice agent took while this device wasn't open —
+    // live ones already arrive via the VOICE_RESERVATION_CREATED sync event
+    // above, this just catches up a freshly loaded tab.
+    useEffect(() => {
+        if (!isVoiceConfigured()) return;
+        fetchVoiceReservations()
+            .then((voiceReservations) => {
+                const next = mergeVoiceReservations(reservationsRef.current, voiceReservations);
+                if (next !== reservationsRef.current) {
+                    reservationsRef.current = next;
+                    setReservations(next);
+                }
+            })
+            .catch(() => {});
+    }, []);
 
     // WhatsApp (real two-way, via the Cloudflare Worker + Twilio bridge —
     // see worker/README.md). The Worker is the source of truth; this is a
@@ -539,6 +557,18 @@ export default function App() {
                     const activeDict = i18n[langRef.current] || i18n.en;
                     showToast(`${activeDict.waNewMessageToast}: ${message.body}`.slice(0, 90), 'fa-brands fa-whatsapp text-emerald-400');
                     playChime(698.46, 0.22);
+                }
+            }
+
+            if (data.type === 'VOICE_RESERVATION_CREATED' && data.reservation) {
+                const incoming = data.reservation;
+                if (!reservationsRef.current.some(r => r.id === incoming.id)) {
+                    const next = [...reservationsRef.current, incoming];
+                    reservationsRef.current = next;
+                    setReservations(next);
+                    const activeDict = i18n[langRef.current] || i18n.en;
+                    showToast(`${activeDict.resVoiceBookedToast}: ${incoming.guestName}`, 'fa-solid fa-phone-volume text-emerald-400');
+                    playChime(659.25, 0.25);
                 }
             }
         });
