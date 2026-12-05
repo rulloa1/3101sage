@@ -16,7 +16,7 @@ ALLOWED_ORIGINS = "https://oyo.theroyeffect.com"
 # below before the first `wrangler deploy`.
 [[kv_namespaces]]
 binding = "WHATSAPP_KV"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "776ff27f601e494b8f1b6170b8dee652"
 
 # Secrets (never put these here — set with `wrangler secret put <NAME>`):
 #   TWILIO_ACCOUNT_SID
