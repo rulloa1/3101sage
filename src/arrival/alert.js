@@ -73,8 +73,12 @@ function openWhatsAppFallback(message) {
   const url = `https://wa.me/${TONY}?text=${encodeURIComponent(message)}`;
   try {
     // A plain navigation is not popup-blocked on iOS/Android and hands the
-    // guest straight to WhatsApp with the message already written.
-    window.location.href = url;
+    // guest straight to WhatsApp with the message already written. Deferred a
+    // beat so the confirmation state paints first: on a laptop WhatsApp opens
+    // as a page, and the guest should still see what happens next.
+    setTimeout(() => {
+      window.location.href = url;
+    }, 250);
     return { ok: true, channel: 'whatsapp', message, url };
   } catch {
     return { ok: false, channel: 'none', message, url };
