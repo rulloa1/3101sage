@@ -189,6 +189,10 @@ node scripts/generate-qr.mjs https://rulloa1.github.io/3101sage/arrival/
 
 # letter PDF + 300 DPI PNG (pip install reportlab pymupdf)
 python3 scripts/generate-door-sign.py
+
+# the paper version to post at the door: the three steps the page walks the
+# guest through, the QR, and both phone numbers
+python3 scripts/generate-door-sheet.py
 ```
 
 ---
