@@ -96,12 +96,16 @@ page never navigates away, so the confirmation state keeps both numbers
 reachable — the desk line first, Tony for escalation.
 
 The confirmation is worded for the channel `sendArrivalAlert()` reports back,
-so the page never claims more than happened:
+so the page never claims more than happened. A tab that opens is not proof
+WhatsApp handled the message — a phone without WhatsApp lands on a download page
+— and nothing readable comes back from that cross-origin tab, so the `whatsapp`
+state is worded as “written, not sent, and we can’t see whether it opened”
+rather than as a delivery:
 
 | `channel` | What the guest is told |
 | --- | --- |
 | `server` | “We’ve got it.” — manager on duty and security **notified**. |
-| `whatsapp` | “Press Send in WhatsApp.” — the message is **written to Tony, not sent yet**; the rows say so, and “No WhatsApp, or nobody after 3 minutes?” sits above the two call buttons. |
+| `whatsapp` | “Finish it in WhatsApp.” — the message is **written to Tony, not sent yet**, and the page cannot see whether the app even opened; the rows and “No WhatsApp opened, or nobody after 3 minutes?” sit above the two call buttons. |
 | `none` | Nothing opened → the failure panel with the desk and Tony numbers. |
 
 ### Optional: turn on the server-side push

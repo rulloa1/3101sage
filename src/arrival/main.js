@@ -34,8 +34,11 @@ function setSending(sending) {
 /**
  * Say what actually happened, per channel the alert reports.
  * "server" = the Worker took the ping, so both numbers have it. "whatsapp" =
- * the message is written on the guest's phone and leaves only when they press
- * Send — telling them the manager was pinged would be a lie.
+ * a tab was opened and the message is written on the guest's phone; it leaves
+ * only when they press Send, and nothing tells us whether WhatsApp handled the
+ * hand-off or a browser showed a download page instead. So that copy claims
+ * only what is true — the message is written, not sent — and points at the call
+ * buttons for the case we cannot see.
  */
 function renderConfirmed(channel) {
   const onWhatsApp = channel === 'whatsapp';

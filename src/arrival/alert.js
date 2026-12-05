@@ -10,6 +10,13 @@
 // WhatsApp message to Tony, ready to send, and nothing is required from
 // anyone. Set ALERT_ENDPOINT to the Worker URL to switch to a real
 // server-side push to both after-hours numbers (see README).
+//
+// A window that opens is not proof WhatsApp took the message: wa.me redirects to
+// a WhatsApp web page or to the app, and a device without WhatsApp lands on a
+// download page. Nothing observable comes back from that cross-origin tab — not
+// its URL, not its title, and `closed` says no more after a hand-off than before
+// one — so `channel: "whatsapp"` deliberately means "a tab opened", never
+// "delivered", and the page words it that way.
 
 /** Worker URL that pushes the alert server-side, e.g.
  *  "https://galleria-parc-arrival.<account>.workers.dev/alert".
@@ -76,6 +83,12 @@ export async function sendArrivalAlert({ at = new Date() } = {}) {
  * numbers on it) stays put whatever happens, and a browser that refuses to
  * open it — popup blocked, or a webview with no WhatsApp — hands back null,
  * which is a real failure and shows the call buttons.
+ *
+ * What comes back here is only "we handed off", so the caller must not treat it
+ * as sent or even as "WhatsApp is on this phone". Detecting the difference
+ * would need a signal the browser does not give across origins; guessing from
+ * focus or a timer would be wrong on desktop, where the waiver tab legitimately
+ * stays open after the app takes the message.
  */
 function openWhatsAppFallback(message) {
   const url = `https://wa.me/${TONY}?text=${encodeURIComponent(message)}`;
