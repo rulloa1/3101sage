@@ -7,8 +7,15 @@ compatibility_date = "2024-11-01"
 [vars]
 ALLOWED_ORIGINS = "https://rulloa1.github.io,https://oyo.theroyeffect.com"
 # ALERT_WHATSAPP_NUMBERS = "+18328340203,+17134460395"   # default: both numbers
-# WHATSAPP_TEMPLATE_NAME = "arrival_alert"               # optional, see README
-# WHATSAPP_TEMPLATE_LANG = "en_US"
+# GRAPH_VERSION = "v25.0"                                # default; served until 29 Jul 2028
+#
+# The alert is always sent as a pre-approved template: a guest at 1am has no
+# open 24-hour customer service window, and WhatsApp refuses free-form text in
+# that state. Create it in WhatsApp Manager as a Utility template, language
+# en_US, with a body that takes exactly one variable:
+#   Guest at the front door of Galleria Parc, arrived {{1}}.
+# WHATSAPP_TEMPLATE_NAME = "arrival_alert"               # default
+# WHATSAPP_TEMPLATE_LANG = "en_US"                       # default
 
 # Optional: one alert per IP per 60 seconds. Without it the Worker still works;
 # the throttle is the only thing KV is used for.
@@ -20,6 +27,7 @@ ALLOWED_ORIGINS = "https://rulloa1.github.io,https://oyo.theroyeffect.com"
 #   WhatsApp Cloud API (sent to both after-hours numbers):
 #     WHATSAPP_ACCESS_TOKEN      Meta app → WhatsApp → API Setup (use a System User token for production)
 #     WHATSAPP_PHONE_NUMBER_ID   "Phone number ID" from the same page
+#   Check both before deploying: npm run whatsapp:test (from the repo root)
 #   Telegram (used instead of, or alongside, WhatsApp):
 #     TELEGRAM_BOT_TOKEN
 #     TELEGRAM_CHAT_ID           one chat id, or several separated by commas

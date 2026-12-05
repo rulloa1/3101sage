@@ -125,16 +125,38 @@ site. Worker secrets (set with `npx wrangler secret put <NAME>`, never committed
 | `TELEGRAM_BOT_TOKEN` | Optional alternative/extra channel |
 | `TELEGRAM_CHAT_ID` | One chat id, or several separated by commas |
 
+Check the WhatsApp pair before deploying:
+
+```bash
+WHATSAPP_ACCESS_TOKEN=... WHATSAPP_TEST_TO=15551234567 npm run whatsapp:test
+```
+
+That sends Meta's `hello_world` template — no variables and no approval needed,
+so it tests the token and phone number ID alone — and prints Meta's raw reply,
+with a plain-English hint for the usual failures (expired token, number not on a
+test number's allowlist, template not found). The token is read from the
+environment only and never printed; `--to` overrides `WHATSAPP_TEST_TO`,
+`--version` overrides the default `v25.0`, and `WHATSAPP_PHONE_NUMBER_ID`
+defaults to the project's test number ID.
+
 Optional non-secret settings in `arrival-worker/wrangler.toml`:
 
 - `ALLOWED_ORIGINS` — which sites may POST an alert (defaults to the GitHub
   Pages origin and `oyo.theroyeffect.com`).
 - `ALERT_WHATSAPP_NUMBERS` — who gets the WhatsApp alert (defaults to both
   numbers above).
-- `WHATSAPP_TEMPLATE_NAME` / `WHATSAPP_TEMPLATE_LANG` — WhatsApp only delivers
-  business-initiated messages outside a 24-hour window as a pre-approved
-  template, so set these for reliable 1am delivery. Without a template the
-  Worker attempts a plain text message, which works while a 24-hour window is open.
+- `WHATSAPP_TEMPLATE_NAME` / `WHATSAPP_TEMPLATE_LANG` — the pre-approved template
+  the Worker **always** sends through (default `arrival_alert`, `en_US`). A guest
+  at 1am has never messaged the hotel, so no 24-hour customer service window is
+  open and WhatsApp refuses free-form text; that is why text is never attempted.
+  Create the template in WhatsApp Manager as a **Utility** template, language
+  `en_US`, with one body variable —
+  `Guest at the front door of Galleria Parc, arrived {{1}}.` — which the alert
+  text fills. If the template is missing or unapproved the send fails and the
+  page falls back to the WhatsApp composer; `npx wrangler tail` prints Meta's
+  reason.
+- `GRAPH_VERSION` — Graph API version for the send (default `v25.0`, served
+  until 29 Jul 2028; the previous default `v21.0` is removed on 21 Jan 2027).
 - `[[kv_namespaces]] ALERT_KV` — optional; limits alerts to one per IP per minute.
 
 ### Regenerating the QR and the sign

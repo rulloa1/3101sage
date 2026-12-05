@@ -17,6 +17,12 @@ const TONY_NUMBER = '+17134460395'; // Tony — security
 const MAX_BODY_BYTES = 2048;
 const THROTTLE_SECONDS = 60;
 
+// v25.0 is served until 29 Jul 2028; the old default (v21.0) is removed on
+// 21 Jan 2027, after which Meta silently re-routes calls to another version.
+const DEFAULT_GRAPH_VERSION = 'v25.0';
+const DEFAULT_TEMPLATE_NAME = 'arrival_alert';
+const DEFAULT_TEMPLATE_LANG = 'en_US';
+
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -87,29 +93,38 @@ function alertNumbers(env) {
     .filter(Boolean);
 }
 
+// Template parameters reject newlines, tabs and runs of four or more spaces,
+// and cap at 1024 characters. The alert is one short line already; flatten it
+// anyway so a malformed body can never be the reason nobody was told.
+function templateParam(text) {
+  return String(text).replace(/\s+/g, ' ').trim().slice(0, 900);
+}
+
+// A guest at 1am has never messaged the hotel, so no 24-hour customer service
+// window is open and free-form text is refused (131047). A pre-approved
+// template is the only thing that gets delivered, so this always sends one:
+// `arrival_alert` by default, whose body is
+//   "Guest at the front door of Galleria Parc, arrived {{1}}."
+// with the alert text as its single parameter. A template that is missing, not
+// yet approved, or has a different variable count fails the send; Meta's reason
+// is logged for `npx wrangler tail`.
 async function sendWhatsApp(env, to, text) {
-  const version = env.GRAPH_VERSION || 'v21.0';
+  const version = env.GRAPH_VERSION || DEFAULT_GRAPH_VERSION;
   const endpoint = `https://graph.facebook.com/${version}/${env.WHATSAPP_PHONE_NUMBER_ID}/messages`;
 
-  // Business-initiated messages only get through outside a 24-hour window as a
-  // pre-approved template, so a template name is preferred when configured.
-  const body = env.WHATSAPP_TEMPLATE_NAME
-    ? {
-        messaging_product: 'whatsapp',
-        to,
-        type: 'template',
-        template: {
-          name: env.WHATSAPP_TEMPLATE_NAME,
-          language: { code: env.WHATSAPP_TEMPLATE_LANG || 'en_US' },
-          components: [{ type: 'body', parameters: [{ type: 'text', text }] }],
-        },
-      }
-    : {
-        messaging_product: 'whatsapp',
-        to,
-        type: 'text',
-        text: { preview_url: false, body: text },
-      };
+  const body = {
+    messaging_product: 'whatsapp',
+    // Meta's `to` is digits with the country code; the configured numbers are
+    // written with a leading "+", spaces and dots are easy to paste in, and a
+    // malformed recipient fails the send at 1am.
+    to: String(to).replace(/\D/g, ''),
+    type: 'template',
+    template: {
+      name: env.WHATSAPP_TEMPLATE_NAME || DEFAULT_TEMPLATE_NAME,
+      language: { code: env.WHATSAPP_TEMPLATE_LANG || DEFAULT_TEMPLATE_LANG },
+      components: [{ type: 'body', parameters: [{ type: 'text', text: templateParam(text) }] }],
+    },
+  };
 
   try {
     const response = await fetch(endpoint, {
@@ -120,9 +135,15 @@ async function sendWhatsApp(env, to, text) {
       },
       body: JSON.stringify(body),
     });
-    if (!response.ok) return false;
-    return true;
-  } catch {
+    if (response.ok) return true;
+    // An unapproved template, a recipient missing from a test number's
+    // allowlist and an expired token all look the same from the guest's side.
+    // Log which one it was; the response to the browser stays generic.
+    const detail = await response.text();
+    console.error('whatsapp: send rejected', to, response.status, detail.slice(0, 400));
+    return false;
+  } catch (error) {
+    console.error('whatsapp: send threw', to, String(error));
     return false;
   }
 }
