@@ -60,6 +60,83 @@ A lightweight, enterprise-grade hotel operations management dashboard built spec
 
 ---
 
+## 🔔 After-hours arrivals (guest door page)
+
+A single mobile page for guests who reach the front door after the desk has
+closed — the QR code stuck on the door replaces the taped paper sign with phone
+numbers. No login, no app.
+
+- **Page**: [`arrival/index.html`](arrival/index.html) → `/arrival/` on the live
+  site, e.g. **https://rulloa1.github.io/3101sage/arrival/**
+- **QR code**: [`qr/arrival-qr.svg`](qr/arrival-qr.svg) and
+  [`qr/arrival-qr.png`](qr/arrival-qr.png) — generated from the deployed URL.
+- **Door sign**: [`sign/arrival-door-sign.pdf`](sign/arrival-door-sign.pdf)
+  (letter, vector) and [`sign/arrival-door-sign.png`](sign/arrival-door-sign.png)
+  (2550×3300, 300 DPI).
+
+Tapping **I’m at the door** swaps in a confirmation state in place — no reload
+and no URL change, so refreshing the page can never send a second alert.
+
+### The alert itself: one function, zero setup by default
+
+Every bit of delivery lives behind **`sendArrivalAlert()`** in
+[`src/arrival/alert.js`](src/arrival/alert.js). Swap that one file to change how
+staff are paged; the page never needs to change.
+
+| Configured? | What the tap does |
+| --- | --- |
+| `ALERT_ENDPOINT` left empty (**default**) | Opens WhatsApp to Tony (713-446-0395) with “Guest at the front door of Galleria Parc, arrived 1:07 AM.” already written. Nothing to set up. |
+| `ALERT_ENDPOINT` set to the Worker URL | The Worker pushes to **both** after-hours numbers (832.834.0203 and 713.446.0395) via WhatsApp Cloud API and/or Telegram. |
+
+If the Worker is unreachable or has no credentials yet (503), the page falls
+back to the WhatsApp composer — a guest never hits a dead end. If even that
+fails, the call buttons for the desk and Tony are shown.
+
+### Optional: turn on the server-side push
+
+The Worker in [`arrival-worker/`](arrival-worker/src/index.js) does the sending.
+Everything above works without it; this is only for a real push.
+
+```bash
+cd arrival-worker
+npm install
+npx wrangler deploy          # gives https://galleria-parc-arrival.<account>.workers.dev
+```
+
+Then set that URL as `ALERT_ENDPOINT` in `src/arrival/alert.js` and redeploy the
+site. Worker secrets (set with `npx wrangler secret put <NAME>`, never committed):
+
+| Secret | Purpose |
+| --- | --- |
+| `WHATSAPP_ACCESS_TOKEN` | Meta app → WhatsApp → API Setup (use a System User token for production, temporary ones expire in 24h) |
+| `WHATSAPP_PHONE_NUMBER_ID` | The **Phone number ID** from that page, not the phone number |
+| `TELEGRAM_BOT_TOKEN` | Optional alternative/extra channel |
+| `TELEGRAM_CHAT_ID` | One chat id, or several separated by commas |
+
+Optional non-secret settings in `arrival-worker/wrangler.toml`:
+
+- `ALLOWED_ORIGINS` — which sites may POST an alert (defaults to the GitHub
+  Pages origin and `oyo.theroyeffect.com`).
+- `ALERT_WHATSAPP_NUMBERS` — who gets the WhatsApp alert (defaults to both
+  numbers above).
+- `WHATSAPP_TEMPLATE_NAME` / `WHATSAPP_TEMPLATE_LANG` — WhatsApp only delivers
+  business-initiated messages outside a 24-hour window as a pre-approved
+  template, so set these for reliable 1am delivery. Without a template the
+  Worker attempts a plain text message, which works while a 24-hour window is open.
+- `[[kv_namespaces]] ALERT_KV` — optional; limits alerts to one per IP per minute.
+
+### Regenerating the QR and the sign
+
+```bash
+# after the page is deployed, so the code points at the real URL
+node scripts/generate-qr.mjs https://rulloa1.github.io/3101sage/arrival/
+
+# letter PDF + 300 DPI PNG (pip install reportlab pymupdf)
+python3 scripts/generate-door-sign.py
+```
+
+---
+
 ## 🚀 Development & Local Setup
 
 ```bash

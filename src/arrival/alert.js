@@ -1,0 +1,82 @@
+// THE ONE PLACE THE ARRIVAL ALERT LIVES.
+//
+// Everything about "tell the team a guest is at the door" is behind
+// sendArrivalAlert() below. To swap the delivery later (a different worker,
+// a paging vendor, Pusher, Twilio — anything), replace this file only; the
+// page never needs to change.
+//
+// Default behaviour is ZERO SETUP: if ALERT_ENDPOINT is empty (the normal
+// case until the arrival Worker is deployed), the guest gets a prefilled
+// WhatsApp message to Tony, ready to send, and nothing is required from
+// anyone. Set ALERT_ENDPOINT to the Worker URL to switch to a real
+// server-side push to both after-hours numbers (see README).
+
+/** Worker URL that pushes the alert server-side, e.g.
+ *  "https://galleria-parc-arrival.<account>.workers.dev/alert".
+ *  Empty = no-setup WhatsApp fallback. */
+const ALERT_ENDPOINT = '';
+
+/** Tony — security. The fallback composer is addressed to him. */
+const TONY = '17134460395';
+
+const DELIVERY_TIMEOUT_MS = 9000;
+
+/** "Guest at the front door of Galleria Parc, arrived 1:07 AM." */
+export function buildAlertMessage(at = new Date()) {
+  const time = at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return `Guest at the front door of Galleria Parc, arrived ${time}.`;
+}
+
+function withTimeout(ms) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  return { signal: controller.signal, done: () => clearTimeout(timer) };
+}
+
+/**
+ * Send the arrival alert.
+ * Resolves to { ok, channel, message } — never throws.
+ * channel: "server" (Worker accepted it) | "whatsapp" (guest sends from
+ * their own phone) | "none" (nothing could be opened).
+ */
+export async function sendArrivalAlert({ at = new Date() } = {}) {
+  const message = buildAlertMessage(at);
+
+  if (ALERT_ENDPOINT) {
+    const timeout = withTimeout(DELIVERY_TIMEOUT_MS);
+    try {
+      const response = await fetch(ALERT_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ arrivedAt: at.toISOString() }),
+        signal: timeout.signal,
+        // The alert is worthless if it is served from a cache.
+        cache: 'no-store',
+        keepalive: true,
+      });
+      if (response.ok) {
+        return { ok: true, channel: 'server', message };
+      }
+      // 503 = Worker deployed but no provider credentials yet: fall through
+      // to the no-setup path instead of leaving the guest stuck.
+    } catch {
+      // Offline, timeout, worker down — same fall-through.
+    } finally {
+      timeout.done();
+    }
+  }
+
+  return openWhatsAppFallback(message);
+}
+
+function openWhatsAppFallback(message) {
+  const url = `https://wa.me/${TONY}?text=${encodeURIComponent(message)}`;
+  try {
+    // A plain navigation is not popup-blocked on iOS/Android and hands the
+    // guest straight to WhatsApp with the message already written.
+    window.location.href = url;
+    return { ok: true, channel: 'whatsapp', message, url };
+  } catch {
+    return { ok: false, channel: 'none', message, url };
+  }
+}

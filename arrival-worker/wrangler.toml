@@ -1,0 +1,28 @@
+name = "galleria-parc-arrival"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+
+# Origins allowed to POST an alert: the GitHub Pages site and the hotel's
+# custom domain. The path is never included.
+[vars]
+ALLOWED_ORIGINS = "https://rulloa1.github.io,https://oyo.theroyeffect.com"
+# ALERT_WHATSAPP_NUMBERS = "+18328340203,+17134460395"   # default: both numbers
+# WHATSAPP_TEMPLATE_NAME = "arrival_alert"               # optional, see README
+# WHATSAPP_TEMPLATE_LANG = "en_US"
+
+# Optional: one alert per IP per 60 seconds. Without it the Worker still works;
+# the throttle is the only thing KV is used for.
+# [[kv_namespaces]]
+# binding = "ALERT_KV"
+# id = "<id from: npx wrangler kv namespace create ALERT_KV>"
+
+# Secrets — set with `npx wrangler secret put <NAME>`, never in this file:
+#   WhatsApp Cloud API (sent to both after-hours numbers):
+#     WHATSAPP_ACCESS_TOKEN      Meta app → WhatsApp → API Setup (use a System User token for production)
+#     WHATSAPP_PHONE_NUMBER_ID   "Phone number ID" from the same page
+#   Telegram (used instead of, or alongside, WhatsApp):
+#     TELEGRAM_BOT_TOKEN
+#     TELEGRAM_CHAT_ID           one chat id, or several separated by commas
+#
+# With no secrets the Worker answers 503 not_configured and the arrival page
+# falls back to a prefilled WhatsApp message — no setup required.

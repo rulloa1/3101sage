@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f6f2ec" />
+  <meta name="robots" content="noindex" />
+  <title>Arriving after hours | Galleria Parc Hotel</title>
+  <meta name="description" content="After-hours arrivals at Galleria Parc Hotel, 3101 Sage Rd, Houston. Tap once and the manager and security come to the front door." />
+  <meta property="og:title" content="You're at the right door | Galleria Parc Hotel" />
+  <meta property="og:description" content="Arriving after hours? Tap once and we'll send the manager and security to the front door." />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../src/arrival/arrival.css" />
+</head>
+<body>
+  <main class="page">
+    <header class="bar">
+      <span class="brand">Galleria Parc</span>
+      <span class="bar-note">24/7 arrivals</span>
+    </header>
+
+    <section class="intro">
+      <p class="eyebrow">Welcome</p>
+      <h1>You’re at the right door.</h1>
+      <p class="lede">Tap below and we’ll send the manager and security to the front door. No need to call and wait.</p>
+    </section>
+
+    <section class="actions" id="actions">
+      <button class="btn btn-primary" id="arrive" type="button" aria-describedby="reassure">
+        <svg class="icon" id="arrive-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 8a6 6 0 1 0-12 0c0 7-3 8.5-3 8.5h18S18 15 18 8" />
+          <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+        </svg>
+        <span class="spinner" id="arrive-spinner" hidden aria-hidden="true"></span>
+        <span id="arrive-label">I’m at the door</span>
+      </button>
+
+      <a class="btn btn-secondary" href="tel:+18328340203">Call the desk · 832.834.0203</a>
+
+      <p class="reassure" id="reassure">Usually answered in under a minute</p>
+    </section>
+
+    <section class="panel confirmed" id="confirmed" hidden aria-live="polite">
+      <span class="check" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 6 9 17l-5-5" />
+        </svg>
+      </span>
+      <h2 id="confirmed-title" tabindex="-1">We’ve got it.</h2>
+      <p>The manager and security have been pinged with your arrival. Stay by the front door — someone will be with you in about a minute.</p>
+      <ul class="rows">
+        <li class="row"><span class="row-label">Manager on duty</span><span class="row-sep">—</span><span class="row-value">notified</span></li>
+        <li class="row"><span class="row-label">Security</span><span class="row-sep">—</span><span class="row-value">notified</span></li>
+        <li class="row"><span class="row-label">Front door</span><span class="row-sep">·</span><span class="row-value">lobby entrance</span></li>
+      </ul>
+      <div class="escalate">
+        <p>Nobody after 3 minutes?</p>
+        <a class="btn btn-secondary" href="tel:+17134460395">Call Tony · 713.446.0395</a>
+      </div>
+    </section>
+
+    <section class="panel fallback" id="fallback" hidden aria-live="polite">
+      <h2 tabindex="-1">One more tap.</h2>
+      <p id="fallback-copy">We couldn’t reach the team automatically. Call and someone will meet you at the door.</p>
+      <div class="fallback-actions">
+        <a class="btn btn-primary" href="tel:+18328340203">Call the desk · 832.834.0203</a>
+        <a class="btn btn-secondary" href="tel:+17134460395">Call Tony · 713.446.0395</a>
+      </div>
+    </section>
+
+    <ul class="cards">
+      <li class="card">
+        <svg class="card-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2 8.8a15 15 0 0 1 20 0" />
+          <path d="M5.2 12.4a10 10 0 0 1 13.6 0" />
+          <path d="M8.6 16a5.4 5.4 0 0 1 6.8 0" />
+          <circle cx="12" cy="19.3" r="1" fill="currentColor" stroke="none" />
+        </svg>
+        <div>
+          <p class="card-title">Free Wi-Fi</p>
+          <p class="card-copy">Network GalleriaParcGuest · password at the desk</p>
+        </div>
+      </li>
+      <li class="card">
+        <svg class="card-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="3" width="16" height="18" rx="3" />
+          <path d="M10 17V7.6h3.1a3.1 3.1 0 0 1 0 6.2H10" />
+        </svg>
+        <div>
+          <p class="card-title">Free parking</p>
+          <p class="card-copy">Lot behind the building, any open space</p>
+        </div>
+      </li>
+      <li class="card">
+        <svg class="card-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2.5" y="4.5" width="19" height="15" rx="3" />
+          <circle cx="8.6" cy="10.8" r="2.1" />
+          <path d="M5.2 16.4c.8-1.6 2-2.3 3.4-2.3s2.6.7 3.4 2.3" />
+          <path d="M15.2 10h3.8M15.2 13.6h2.8" />
+        </svg>
+        <div>
+          <p class="card-title">Have your ID ready</p>
+          <p class="card-copy">Plus the name on the booking</p>
+        </div>
+      </li>
+    </ul>
+
+    <footer class="foot">
+      <p class="foot-label">After hours · Security</p>
+      <a class="foot-call" href="tel:+17134460395">Tony · 713.446.0395</a>
+      <p class="foot-note">Galleria Parc Hotel · Houston, TX</p>
+    </footer>
+  </main>
+
+  <script type="module" src="../src/arrival/main.js"></script>
+</body>
+</html>

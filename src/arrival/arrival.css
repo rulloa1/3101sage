@@ -1,0 +1,300 @@
+/* Galleria Parc — after-hours arrivals.
+   Mobile-first, single column. One accent (#7d6035), cream ground, white cards. */
+
+:root {
+  --cream: #f6f2ec;
+  --paper: #ffffff;
+  --line: #e2dad0;
+  --ink: #171410;
+  --muted: #6b6156;
+  --accent: #7d6035;
+  --radius: 10px;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --serif: "Instrument Serif", "Iowan Old Style", Georgia, "Times New Roman", serif;
+}
+
+* { box-sizing: border-box; }
+
+html { background: var(--cream); }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  margin: 0 auto;
+  max-width: 460px;
+  padding: calc(18px + env(safe-area-inset-top)) 20px calc(30px + env(safe-area-inset-bottom));
+}
+
+[hidden] { display: none !important; }
+
+/* Header */
+.bar {
+  align-items: baseline;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding-bottom: 4px;
+}
+
+.brand {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.bar-note {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.01em;
+}
+
+/* Intro */
+.intro { padding-top: 28px; }
+
+.eyebrow {
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  margin: 0 0 12px;
+  text-transform: uppercase;
+}
+
+h1 {
+  font-family: var(--serif);
+  font-size: clamp(31px, 8.8vw, 39px);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.04;
+  margin: 0 0 13px;
+}
+
+.lede {
+  color: var(--muted);
+  font-size: 14.5px;
+  line-height: 1.62;
+  margin: 0;
+  max-width: 34ch;
+}
+
+/* Buttons */
+.actions { display: grid; gap: 10px; margin-top: 24px; }
+
+.btn {
+  align-items: center;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+  display: inline-flex;
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  gap: 9px;
+  justify-content: center;
+  letter-spacing: -0.005em;
+  min-height: 52px;
+  padding: 15px 18px;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+  width: 100%;
+  -webkit-tap-highlight-color: rgba(125, 96, 53, 0.12);
+}
+
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn-secondary { background: var(--paper); border-color: var(--line); color: var(--ink); }
+.btn[disabled] { cursor: progress; opacity: 0.82; }
+.btn .icon { flex: none; }
+
+@media (hover: hover) {
+  .btn-primary:hover { background: #6d5330; border-color: #6d5330; }
+  .btn-secondary:hover { border-color: #d3c8ba; }
+}
+
+.btn:focus-visible,
+.foot-call:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.reassure {
+  color: var(--muted);
+  font-size: 11.5px;
+  margin: 3px 0 0;
+  text-align: center;
+}
+
+.spinner {
+  animation: spin 0.7s linear infinite;
+  border: 1.6px solid rgba(255, 255, 255, 0.45);
+  border-radius: 50%;
+  border-top-color: #fff;
+  display: inline-block;
+  flex: none;
+  height: 15px;
+  width: 15px;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Panels: confirmation and failure replace the buttons in place */
+.panel {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  margin-top: 24px;
+  padding: 22px 18px 18px;
+}
+
+.panel h2 {
+  font-family: var(--serif);
+  font-size: 27px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  margin: 0 0 8px;
+}
+
+.panel h2:focus { outline: none; }
+
+.panel > p {
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.62;
+  margin: 0;
+}
+
+.check {
+  align-items: center;
+  background: rgba(125, 96, 53, 0.1);
+  border-radius: 50%;
+  color: var(--accent);
+  display: flex;
+  height: 36px;
+  justify-content: center;
+  margin-bottom: 14px;
+  width: 36px;
+}
+
+.rows {
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 9px;
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 14px 0 0;
+}
+
+.row {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  gap: 6px;
+  line-height: 1.45;
+}
+
+.row-label { font-weight: 600; }
+.row-sep { color: #c3b7a6; }
+.row-value { color: var(--muted); }
+
+.escalate {
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 16px;
+}
+
+.escalate p { font-size: 12.5px; font-weight: 600; margin: 0; }
+
+.fallback { border-style: dashed; }
+.fallback-actions { display: grid; gap: 10px; margin-top: 16px; }
+
+/* Cards */
+.cards {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+  margin: 26px 0 0;
+  padding: 0;
+}
+
+.card {
+  align-items: flex-start;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  display: flex;
+  gap: 12px;
+  padding: 14px 15px;
+}
+
+.card-icon { color: var(--accent); flex: none; margin-top: 1px; }
+
+.card-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0 0 2px;
+}
+
+.card-copy {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* Footer */
+.foot {
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 5px;
+  margin-top: 30px;
+  padding-top: 18px;
+}
+
+.foot-label {
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.foot-call {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  justify-self: start;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(125, 96, 53, 0.4);
+  padding-bottom: 1px;
+}
+
+.foot-note { color: var(--muted); font-size: 11px; margin: 2px 0 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation-duration: 2.4s; }
+  .btn { transition: none; }
+}
+
+/* Wider phones and small tablets keep the same single column, a touch roomier */
+@media (min-width: 430px) {
+  .page { padding-left: 24px; padding-right: 24px; }
+  .lede { font-size: 15px; }
+}
