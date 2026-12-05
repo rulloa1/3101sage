@@ -17,8 +17,10 @@ ALLOWED_ORIGINS = "https://rulloa1.github.io,https://oyo.theroyeffect.com"
 # WHATSAPP_TEMPLATE_NAME = "arrival_alert"               # default
 # WHATSAPP_TEMPLATE_LANG = "en_US"                       # default
 
-# Optional: one alert per IP per 60 seconds. Without it the Worker still works;
-# the throttle is the only thing KV is used for.
+# The Worker throttles to one alert per IP per 60 seconds from isolate memory
+# with nothing configured at all. Binding KV makes that same window hold across
+# isolates and colos; it is the only thing KV is used for, and even then a
+# determined caller spread across edges is not fully stopped.
 # [[kv_namespaces]]
 # binding = "ALERT_KV"
 # id = "<id from: npx wrangler kv namespace create ALERT_KV>"

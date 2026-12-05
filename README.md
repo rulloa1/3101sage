@@ -170,7 +170,12 @@ Optional non-secret settings in `arrival-worker/wrangler.toml`:
   reason.
 - `GRAPH_VERSION` — Graph API version for the send (default `v25.0`, served
   until 29 Jul 2028; the previous default `v21.0` is removed on 21 Jan 2027).
-- `[[kv_namespaces]] ALERT_KV` — optional; limits alerts to one per IP per minute.
+- `[[kv_namespaces]] ALERT_KV` — optional. The Worker already limits alerts to
+  one per IP per minute from memory inside each isolate, which covers someone
+  standing at the door tapping again. Binding KV makes that window hold across
+  isolates and colos; it is the only thing KV is used for. Neither is a hard
+  global rate limit — a caller spread across Cloudflare's edges can still get
+  more than one through.
 
 ### Regenerating the QR and the sign
 

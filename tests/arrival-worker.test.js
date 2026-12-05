@@ -48,11 +48,16 @@ function stubFetch(reply = () => new Response('{"messages":[{"id":"wamid.TEST"}]
     };
 }
 
-function tap(env = ENV, body = { arrivedAt: ARRIVED_AT }) {
+// Every tap gets its own IP unless a test wants to repeat one: the Worker's
+// throttle state lives as long as the module does, so sharing a header across
+// tests would make them order-dependent.
+let ipCounter = 0;
+
+function tap(env = ENV, body = { arrivedAt: ARRIVED_AT }, ip = `test-ip-${++ipCounter}`) {
     return worker.fetch(
         new Request('https://worker.example/alert', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip },
             body: JSON.stringify(body)
         }),
         env
@@ -161,5 +166,44 @@ test('with no credentials it answers 503 and never calls Meta', async (t) => {
     const res = await tap({});
     assert.equal(res.status, 503);
     assert.deepEqual(await res.json(), { ok: false, reason: 'not_configured' });
+    assert.equal(calls.length, 0);
+});
+
+// A printed QR code is an open invitation: anyone who scans it can tap again.
+// That has to be caught with no KV namespace configured.
+test('a second tap from the same IP inside a minute does not ring the phones again', async (t) => {
+    const { calls, restore } = stubFetch();
+    t.after(restore);
+    const ip = '203.0.113.42';
+
+    const first = await tap(ENV, { arrivedAt: ARRIVED_AT }, ip);
+    assert.equal(first.status, 200);
+    assert.equal(calls.length, 2, 'the first tap alerts both numbers');
+
+    const second = await tap(ENV, { arrivedAt: ARRIVED_AT }, ip);
+    assert.equal(second.status, 429);
+    assert.deepEqual(await second.json(), { ok: false, reason: 'throttled' });
+    assert.equal(calls.length, 2, 'the throttled tap must not reach Meta');
+});
+
+test('the throttle is per IP, so another phone at the door still gets through', async (t) => {
+    const { calls, restore } = stubFetch();
+    t.after(restore);
+
+    assert.equal((await tap(ENV, { arrivedAt: ARRIVED_AT }, '203.0.113.7')).status, 200);
+    assert.equal((await tap(ENV, { arrivedAt: ARRIVED_AT }, '203.0.113.8')).status, 200);
+    assert.equal(calls.length, 4, 'two numbers, two phones');
+});
+
+test('a bound ALERT_KV throttles too, before any send', async (t) => {
+    const { calls, restore } = stubFetch();
+    t.after(restore);
+
+    const res = await tap(
+        { ...ENV, ALERT_KV: { get: async () => '1', put: async () => {} } },
+        { arrivedAt: ARRIVED_AT },
+        '203.0.113.9'
+    );
+    assert.equal(res.status, 429);
     assert.equal(calls.length, 0);
 });

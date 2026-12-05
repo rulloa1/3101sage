@@ -63,9 +63,42 @@ function originAllowed(request, env) {
   return allowed.length === 0 || allowed.includes(origin.replace(/\/+$/, ''));
 }
 
+// Always-on throttle, from isolate memory. A sign on the door means anyone who
+// can read it can open the page and keep tapping, and ALERT_KV is optional, so
+// the default has to hold with nothing configured. An isolate can be recycled
+// and Cloudflare runs many, so this is not a hard global limit — it does catch
+// the actual case: one person standing at one door, tapping again.
+const THROTTLE_MAX_TRACKED = 1000;
+const throttleSeen = new Map(); // ip -> timestamp when it may ring again
+
+function withinThrottleWindow(ip) {
+  const now = Date.now();
+  const until = throttleSeen.get(ip);
+  if (until !== undefined && until > now) return true;
+
+  if (throttleSeen.size >= THROTTLE_MAX_TRACKED) {
+    for (const [key, expires] of throttleSeen) if (expires <= now) throttleSeen.delete(key);
+    // Still full of live entries: drop the oldest half. Forgetting a throttle
+    // key is better than letting a flood grow this map without bound.
+    let remaining = Math.ceil(throttleSeen.size / 2);
+    for (const key of throttleSeen.keys()) {
+      if (remaining-- <= 0) break;
+      throttleSeen.delete(key);
+    }
+  }
+
+  throttleSeen.set(ip, now + THROTTLE_SECONDS * 1000);
+  return false;
+}
+
 async function throttled(env, request) {
-  if (!env.ALERT_KV) return false;
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+
+  // One alert per IP per minute, whatever else is or is not configured.
+  if (withinThrottleWindow(ip)) return true;
+
+  // With KV bound, the same window also holds across isolates and colos.
+  if (!env.ALERT_KV) return false;
   const key = `arrival:${ip}`;
   if (await env.ALERT_KV.get(key)) return true;
   await env.ALERT_KV.put(key, '1', { expirationTtl: THROTTLE_SECONDS });
