@@ -85,12 +85,15 @@ staff are paged; the page never needs to change.
 
 | Configured? | What the tap does |
 | --- | --- |
-| `ALERT_ENDPOINT` left empty (**default**) | Opens WhatsApp to Tony (713-446-0395) with “Guest at the front door of Galleria Parc, arrived 1:07 AM.” already written. Nothing to set up. |
+| `ALERT_ENDPOINT` left empty (**default**) | Opens WhatsApp to Tony (713-446-0395) in a new tab, with “Guest at the front door of Galleria Parc, arrived 1:07 AM.” already written. Nothing to set up. |
 | `ALERT_ENDPOINT` set to the Worker URL | The Worker pushes to **both** after-hours numbers (832.834.0203 and 713.446.0395) via WhatsApp Cloud API and/or Telegram. |
 
 If the Worker is unreachable or has no credentials yet (503), the page falls
-back to the WhatsApp composer — a guest never hits a dead end. If even that
-fails, the call buttons for the desk and Tony are shown.
+back to the WhatsApp composer. If the browser refuses to open it (blocked
+popup, or an in-app webview with no WhatsApp), the tap lands on the call
+buttons for the desk and Tony instead of claiming the team was notified. The
+page never navigates away, so the confirmation state keeps both numbers
+reachable — the desk line first, Tony for escalation.
 
 ### Optional: turn on the server-side push
 
