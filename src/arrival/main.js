@@ -8,6 +8,12 @@ const spinner = document.getElementById('arrive-spinner');
 const reassure = document.getElementById('reassure');
 const confirmed = document.getElementById('confirmed');
 const confirmedTitle = document.getElementById('confirmed-title');
+const confirmedCopy = document.getElementById('confirmed-copy');
+const confirmedEscalate = document.getElementById('confirmed-escalate');
+const confirmedIconServer = document.getElementById('confirmed-icon-server');
+const confirmedIconWhatsApp = document.getElementById('confirmed-icon-whatsapp');
+const confirmedRowsServer = document.getElementById('confirmed-rows-server');
+const confirmedRowsWhatsApp = document.getElementById('confirmed-rows-whatsapp');
 const fallback = document.getElementById('fallback');
 const fallbackTitle = fallback.querySelector('h2');
 
@@ -23,6 +29,23 @@ function setSending(sending) {
   arriveLabel.textContent = sending ? LABEL_SENDING : LABEL_IDLE;
   spinner.hidden = !sending;
   arriveIcon.hidden = sending;
+}
+
+/**
+ * Say what actually happened, per channel the alert reports.
+ * "server" = the Worker took the ping, so both numbers have it. "whatsapp" =
+ * the message is written on the guest's phone and leaves only when they press
+ * Send — telling them the manager was pinged would be a lie.
+ */
+function renderConfirmed(channel) {
+  const onWhatsApp = channel === 'whatsapp';
+  for (const el of [confirmedTitle, confirmedCopy, confirmedEscalate]) {
+    el.textContent = onWhatsApp ? el.dataset.whatsapp : el.dataset.server;
+  }
+  confirmedIconServer.hidden = onWhatsApp;
+  confirmedIconWhatsApp.hidden = !onWhatsApp;
+  confirmedRowsServer.hidden = onWhatsApp;
+  confirmedRowsWhatsApp.hidden = !onWhatsApp;
 }
 
 function showPanel(panel, title) {
@@ -47,10 +70,11 @@ arriveButton.addEventListener('click', async () => {
 
   setSending(false);
 
-  // Delivered (Worker accepted the ping, or WhatsApp opened in a new tab with
-  // the message written) → confirmation. The browser refused to open anything
-  // → call buttons, so the guest is never told a ping happened when it did not.
+  // Something opened or was delivered → confirmation, worded for that channel.
+  // The browser refused to open anything → call buttons, so the guest is never
+  // told a ping happened when it did not.
   if (result.ok) {
+    renderConfirmed(result.channel);
     showPanel(confirmed, confirmedTitle);
     return;
   }
