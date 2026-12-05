@@ -71,54 +71,54 @@ export default function DeskBoard({ rooms, ledger, onOpenEdit }) {
     const share = (value) => (total ? (value / total) * 100 : 0);
 
     return (
-        <section aria-label="Room status board" className="rounded-lg border border-fg/[0.07] bg-shell-850 p-3.5">
+        <section aria-label="Room status board" className="rounded-lg border border-fg/[0.07] bg-shell-850 p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <p className="text-[9.5px] font-bold uppercase tracking-[0.16em] text-fg-subtle">At a glance</p>
-                    <h3 className="mt-0.5 font-display text-[20px] leading-none text-fg">Room board</h3>
+                    <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-fg-muted">At a glance</p>
+                    <h3 className="mt-1 font-display text-[24px] leading-none text-fg">Room board</h3>
                 </div>
-                <div className="flex items-center gap-4 text-right">
+                <div className="flex items-center gap-5 text-right">
                     <div>
-                        <p className="font-display text-[20px] leading-none tabular-nums text-emerald-300">{ready}</p>
-                        <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-fg-subtle">ready to sell</p>
+                        <p className="font-display text-[24px] leading-none tabular-nums text-emerald-300">{ready}</p>
+                        <p className="mt-1 text-[10.5px] font-bold uppercase tracking-[0.12em] text-fg-muted">ready to sell</p>
                     </div>
                     <div>
-                        <p className="font-display text-[20px] leading-none tabular-nums text-rose-300">{needsTurn}</p>
-                        <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-fg-subtle">need turnover</p>
+                        <p className="font-display text-[24px] leading-none tabular-nums text-rose-300">{needsTurn}</p>
+                        <p className="mt-1 text-[10.5px] font-bold uppercase tracking-[0.12em] text-fg-muted">need turnover</p>
                     </div>
                     <div>
-                        <p className="font-display text-[20px] leading-none tabular-nums text-fg">{total}</p>
-                        <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-fg-subtle">suites shown</p>
+                        <p className="font-display text-[24px] leading-none tabular-nums text-fg">{total}</p>
+                        <p className="mt-1 text-[10.5px] font-bold uppercase tracking-[0.12em] text-fg-muted">suites shown</p>
                     </div>
                 </div>
             </div>
 
-            <div className="mt-3 flex h-2 overflow-hidden rounded-full bg-fg/[0.06]" role="img" aria-label={`${ready} of ${total} suites ready`}>
+            <div className="mt-4 flex h-2.5 overflow-hidden rounded-full bg-fg/[0.06]" role="img" aria-label={`${ready} of ${total} suites ready`}>
                 {ORDER.map((key) => counts[key] > 0 ? (
                     <span key={key} className={`${STATUS[key].bar} h-full`} style={{ width: `${share(counts[key])}%` }} title={`${counts[key]} ${STATUS[key].label}`} />
                 ) : null)}
             </div>
 
-            <div className="mt-2 flex flex-wrap gap-1.5">
+            <div className="mt-2.5 flex flex-wrap gap-2">
                 {ORDER.map((key) => (
-                    <span key={key} className="flex items-center gap-1.5 rounded-md border border-fg/[0.07] bg-fg/[0.03] px-2 py-0.5 text-[10px] font-semibold text-fg-muted">
-                        <span className={`h-1.5 w-1.5 rounded-full ${STATUS[key].dot}`} aria-hidden="true"></span>
+                    <span key={key} className="flex items-center gap-2 rounded-md border border-fg/[0.07] bg-fg/[0.03] px-2.5 py-1 text-[12px] font-semibold text-fg-2">
+                        <span className={`h-2 w-2 rounded-full ${STATUS[key].dot}`} aria-hidden="true"></span>
                         {STATUS[key].label}
-                        <span className="tabular-nums text-fg-2">{counts[key]}</span>
+                        <span className="tabular-nums text-fg">{counts[key]}</span>
                     </span>
                 ))}
             </div>
 
-            <div className="mt-3 space-y-2.5">
+            <div className="mt-4 space-y-3.5">
                 {byFloor.map((floor) => (
                     <div key={floor.key}>
-                        <div className="mb-1 flex items-baseline justify-between">
-                            <p className="text-[9.5px] font-bold uppercase tracking-[0.16em] text-fg-subtle">{floor.label}</p>
-                            <p className="text-[9.5px] font-semibold text-fg-subtle">
+                        <div className="mb-1.5 flex items-baseline justify-between">
+                            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-fg-muted">{floor.label}</p>
+                            <p className="text-[11px] font-semibold text-fg-muted">
                                 {floor.clean} clean · {floor.dirty} dirty · {floor.list.length} suites
                             </p>
                         </div>
-                        <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8">
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
                             {floor.list.map((room) => {
                                 const theme = STATUS[room.status] || STATUS.dirty;
                                 return (
@@ -127,23 +127,23 @@ export default function DeskBoard({ rooms, ledger, onOpenEdit }) {
                                         type="button"
                                         onClick={() => onOpenEdit(room.id)}
                                         title={`Suite ${room.id} · ${room.type}${room.wing ? ` · ${room.wing}` : ''}${room.notes ? ` · ${room.notes}` : ''}${owedByRoom[room.id] ? ` · owes $${owedByRoom[room.id].toFixed(2)}` : ''}`}
-                                        className="flex cursor-pointer flex-col gap-0.5 rounded-md border border-fg/[0.08] bg-fg/[0.025] px-2 py-1.5 text-left transition hover:bg-fg/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50"
+                                        className="flex cursor-pointer flex-col gap-1 rounded-md border border-fg/[0.08] bg-fg/[0.025] px-2.5 py-2 text-left transition hover:bg-fg/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50"
                                     >
                                         <span className="flex items-baseline justify-between gap-1">
-                                            <span className="font-display text-[16px] leading-none tabular-nums text-fg">{room.id}</span>
+                                            <span className="font-display text-[19px] leading-none tabular-nums text-fg">{room.id}</span>
                                             {owedByRoom[room.id] ? (
                                                 <span
-                                                    className="flex-shrink-0 rounded bg-rose-500/25 px-1 text-[8.5px] font-bold leading-[13px] tabular-nums text-rose-100 ring-1 ring-inset ring-rose-400/40"
+                                                    className="flex-shrink-0 rounded bg-rose-500/25 px-1.5 text-[10px] font-bold leading-[16px] tabular-nums text-rose-100 ring-1 ring-inset ring-rose-400/40"
                                                     title={`Suite ${room.id} owes $${owedByRoom[room.id].toFixed(2)}`}
                                                 >
                                                     {badgeAmount(owedByRoom[room.id])}
                                                 </span>
                                             ) : (
-                                                <span className={`h-1.5 w-1.5 flex-shrink-0 rounded-full ${theme.dot}`} aria-hidden="true"></span>
+                                                <span className={`h-2 w-2 flex-shrink-0 rounded-full ${theme.dot}`} aria-hidden="true"></span>
                                             )}
                                         </span>
-                                        <span className={`flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.08em] ${theme.text}`}>
-                                            <span className={`h-1 w-1 flex-shrink-0 rounded-full ${theme.dot}`} aria-hidden="true"></span>
+                                        <span className={`flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.06em] ${theme.text}`}>
+                                            <span className={`h-1.5 w-1.5 flex-shrink-0 rounded-full ${theme.dot}`} aria-hidden="true"></span>
                                             <span className="truncate">{theme.label}</span>
                                         </span>
                                     </button>

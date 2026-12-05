@@ -18,13 +18,13 @@
   // Add http://localhost:5173 to ALLOWED_ORIGINS while developing locally.
   "vars": {
     "NTFY_TOPIC": "roomsync_3101_sage_operations_v2",
-    "ALLOWED_ORIGINS": "https://oyo.theroyeffect.com"
+    "ALLOWED_ORIGINS": "https://oyo.theroyeffect.com,http://localhost:5173"
   },
   // Run `wrangler kv namespace create VOICE_KV` and paste the id below
   // before the first `wrangler deploy`. Can reuse the WhatsApp worker's
   // namespace or be its own — either works, this just needs one.
   "kv_namespaces": [
-    { "binding": "VOICE_KV", "id": "REPLACE_WITH_YOUR_KV_NAMESPACE_ID" }
+    { "binding": "VOICE_KV", "id": "8938e77c8e93484b8b5c7acea8741ba9" }
   ]
 
   // Secrets (never put these here — set with `wrangler secret put <NAME>`):

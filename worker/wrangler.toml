@@ -15,13 +15,13 @@ NTFY_TOPIC = "roomsync_3101_sage_operations_v2"
 # Comma-separated origins the dashboard is served from. Browsers on any other
 # site get no CORS headers. (The staff key is the real lock; this is a second one.)
 # Add http://localhost:5173 while developing locally.
-ALLOWED_ORIGINS = "https://oyo.theroyeffect.com"
+ALLOWED_ORIGINS = "https://oyo.theroyeffect.com,http://localhost:5173"
 
 # Run `wrangler kv namespace create WHATSAPP_KV` and paste the returned id
 # below before the first `wrangler deploy`.
 [[kv_namespaces]]
 binding = "WHATSAPP_KV"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "3f0e6e230f0e4374ac68ee147618e46f"
 
 # Secrets (never put these here — set with `wrangler secret put <NAME>`):
 #   TWILIO_ACCOUNT_SID
