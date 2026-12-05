@@ -90,12 +90,15 @@ class SyncService {
             } catch (e) {}
         }
 
-        // Publish to cloud WebSocket topic
-        fetch(POST_URL, {
+        // Publish to cloud WebSocket topic. Resolves true only when the relay
+        // accepted the message, so a caller with something to tell the guest
+        // (a sign-in) can word it from what happened rather than a guess.
+        // Fire-and-forget callers can keep ignoring the result.
+        return fetch(POST_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
-        }).catch(() => {});
+        }).then((response) => response.ok).catch(() => false);
     }
 
     subscribe(listener) {

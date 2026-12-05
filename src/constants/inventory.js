@@ -90,7 +90,10 @@ function sanitizeInventoryRecord(value) {
                 ? startedAt
                 : null,
             // When this room was last changed on any device (newest wins on sync).
-            updatedAt: Number(room.updatedAt) > 0 ? Number(room.updatedAt) : 0
+            updatedAt: Number(room.updatedAt) > 0 ? Number(room.updatedAt) : 0,
+            // When the guest scanned their room card; null until they do, and
+            // cleared again when the suite is checked out or re-set by the desk.
+            signedInAt: Number(room.signedInAt) > 0 ? Number(room.signedInAt) : null
         });
     });
 

@@ -77,7 +77,10 @@ numbers. No login, no app.
 - **Room sign-in cards**: [`sign/arrival-room-cards.pdf`](sign/arrival-room-cards.pdf)
   — 32 cut-out cards, four to a letter page, one QR per suite. Each code opens
   `arrival/?room=<suite>`, so a guest scanning from inside the room signs in for
-  that suite instead of alerting us to "a guest at the front door".
+  that suite instead of alerting us to "a guest at the front door". The tap also
+  marks that suite signed in on the front desk board, over the same sync channel
+  the housekeeping flyers use — so the sign-in is visible even when the WhatsApp
+  draft on the guest's phone is never sent.
 
 Tapping **I’m at the door** swaps in a confirmation state in place — no reload
 and no URL change, so refreshing the page can never send a second alert.

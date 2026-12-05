@@ -518,6 +518,28 @@ export default function App() {
                 showToast(`Early check-in logged for Room ${data.record.roomId}`, "fa-hand-holding-dollar text-emerald-400");
             }
 
+            if (data.type === 'ARRIVAL_SIGNIN' && data.roomId) {
+                // A guest scanned a room card: mark that suite signed in, so the
+                // board shows it even when the WhatsApp draft on their phone was
+                // never sent. `updatedAt` is stamped too, because rooms merge by
+                // it — otherwise the next snapshot from a device that never saw
+                // this sign-in would drop it again.
+                const at = Number(data.signedInAt) > 0 ? Number(data.signedInAt) : Date.now();
+                const now = Date.now();
+                setInventory(prev => {
+                    const nextRooms = prev.rooms.map(r => (
+                        r.id === data.roomId ? { ...r, signedInAt: at, updatedAt: now } : r
+                    ));
+                    roomsRef.current = nextRooms;
+                    return { ...prev, rooms: nextRooms };
+                });
+
+                const timeStr = new Date(at).toLocaleTimeString(langRef.current === 'es' ? 'es-US' : 'en-US', { hour: 'numeric', minute: '2-digit' });
+                playChime(659.25, 0.22);
+                showToast(`Suite ${data.roomId} signed in · ${timeStr}`, 'fa-door-open text-emerald-400');
+                return;
+            }
+
             if (data.type === 'GUEST_REQUEST' && data.roomId) {
                 const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                 const label = data.label || data.requestType || 'Guest request';
@@ -763,7 +785,7 @@ export default function App() {
 
         const updated = rooms.map(r => (
             r.id === reservation.roomId
-                ? { ...r, status: 'occupied', cleaningStartedAt: null }
+                ? { ...r, status: 'occupied', cleaningStartedAt: null, signedInAt: null }
                 : r
         ));
         persistRooms(updated, true);
@@ -905,7 +927,7 @@ export default function App() {
 
         const updated = rooms.map(r => {
             if (r.id === roomId) {
-                return { ...r, status: newStatus, cleaningStartedAt };
+                return { ...r, status: newStatus, cleaningStartedAt, signedInAt: null };
             }
             return r;
         });
@@ -1028,7 +1050,8 @@ export default function App() {
                     ...r,
                     status: 'clean',
                     notes: updatedNotes,
-                    cleaningStartedAt: null
+                    cleaningStartedAt: null,
+                    signedInAt: null
                 };
             }
             return r;
@@ -1065,7 +1088,7 @@ export default function App() {
         // Flip room to dirty and clear notes
         const updated = rooms.map(r => {
             if (r.id === roomId) {
-                return { ...r, status: 'dirty', notes: '', cleaningStartedAt: null };
+                return { ...r, status: 'dirty', notes: '', cleaningStartedAt: null, signedInAt: null };
             }
             return r;
         });
