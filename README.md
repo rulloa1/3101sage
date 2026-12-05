@@ -85,7 +85,7 @@ staff are paged; the page never needs to change.
 
 | Configured? | What the tap does |
 | --- | --- |
-| `ALERT_ENDPOINT` left empty (**default**) | Opens WhatsApp to Tony (713-446-0395) in a new tab, with “Guest at the front door of Galleria Parc, arrived 1:07 AM.” already written. Nothing to set up. |
+| `ALERT_ENDPOINT` left empty (**default**) | Opens WhatsApp to Tony (713-446-0395) in a new tab, with “Guest at the front door of OYO 90631 (3101 Sage Rd), arrived 1:07 AM.” already written. Nothing to set up. |
 | `ALERT_ENDPOINT` set to the Worker URL | The Worker pushes to **both** after-hours numbers (832.834.0203 and 713.446.0395) via WhatsApp Cloud API and/or Telegram. |
 
 If the Worker is unreachable or has no credentials yet (503), the page falls
@@ -116,7 +116,7 @@ Everything above works without it; this is only for a real push.
 ```bash
 cd arrival-worker
 npm install
-npx wrangler deploy          # gives https://galleria-parc-arrival.<account>.workers.dev
+npx wrangler deploy          # gives https://oyo-90631-arrival.<account>.workers.dev
 ```
 
 Then set that URL as `ALERT_ENDPOINT` in `src/arrival/alert.js` and redeploy the
@@ -168,7 +168,7 @@ Optional non-secret settings in `arrival-worker/wrangler.toml`:
   open and WhatsApp refuses free-form text; that is why text is never attempted.
   Create the template in WhatsApp Manager as a **Utility** template, language
   `en_US`, with one body variable —
-  `Guest at the front door of Galleria Parc, arrived {{1}}.` — which the alert
+  `Guest at the front door of OYO 90631 (3101 Sage Rd), arrived {{1}}.` — which the alert
   text fills. If the template is missing or unapproved the send fails and the
   page falls back to the WhatsApp composer; `npx wrangler tail` prints Meta's
   reason.

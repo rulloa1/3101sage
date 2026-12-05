@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import worker, { templateParam } from '../arrival-worker/src/index.js';
 
 const ARRIVED_AT = '2026-12-05T07:07:00Z'; // 1:07 AM in Houston
-const ALERT_TEXT = 'Guest at the front door of Galleria Parc, arrived 1:07 AM.';
+const ALERT_TEXT = 'Guest at the front door of OYO 90631 (3101 Sage Rd), arrived 1:07 AM.';
 
 const ENV = {
     WHATSAPP_ACCESS_TOKEN: 'meta-token',
@@ -101,7 +101,7 @@ test('an alert with no arrivedAt still reads as an arrival at the door', async (
     assert.equal(res.status, 200);
 
     const sent = calls[0].body.template.components[0].parameters[0].text;
-    assert.match(sent, /^Guest at the front door of Galleria Parc, arrived .+\.$/);
+    assert.match(sent, /^Guest at the front door of OYO 90631 \(3101 Sage Rd\), arrived .+\.$/);
 });
 
 // The alert wording is one clean line by construction, so nothing can reach the

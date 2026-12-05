@@ -15,6 +15,7 @@ Fonts are fetched once into scripts/fonts/ if missing (both SIL OFL).
 
 import os
 import sys
+import tempfile
 import urllib.request
 
 import pymupdf
@@ -27,6 +28,7 @@ from reportlab.pdfgen import canvas
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONT_DIR = os.path.join(ROOT, "scripts", "fonts")
 QR_PATH = os.path.join(ROOT, "qr", "arrival-qr.png")
+LOGO_PATH = os.path.join(ROOT, "assets", "oyo-logo.png")
 OUT_DIR = os.path.join(ROOT, "sign")
 
 CREAM = HexColor("#f6f2ec")
@@ -81,6 +83,33 @@ def draw_centered(c, text, font, size, y, color):
     c.drawCentredString(W / 2, y, text)
 
 
+def wordmark_path():
+    """The OYO wordmark with its opaque white box cleared, on a temp path.
+
+    The supplied PNG has no usable transparency, so drawn as-is it would put a
+    white rectangle on the cream paper. Every near-white pixel becomes
+    transparent and the red stays.
+    """
+    pix = pymupdf.Pixmap(LOGO_PATH)
+    if not pix.alpha:
+        pix = pymupdf.Pixmap(pix, 1)
+    for y in range(pix.height):
+        for x in range(pix.width):
+            r, g, b, a = pix.pixel(x, y)
+            if a and r >= 244 and g >= 244 and b >= 244:
+                pix.set_pixel(x, y, (255, 255, 255, 0))
+    out = os.path.join(tempfile.gettempdir(), "oyo-wordmark.png")
+    pix.save(out)
+    return out
+
+
+def draw_wordmark(c, y_bottom, height=26):
+    """The OYO lockup, centred, at its 175:90 proportion."""
+    path = wordmark_path()
+    width = height * 175 / 90
+    c.drawImage(path, W / 2 - width / 2, y_bottom, width=width, height=height, mask="auto")
+
+
 def draw_block(c, lines, font, size, leading, top, color):
     """Left-aligned lines, the block itself centred on the page."""
     width = max(pdfmetrics.stringWidth(line, font, size) for line in lines)
@@ -101,9 +130,9 @@ def build():
     png_path = os.path.join(OUT_DIR, "arrival-door-sheet.png")
 
     c = canvas.Canvas(pdf_path, pagesize=letter)
-    c.setTitle("Galleria Parc Hotel — arriving after hours")
+    c.setTitle("OYO 90631 · 3101 Sage Rd — arriving after hours")
     c.setSubject("Door sheet: after-hours arrivals")
-    c.setAuthor("Galleria Parc Hotel")
+    c.setAuthor("OYO 90631 · 3101 Sage Rd")
 
     # Cream ground
     c.setFillColor(CREAM)
@@ -117,7 +146,7 @@ def build():
     c.rect(44.5, 44.5, W - 89, H - 89, stroke=1, fill=0)
 
     # Wordmark + accent rule
-    draw_tracked(c, "GALLERIA PARC HOTEL", "Sans-Bold", 10.5, 4.4, 676, INK)
+    draw_wordmark(c, 670)
     c.setStrokeColor(ACCENT)
     c.setLineWidth(1)
     c.line(W / 2 - 18, 656, W / 2 + 18, 656)
@@ -165,7 +194,7 @@ def build():
     draw_tracked(c, "NO PHONE, OR NO WHATSAPP?", "Sans-Bold", 10, 2.4, 146, ACCENT)
     draw_centered(c, "Call the desk 832.834.0203   ·   Call security 713.446.0395", "Sans-Bold", 13, 122, INK)
 
-    draw_tracked(c, "AFTER HOURS · SECURITY   ·   HOUSTON, TX", "Sans", 8.6, 1.6, 88, MUTED)
+    draw_tracked(c, "AFTER HOURS · SECURITY   ·   3101 SAGE RD · HOUSTON, TX", "Sans", 8.6, 1.6, 88, MUTED)
 
     c.showPage()
     c.save()

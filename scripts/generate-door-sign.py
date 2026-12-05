@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Print-ready door sign for Galleria Parc after-hours arrivals.
+"""Print-ready door sign for OYO 90631 (3101 Sage Rd) after-hours arrivals.
 
 Renders sign/arrival-door-sign.pdf (vector, embedded fonts) and
 sign/arrival-door-sign.png (300 DPI, letter paper), both with the QR from
@@ -13,6 +13,7 @@ Fonts are fetched once into scripts/fonts/ if missing (both SIL OFL).
 
 import os
 import sys
+import tempfile
 import urllib.request
 
 import pymupdf
@@ -25,6 +26,7 @@ from reportlab.pdfgen import canvas
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONT_DIR = os.path.join(ROOT, "scripts", "fonts")
 QR_PATH = os.path.join(ROOT, "qr", "arrival-qr.png")
+LOGO_PATH = os.path.join(ROOT, "assets", "oyo-logo.png")
 OUT_DIR = os.path.join(ROOT, "sign")
 
 CREAM = HexColor("#f6f2ec")
@@ -78,6 +80,33 @@ def draw_centered(c, text, font, size, y, color):
     c.drawCentredString(W / 2, y, text)
 
 
+def wordmark_path():
+    """The OYO wordmark with its opaque white box cleared, on a temp path.
+
+    The supplied PNG has no usable transparency, so drawn as-is it would put a
+    white rectangle on the cream paper. Every near-white pixel becomes
+    transparent and the red stays.
+    """
+    pix = pymupdf.Pixmap(LOGO_PATH)
+    if not pix.alpha:
+        pix = pymupdf.Pixmap(pix, 1)
+    for y in range(pix.height):
+        for x in range(pix.width):
+            r, g, b, a = pix.pixel(x, y)
+            if a and r >= 244 and g >= 244 and b >= 244:
+                pix.set_pixel(x, y, (255, 255, 255, 0))
+    out = os.path.join(tempfile.gettempdir(), "oyo-wordmark.png")
+    pix.save(out)
+    return out
+
+
+def draw_wordmark(c, y_bottom, height=26):
+    """The OYO lockup, centred, at its 175:90 proportion."""
+    path = wordmark_path()
+    width = height * 175 / 90
+    c.drawImage(path, W / 2 - width / 2, y_bottom, width=width, height=height, mask="auto")
+
+
 def build():
     ensure_fonts()
     if not os.path.exists(QR_PATH):
@@ -88,8 +117,8 @@ def build():
     png_path = os.path.join(OUT_DIR, "arrival-door-sign.png")
 
     c = canvas.Canvas(pdf_path, pagesize=letter)
-    c.setTitle("Galleria Parc Hotel — arriving after hours")
-    c.setAuthor("Galleria Parc Hotel")
+    c.setTitle("OYO 90631 · 3101 Sage Rd — arriving after hours")
+    c.setAuthor("OYO 90631 · 3101 Sage Rd")
 
     # Cream ground
     c.setFillColor(CREAM)
@@ -105,15 +134,15 @@ def build():
     top = H - 128
 
     # Wordmark
-    draw_tracked(c, "GALLERIA PARC HOTEL", "Sans-Bold", 10.5, 4.4, top, INK)
+    draw_wordmark(c, 648)
 
     # Small accent rule under the wordmark
     c.setStrokeColor(ACCENT)
     c.setLineWidth(1)
-    c.line(W / 2 - 18, top - 22, W / 2 + 18, top - 22)
+    c.line(W / 2 - 18, 632, W / 2 + 18, 632)
 
     # Kicker
-    draw_tracked(c, "ARRIVING AFTER HOURS?", "Sans", 11.5, 3.4, top - 62, ACCENT)
+    draw_tracked(c, "ARRIVING AFTER HOURS?", "Sans", 11.5, 3.4, top - 66, ACCENT)
 
     # Serif headline
     draw_centered(c, "Scan here and we’ll", "Serif", 33, top - 106, INK)

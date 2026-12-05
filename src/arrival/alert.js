@@ -28,10 +28,10 @@ const TONY = '17134460395';
 
 const DELIVERY_TIMEOUT_MS = 9000;
 
-/** "Guest at the front door of Galleria Parc, arrived 1:07 AM." */
+/** "Guest at the front door of OYO 90631 (3101 Sage Rd), arrived 1:07 AM." */
 export function buildAlertMessage(at = new Date()) {
   const time = at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-  return `Guest at the front door of Galleria Parc, arrived ${time}.`;
+  return `Guest at the front door of OYO 90631 (3101 Sage Rd), arrived ${time}.`;
 }
 
 function withTimeout(ms) {

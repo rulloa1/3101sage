@@ -1,4 +1,4 @@
-// GALLERIA PARC — AFTER-HOURS ARRIVAL ALERT
+// OYO 90631 · 3101 SAGE RD — AFTER-HOURS ARRIVAL ALERT
 //
 // A tiny Cloudflare Worker so the static arrival page (GitHub Pages) can push
 // "a guest is at the door" to the after-hours phones. The page itself needs no
@@ -116,7 +116,7 @@ function houstonTime(iso) {
 }
 
 function alertText(iso) {
-  return `Guest at the front door of Galleria Parc, arrived ${houstonTime(iso)}.`;
+  return `Guest at the front door of OYO 90631 (3101 Sage Rd), arrived ${houstonTime(iso)}.`;
 }
 
 function alertNumbers(env) {
@@ -138,7 +138,7 @@ export function templateParam(text) {
 // window is open and free-form text is refused (131047). A pre-approved
 // template is the only thing that gets delivered, so this always sends one:
 // `arrival_alert` by default, whose body is
-//   "Guest at the front door of Galleria Parc, arrived {{1}}."
+//   "Guest at the front door of OYO 90631 (3101 Sage Rd), arrived {{1}}."
 // with the alert text as its single parameter. A template that is missing, not
 // yet approved, or has a different variable count fails the send; Meta's reason
 // is logged for `npx wrangler tail`.
@@ -264,7 +264,7 @@ export default {
     if (url.pathname === '/' || url.pathname === '/alert') {
       if (request.method !== 'POST') {
         return cors(
-          json({ ok: true, service: 'galleria-parc-arrival', hint: 'POST /alert' }),
+          json({ ok: true, service: 'oyo-90631-arrival', hint: 'POST /alert' }),
           request,
           env,
         );

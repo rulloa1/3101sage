@@ -1,4 +1,4 @@
-/* Galleria Parc — after-hours arrivals.
+/* OYO 90631 · 3101 Sage Rd — after-hours arrivals.
    Mobile-first, single column. One accent (#7d6035), cream ground, white cards. */
 
 :root {
@@ -40,7 +40,7 @@ body {
 
 /* Header */
 .bar {
-  align-items: baseline;
+  align-items: center;
   display: flex;
   gap: 12px;
   justify-content: space-between;
@@ -52,6 +52,15 @@ body {
   font-weight: 600;
   letter-spacing: 0.22em;
   text-transform: uppercase;
+}
+
+/* The supplied wordmark is red on an opaque white box; multiply drops the box
+   into the cream ground without recolouring the mark. */
+.brand-logo {
+  display: block;
+  height: 17px;
+  mix-blend-mode: multiply;
+  width: auto;
 }
 
 .bar-note {
