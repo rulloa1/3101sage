@@ -139,6 +139,19 @@ environment only and never printed; `--to` overrides `WHATSAPP_TEST_TO`,
 `--version` overrides the default `v25.0`, and `WHATSAPP_PHONE_NUMBER_ID`
 defaults to the project's test number ID.
 
+Once `arrival_alert` is approved, prove the template itself before deploying:
+
+```bash
+WHATSAPP_ACCESS_TOKEN=... WHATSAPP_TEST_TO=15551234567 \
+  node scripts/whatsapp-test.mjs --template arrival_alert
+```
+
+`--template` sends that template with its single body parameter, defaulting to
+the real alert wording in Houston time; `--text "..."` sends your own wording
+and `--lang` overrides `en_US`. Templates without variables, like `hello_world`,
+are still sent with no parameters. The payload shape the Worker sends is pinned
+by `tests/arrival-worker.test.js` (`npm test`).
+
 Optional non-secret settings in `arrival-worker/wrangler.toml`:
 
 - `ALLOWED_ORIGINS` — which sites may POST an alert (defaults to the GitHub
