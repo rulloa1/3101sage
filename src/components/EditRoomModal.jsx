@@ -26,6 +26,7 @@ export default function EditRoomModal({
     room,
     onClose,
     onSave,
+    onMoveGuest,
     currentLang
 }) {
     const [pendingStatus, setPendingStatus] = useState('dirty');
@@ -240,7 +241,17 @@ export default function EditRoomModal({
                     </div>
                 </div>
 
-                <div className="flex justify-end gap-2 pt-3 border-t border-fg/[0.07]">
+                <div className="flex flex-wrap justify-end gap-2 pt-3 border-t border-fg/[0.07]">
+                    {onMoveGuest && room.status === 'occupied' && (
+                        <button
+                            type="button"
+                            onClick={() => onMoveGuest(room.id)}
+                            className="mr-auto flex min-h-10 cursor-pointer items-center gap-1.5 rounded-md border border-fg/[0.12] bg-fg/[0.05] px-3 py-2 text-[11px] font-semibold text-fg-2 transition hover:bg-fg/[0.09]"
+                        >
+                            <i className="fa-solid fa-right-left" aria-hidden="true"></i>
+                            {spanish ? 'Mover huésped' : 'Move guest'}
+                        </button>
+                    )}
                     <button 
                         type="button" 
                         onClick={onClose} 

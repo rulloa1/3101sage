@@ -30,7 +30,9 @@ export default function RoomListModal({
     isOpen,
     onClose,
     inventory,
-    onImport
+    onImport,
+    oyoRoomsMissing = 0,
+    onAddOyoRooms
 }) {
     const [text, setText] = useState('');
     const [fileName, setFileName] = useState('');
@@ -107,6 +109,22 @@ export default function RoomListModal({
                         <i className="fa-solid fa-xmark"></i>
                     </button>
                 </div>
+
+                {onAddOyoRooms && oyoRoomsMissing > 0 && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-fg/[0.1] bg-fg/[0.04] p-3.5">
+                        <div className="min-w-0">
+                            <p className="text-[12px] font-bold text-fg">OYO garage rooms</p>
+                            <p className="mt-0.5 text-[11px] leading-relaxed text-fg-muted">
+                                Adds {oyoRoomsMissing} rooms, numbered 101–110 through 501–510, next to the Sage Rd suites. Rooms already on the list are left as they are.
+                            </p>
+                        </div>
+                        <button type="button" onClick={onAddOyoRooms}
+                            className="flex min-h-10 cursor-pointer items-center gap-1.5 rounded-md bg-brand-600 px-3.5 py-2 text-[11.5px] font-bold text-white transition hover:bg-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400">
+                            <i className="fa-solid fa-circle-plus" aria-hidden="true"></i>
+                            Add {oyoRoomsMissing} rooms
+                        </button>
+                    </div>
+                )}
 
                 <div className="rounded-md border border-brass-400/30 border-l-2 border-l-brass-400 bg-brass-500/[0.08] p-3.5 text-[11px] leading-relaxed text-brass-200">
                     Include the current status of each suite. Loading the list replaces the current room inventory.

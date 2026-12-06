@@ -1,3 +1,5 @@
+import { normaliseTransfers } from './transferService.js';
+
 // DIRECT RESERVATIONS
 // Bookings the property controls itself, independent of OYO. Every entry
 // carries a `source` so that when real OYO extranet sync exists, synced
@@ -51,7 +53,9 @@ export function emptyReservation() {
         waitingForKeyAt: null,
         keyEtaMinutes: null,
         checkedInAt: null,
-        checkedOutAt: null
+        checkedOutAt: null,
+        // Room moves, kept for 3101's own records only (see transferService).
+        transfers: []
     };
 }
 
@@ -76,7 +80,8 @@ function normalise(raw) {
         keyEtaMinutes: Number.isInteger(raw.keyEtaMinutes) && raw.keyEtaMinutes >= 0 && raw.keyEtaMinutes <= 1440
             ? raw.keyEtaMinutes : null,
         checkedInAt: raw.checkedInAt ? Number(raw.checkedInAt) : null,
-        checkedOutAt: raw.checkedOutAt ? Number(raw.checkedOutAt) : null
+        checkedOutAt: raw.checkedOutAt ? Number(raw.checkedOutAt) : null,
+        transfers: normaliseTransfers(raw.transfers)
     };
 }
 

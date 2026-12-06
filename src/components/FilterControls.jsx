@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { PROPERTIES } from '../constants/properties';
 
 export default function FilterControls({
     currentFloor,
@@ -7,6 +8,9 @@ export default function FilterControls({
     currentWing,
     setWing,
     wings,
+    currentProperty = 'ALL',
+    setProperty,
+    propertyCounts,
     currentStatusFilter,
     resetFilters,
     onWalkInMatch,
@@ -69,6 +73,22 @@ export default function FilterControls({
                     ))}
                 </div>
             </div>
+            {setProperty && propertyCounts && propertyCounts.sage > 0 && propertyCounts.oyo > 0 && (
+                <div role="group" aria-label={spanish ? 'Propiedad' : 'Property'} className="mb-3 flex w-full flex-wrap gap-1 rounded-lg bg-fg/[0.05] p-1 sm:w-auto sm:inline-flex">
+                    {[{ id: 'ALL', label: spanish ? 'Ambas propiedades' : 'Both properties', count: propertyCounts.sage + propertyCounts.oyo },
+                      ...PROPERTIES.map(p => ({ id: p.id, label: spanish ? p.label.es : p.label.en, count: propertyCounts[p.id] }))
+                    ].map(option => {
+                        const active = currentProperty === option.id;
+                        return (
+                            <button key={option.id} type="button" aria-pressed={active}
+                                onClick={() => setProperty(option.id)}
+                                className={`min-h-10 flex-1 cursor-pointer rounded-md px-3 py-1.5 text-[11.5px] font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 sm:flex-none ${active ? 'bg-brand-600 text-white' : 'text-fg-muted hover:bg-fg/[0.06] hover:text-fg'}`}>
+                                {option.label} <span className="tabular-nums opacity-80">({option.count})</span>
+                            </button>
+                        );
+                    })}
+                </div>
+            )}
             <div className="flex flex-wrap items-center gap-2">
                 <div className="flex max-w-full flex-wrap items-center gap-1 rounded-lg bg-fg/[0.05] p-1" role="group" aria-label={dict.houseFloorSelect}>
                     {['ALL', ...floors].map((floor) => {

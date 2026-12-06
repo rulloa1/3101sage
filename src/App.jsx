@@ -20,6 +20,9 @@ import AddRoomModal from './components/AddRoomModal';
 import CheckInModal from './components/CheckInModal';
 import DeskCopilotView from './components/DeskCopilotView';
 import { quoteStay, walkInReservationFields } from './services/checkInService';
+import { propertyOf, createOyoGarageRooms, addMissingRooms, countByProperty } from './constants/properties';
+import { transferGuest } from './services/transferService';
+import MoveGuestModal from './components/MoveGuestModal';
 import CheckoutLog from './components/CheckoutLog';
 import CashLedgerView from './components/CashLedgerView';
 import DeskBoard from './components/DeskBoard';
@@ -124,6 +127,20 @@ export default function App() {
 
     const [currentFloor, setCurrentFloor] = useState('ALL');
     const [currentWing, setCurrentWing] = useState('ALL');
+    // Which property the desk is looking at: ALL, 'sage' (suites 1–32) or
+    // 'oyo' (garage rooms 101–510). Kept per device; it is a view, not data.
+    const [currentProperty, setCurrentPropertyState] = useState(() => {
+        try {
+            const saved = localStorage.getItem('sage_property_view');
+            return saved === 'sage' || saved === 'oyo' ? saved : 'ALL';
+        } catch (e) { return 'ALL'; }
+    });
+    const setCurrentProperty = useCallback((value) => {
+        setCurrentPropertyState(value);
+        setCurrentFloor('ALL');
+        setCurrentWing('ALL');
+        try { localStorage.setItem('sage_property_view', value); } catch (e) {}
+    }, []);
     const [currentStatusFilter, setCurrentStatusFilter] = useState('ALL');
     const [searchQuery, setSearchQuery] = useState('');
     const [activeView, setActiveView] = useState('desk');
@@ -1053,6 +1070,44 @@ export default function App() {
         showToast(`Room ${newRoom.id} added to inventory!`, 'fa-circle-plus text-amber-500');
     };
 
+    // Adds the 50 OYO garage rooms (101–510) next to the Sage Rd suites without
+    // touching any room already on the list. Safe to run twice.
+    const oyoRoomsMissing = useMemo(() => addMissingRooms(rooms, createOyoGarageRooms()).added, [rooms]);
+    const handleAddOyoRooms = () => {
+        const { rooms: updated, added } = addMissingRooms(rooms, createOyoGarageRooms());
+        if (!added) return;
+        if (inventory.source === 'imported') {
+            persistRooms(updated, true);
+        } else {
+            handleImportRoomList(updated, 'OYO garage rooms');
+        }
+        setIsRoomListOpen(false);
+        playChime(659.25, 0.25);
+        showToast(`Added ${added} OYO garage rooms (101–510)`, 'fa-circle-plus text-amber-500');
+    };
+
+    // Room moves (either property, or across). Kept in 3101's own records:
+    // the reservation's transfer history and both folios. Nothing goes to OYO.
+    const [moveRoomId, setMoveRoomId] = useState(null);
+    const closeMove = useCallback(() => setMoveRoomId(null), []);
+    const handleMoveGuest = ({ fromId, toId, reason, note }) => {
+        const out = transferGuest({
+            rooms: roomsRef.current,
+            reservations: reservationsRef.current,
+            ledger: ledgerRef.current,
+            fromId, toId, reason, note
+        });
+        if (out.error) return out;
+        persistRooms(out.rooms, true);
+        applyReservations(out.reservations);
+        applyLedger(out.ledger);
+        setMoveRoomId(null);
+        setEditModalRoomId(null);
+        playChime(659.25, 0.25);
+        showToast(`${out.guest || 'Guest'} moved — room ${fromId} → ${toId}`, 'fa-right-left text-emerald-400');
+        return out;
+    };
+
     const handleChangeStatusDirect = (roomId, newStatus) => {
         const target = rooms.find(r => r.id === roomId);
         if (!target) return;
@@ -1272,17 +1327,25 @@ export default function App() {
     };
 
     // 6. FILTER LOGIC
+    const propertyCounts = useMemo(() => countByProperty(rooms), [rooms]);
+    const activeProperty = currentProperty !== 'ALL' && propertyCounts[currentProperty] > 0 ? currentProperty : 'ALL';
+
+    const propertyRooms = useMemo(
+        () => (activeProperty === 'ALL' ? rooms : rooms.filter(r => propertyOf(r) === activeProperty)),
+        [rooms, activeProperty]
+    );
+
     const floors = useMemo(() => {
-        const unique = [...new Set(rooms.map(r => String(r.floor)))];
+        const unique = [...new Set(propertyRooms.map(r => String(r.floor)))];
         return unique.sort((a, b) => Number(a) - Number(b));
-    }, [rooms]);
+    }, [propertyRooms]);
 
     const wings = useMemo(() => {
-        return [...new Set(rooms.map(r => r.wing).filter(Boolean))].sort();
-    }, [rooms]);
+        return [...new Set(propertyRooms.map(r => r.wing).filter(Boolean))].sort();
+    }, [propertyRooms]);
 
     const filteredRooms = useMemo(() => {
-        return rooms.filter(r => {
+        return propertyRooms.filter(r => {
             const matchFloor = currentFloor === 'ALL' || String(r.floor) === String(currentFloor);
             const matchWing = currentWing === 'ALL' || r.wing === currentWing;
             const matchStatus = currentStatusFilter === 'ALL' ||
@@ -1296,7 +1359,7 @@ export default function App() {
 
             return matchFloor && matchWing && matchStatus && matchSearch;
         });
-    }, [rooms, currentFloor, currentWing, currentStatusFilter, searchQuery]);
+    }, [propertyRooms, currentFloor, currentWing, currentStatusFilter, searchQuery]);
 
     const activeQcRoom = useMemo(() => rooms.find(r => r.id === qcModalRoomId), [rooms, qcModalRoomId]);
     const activeEditRoom = useMemo(() => rooms.find(r => r.id === editModalRoomId), [rooms, editModalRoomId]);
@@ -1396,12 +1459,15 @@ export default function App() {
                                 currentWing={currentWing}
                                 setWing={setCurrentWing}
                                 wings={wings}
+                                currentProperty={activeProperty}
+                                setProperty={setCurrentProperty}
+                                propertyCounts={propertyCounts}
                                 currentStatusFilter={currentStatusFilter}
                                 resetFilters={handleResetFilters}
                                 onWalkInMatch={handleWalkInMatch}
                                 onOpenAddRoom={() => setIsAddRoomOpen(true)}
                                 onOpenQuickCheckIn={() => setCheckInDraft({ open: true, roomId: null })}
-                                rooms={rooms}
+                                rooms={propertyRooms}
                                 searchQuery={searchQuery}
                                 onSearch={setSearchQuery}
                                 roomLayout={roomLayout}
@@ -1423,7 +1489,7 @@ export default function App() {
                                         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                                             <h2 className="text-xl font-extrabold tracking-tight text-fg">{currentLang === 'es' ? 'Inventario de habitaciones' : 'Room inventory'}</h2>
                                             <span role="status" className="text-[11.5px] font-semibold text-fg-muted">
-                                                {filteredRooms.length} / {rooms.length} {currentLang === 'es' ? 'habitaciones' : 'rooms shown'}
+                                                {filteredRooms.length} / {propertyRooms.length} {currentLang === 'es' ? 'habitaciones' : 'rooms shown'}
                                             </span>
                                         </div>
                                         {roomLayout === 'board' ? (
@@ -1706,7 +1772,19 @@ export default function App() {
                 room={activeEditRoom}
                 onClose={() => setEditModalRoomId(null)}
                 onSave={handleSaveEdit}
+                onMoveGuest={(id) => setMoveRoomId(id)}
                 currentLang={currentLang}
+            />
+
+            <MoveGuestModal
+                isOpen={moveRoomId != null}
+                fromRoom={rooms.find(r => r.id === moveRoomId)}
+                rooms={rooms}
+                ledger={ledger}
+                guestName={(reservations.find(r => r.roomId === moveRoomId && r.status === 'checked-in')?.guestName) || getFolio(ledger, moveRoomId).guest}
+                currentLang={currentLang}
+                onClose={closeMove}
+                onMove={handleMoveGuest}
             />
 
             <RoomListModal
@@ -1714,6 +1792,8 @@ export default function App() {
                 onClose={() => setIsRoomListOpen(false)}
                 inventory={inventory}
                 onImport={handleImportRoomList}
+                oyoRoomsMissing={oyoRoomsMissing}
+                onAddOyoRooms={handleAddOyoRooms}
             />
 
             <HousekeepingRequestFlyers
