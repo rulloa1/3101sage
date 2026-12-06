@@ -119,3 +119,11 @@ test('hub limits guest requests per address and in total', () => {
     for (let i = 0; i < 200; i++) if (hub.allowGuest(`10.0.0.${i}`, 5_000_000)) total++;
     assert.equal(total, 120);
 });
+
+test('a room-card sign-in is accepted with only the suite and a sane time', () => {
+    const now = 10_000_000;
+    const ok = buildGuestRequest({ type: 'ARRIVAL_SIGNIN', roomId: 6, signedInAt: now - 1000, note: 'x' }, now);
+    assert.deepEqual(ok, { type: 'ARRIVAL_SIGNIN', roomId: 6, signedInAt: now - 1000 });
+    assert.equal(buildGuestRequest({ type: 'ARRIVAL_SIGNIN', roomId: 6, signedInAt: 1 }, now).signedInAt, now);
+    assert.equal(buildGuestRequest({ type: 'ARRIVAL_SIGNIN', roomId: 'abc' }, now), null);
+});

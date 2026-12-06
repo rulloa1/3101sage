@@ -8,7 +8,10 @@ globalThis.window = { location: { origin: 'https://example.test', pathname: '/ar
 globalThis.fetch = async (url, options) => {
   posted.push({ url, payload: JSON.parse(options.body) });
   if (globalThis.__relayThrows) throw new Error('offline');
-  return { ok: globalThis.__relayOk !== false };
+  // __oldWorker: the Worker predates the guest route and answers 401.
+  if (globalThis.__oldWorker && String(url).includes('workers.dev')) return { ok: false, status: 401 };
+  const ok = globalThis.__relayOk !== false;
+  return { ok, status: ok ? 200 : 500 };
 };
 
 const { sendSignIn, SIGNIN_TYPE } = await import('../src/arrival/signin.js');
@@ -17,15 +20,16 @@ test.beforeEach(() => {
   posted.length = 0;
   delete globalThis.__relayOk;
   delete globalThis.__relayThrows;
+  delete globalThis.__oldWorker;
 });
 
-test('a room sign-in publishes the suite and the time it happened', async () => {
+test('a room sign-in goes to the Worker guest route with the suite and the time', async () => {
   const at = new Date('2026-12-05T07:07:00Z');
   assert.equal(await sendSignIn(6, at), true);
 
   assert.equal(posted.length, 1);
   const { payload, url } = posted[0];
-  assert.equal(url, 'https://ntfy.sh/roomsync_3101_sage_operations_v2');
+  assert.equal(url, 'https://roomsync-whatsapp.royscompany.workers.dev/guest/request');
   assert.equal(payload.type, SIGNIN_TYPE);
   assert.equal(payload.roomId, 6);
   assert.equal(typeof payload.roomId, 'number');
@@ -45,4 +49,14 @@ test('a relay that rejects or fails reports false, so the page cannot claim a si
 
   globalThis.__relayThrows = true;
   assert.equal(await sendSignIn(12), false);
+});
+
+test('with a Worker that predates the guest route, the sign-in falls back to the old channel', async () => {
+  globalThis.__oldWorker = true;
+  const at = new Date('2026-12-05T08:00:00Z');
+  assert.equal(await sendSignIn(7, at), true);
+  const relayed = posted.find((p) => p.url.startsWith('https://ntfy.sh/'));
+  assert.ok(relayed, 'sent over the old channel');
+  assert.equal(relayed.payload.type, SIGNIN_TYPE);
+  assert.equal(relayed.payload.roomId, 7);
 });

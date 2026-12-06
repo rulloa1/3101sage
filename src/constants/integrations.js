@@ -8,9 +8,7 @@
 // used at all.
 // A build can also set it with the VITE_WORKER_URL environment variable.
 const FROM_BUILD = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_WORKER_URL) || '';
-// Left as the placeholder, the Messages view explains what's missing instead
-// of silently failing every fetch, and sync stays on ntfy.sh.
-export const WHATSAPP_API_BASE = (FROM_BUILD || 'https://roomsync-whatsapp.YOUR-SUBDOMAIN.workers.dev').replace(/\/+$/, '');
+export const WHATSAPP_API_BASE = (FROM_BUILD || 'https://roomsync-whatsapp.royscompany.workers.dev').replace(/\/+$/, '');
 
 export function isWhatsAppConfigured() {
     return Boolean(WHATSAPP_API_BASE) && !WHATSAPP_API_BASE.includes('YOUR-SUBDOMAIN');

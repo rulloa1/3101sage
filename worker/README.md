@@ -119,7 +119,7 @@ https://roomsync-whatsapp.<your-subdomain>.workers.dev/twilio/webhook
 ```
 Method: `HTTP POST`.
 
-### 4. Point the dashboard at the Worker
+### Point the dashboard at the Worker
 In GitHub: **Settings → Secrets and variables → Actions → Variables → New repository variable**,
 name `VITE_WORKER_URL`, value the Worker URL from step 2. Then re-run the
 **Deploy RoomSync React to GitHub Pages** workflow (Actions tab → Run workflow).
@@ -129,8 +129,6 @@ From that deploy on, the app syncs only through the Worker; ntfy.sh is no
 longer used. Each device then needs the staff key once: tap the sync
 indicator (tower icon, top bar) and enter it. A device without the key keeps
 working on its own but doesn't sync. The same key unlocks Messages.
-### Point the dashboard at the Worker
-In `src/constants/integrations.js`, set `WHATSAPP_API_BASE` to the same Worker URL from step 2, then rebuild/redeploy the main app.
 
 ### Allowed origins
 `ALLOWED_ORIGINS` in `wrangler.toml` lists the sites the dashboard is served from
@@ -143,10 +141,9 @@ Add `http://localhost:5173` while developing locally.
 | `GET /meta/webhook` | Meta verify token (`META_VERIFY_TOKEN`) |
 | `POST /meta/webhook` | Meta request signature (`META_APP_SECRET`) |
 | `POST /twilio/webhook` | Twilio request signature (Auth Token) |
-| `GET /conversations`, `GET /messages`, `POST /send`, `POST /conversations/tag`, `GET /sync/check` | `Authorization: Bearer <STAFF_API_KEY>` |
+| `GET /conversations`, `GET /messages`, `GET /reservations`, `POST /send`, `POST /conversations/tag`, `GET /sync/check` | `Authorization: Bearer <STAFF_API_KEY>` |
 | `GET /sync/ws` (live sync socket) | Staff key, sent as a WebSocket subprotocol; origin must be in `ALLOWED_ORIGINS` |
-| `POST /guest/request` (QR flyers) | Open (guests have no key). Only the six flyer request types for a room number; the Worker rebuilds the message itself, and allows 8 per address and 120 in total per 10 minutes |
-| `GET /conversations`, `GET /messages`, `GET /reservations`, `POST /send`, `POST /conversations/tag` | `Authorization: Bearer <STAFF_API_KEY>` |
+| `POST /guest/request` (QR flyers, room-card sign-ins) | Open (guests have no key). Only the six flyer request types or a sign-in, for a room number; the Worker rebuilds the message itself, and allows 8 per address and 120 in total per 10 minutes |
 
 The sync relay (`SyncHub`, a Durable Object) stores nothing: it only passes
 messages between connected devices. Each device keeps its own copy and merges
