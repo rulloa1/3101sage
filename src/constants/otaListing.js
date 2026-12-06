@@ -78,16 +78,19 @@ export const LISTING_CHECKS = [
         label: 'Galleria distance',
         status: 'wrong',
         listingSays: '“just a 10-minute drive from the Galleria shopping mall”',
+        // 0.256 mi straight line, from the pin in the listing URL
+        // (29.73487, -95.4666) to The Galleria's OpenStreetMap entrance
+        // (29.7379616, -95.4642783, 5085 Westheimer Rd).
         onSite:
-            'The listing’s own coordinates sit about half a mile from the mall — roughly a 3-minute drive. The copy sells the location short on the one thing the property is named after.'
+            'The listing’s own pin is 0.26 mi from The Galleria’s mapped entrance on Westheimer — about a 2-minute drive, not 10. The copy sells the location short on the one thing the property is named after.'
     },
     {
         id: 'rooms',
         label: 'Room types',
         status: 'wrong',
-        listingSays: '“Full bed with Twin”, “Queen Bed”, “2 Queen Beds” — all 150 sq ft, each tagged “King Sized Bed”',
+        listingSays: '“Full bed with Twin”, “Queen Bed”, “2 Queen Beds”, each “150 sqft approx”, each tagged “King Sized Bed”',
         onSite:
-            'The desk board sells 1BR Queen, 2-Queen, 2BR 2-Queen, Studio Queen and Accessible Queen suites. None of those names appear on the listing, and a 2-bedroom suite is not 150 sq ft.'
+            'The desk board sells 1BR Queen, 2-Queen, 2BR 2-Queen, Studio Queen and Accessible Queen suites; none of those names appear on the listing, and its “150 sqft approx” is the same figure for all three room types it sells.'
     },
     {
         id: 'amenities',

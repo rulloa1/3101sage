@@ -175,7 +175,10 @@ export default function AuditView({ onOpenMemo }) {
                         <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-fg-muted">Suite Mix</div>
                         <ul className="text-[11px] font-bold text-fg-2 mt-1 space-y-0.5 list-disc list-inside">
                             {OTA_LISTING.roomTypes.map(roomType => (
-                                <li key={roomType.name}>{roomType.name} <span className="font-medium text-fg-muted">{roomType.size}</span></li>
+                                <li key={roomType.name}>
+                                    {roomType.name}
+                                    <span className="block text-[10px] font-medium text-fg-muted">{roomType.size}</span>
+                                </li>
                             ))}
                         </ul>
                         <div className="mt-1 text-[10px] text-fg-muted">As named on the listing</div>
@@ -184,20 +187,10 @@ export default function AuditView({ onOpenMemo }) {
 
                 {/* What the listing claims, checked against the building */}
                 <div className="space-y-3 border-t border-fg/10 pt-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h4 className="flex items-center gap-2 font-display text-[18px] leading-tight text-fg">
-                            <i className="fa-solid fa-clipboard-check text-[14px] text-amber-400"></i>
-                            <span>Listing audit — what the page says vs. the building</span>
-                        </h4>
-                        <a
-                            href={OTA_LISTING.sourceUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-[10.5px] font-semibold text-fg-muted underline decoration-fg/30 underline-offset-2 transition hover:text-fg"
-                        >
-                            Read the listing yourself
-                        </a>
-                    </div>
+                    <h4 className="flex items-start gap-2 font-display text-[18px] leading-tight text-fg">
+                        <i className="fa-solid fa-clipboard-check mt-1 text-[14px] text-amber-400"></i>
+                        <span>Listing audit — what the page says vs. the building</span>
+                    </h4>
                     <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
                         {LISTING_CHECKS.map(check => {
                             const tone = check.status === 'match'
@@ -224,8 +217,16 @@ export default function AuditView({ onOpenMemo }) {
                         })}
                     </div>
                     <p className="text-[10px] leading-relaxed text-fg-muted">
-                        Read from <span className="text-fg-3">{OTA_LISTING.sourceUrl.replace('https://www.', '')}</span> on {capturedOn}.
-                        Rate, rating and sold-out state move daily, so treat this as a dated snapshot, not a live feed.
+                        Read from{' '}
+                        <a
+                            href={OTA_LISTING.sourceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-fg-3 underline decoration-fg/30 underline-offset-2 transition hover:text-fg"
+                        >
+                            oyorooms.com/us/{OTA_LISTING.propertyId}
+                        </a>{' '}
+                        on {capturedOn}. Rate, rating and sold-out state move daily, so treat this as a dated snapshot, not a live feed.
                         The fix list is in the remediation plan below.
                     </p>
                 </div>
