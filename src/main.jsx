@@ -8,6 +8,10 @@ import TenantBalance from './components/TenantBalance';
 import GuestRequestPage from './components/GuestRequestPage';
 import { statementFromHash } from './services/folioService';
 import './index.css';
+import { IS_OYO } from './constants/brand';
+
+// Brand accent: OYO red by default, the independent palette after the switch.
+if (!IS_OYO) document.documentElement.classList.add('brand-independent');
 
 // A guest link / QR carries just enough in the URL fragment to render a
 // read-only or write-only page instead of spinning up the operations

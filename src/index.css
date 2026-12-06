@@ -2,6 +2,24 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Brand accent. OYO red (#ee2e24 family) is the default while the property is
+   an OYO franchise; 500 and 600 are tuned so white text on them passes WCAG AA
+   (4.6:1 and 5.3:1). html.brand-independent swaps back to the warm brown. */
+:root {
+    --brand-300: 255 158 152;
+    --brand-400: 255 106 98;
+    --brand-500: 227 36 27;
+    --brand-600: 209 32 26;
+    --brand-700: 163 21 15;
+}
+html.brand-independent {
+    --brand-300: 219 179 165;
+    --brand-400: 198 145 128;
+    --brand-500: 173 117 99;
+    --brand-600: 137 92 78;
+    --brand-700: 113 74 64;
+}
+
 /* Theme palette. Light (bone, white cards, ink text — the original look) is
    the default; html.theme-dark restores the dark operations shell. Values are
    "R G B" so Tailwind opacity modifiers keep working. */
@@ -319,8 +337,8 @@ html.theme-light .text-fuchsia-100:not(.theme-dark-scope *), html.theme-light .h
 html.theme-light .text-fuchsia-200:not(.theme-dark-scope *), html.theme-light .hover\:text-fuchsia-200:hover:not(.theme-dark-scope *) { color: #86198f; }
 html.theme-light .text-fuchsia-300:not(.theme-dark-scope *), html.theme-light .hover\:text-fuchsia-300:hover:not(.theme-dark-scope *) { color: #a21caf; }
 html.theme-light .text-fuchsia-400:not(.theme-dark-scope *), html.theme-light .hover\:text-fuchsia-400:hover:not(.theme-dark-scope *) { color: #a21caf; }
-html.theme-light .text-brand-300:not(.theme-dark-scope *), html.theme-light .hover\:text-brand-300:hover:not(.theme-dark-scope *) { color: #714a40; }
-html.theme-light .text-brand-400:not(.theme-dark-scope *), html.theme-light .hover\:text-brand-400:hover:not(.theme-dark-scope *) { color: #714a40; }
+html.theme-light .text-brand-300:not(.theme-dark-scope *), html.theme-light .hover\:text-brand-300:hover:not(.theme-dark-scope *) { color: rgb(var(--brand-700)); }
+html.theme-light .text-brand-400:not(.theme-dark-scope *), html.theme-light .hover\:text-brand-400:hover:not(.theme-dark-scope *) { color: rgb(var(--brand-700)); }
 html.theme-light .text-brass-200:not(.theme-dark-scope *), html.theme-light .hover\:text-brass-200:hover:not(.theme-dark-scope *) { color: #6d552f; }
 html.theme-light .text-brass-300:not(.theme-dark-scope *), html.theme-light .hover\:text-brass-300:hover:not(.theme-dark-scope *) { color: #6d552f; }
 html.theme-light .text-brass-400:not(.theme-dark-scope *), html.theme-light .hover\:text-brass-400:hover:not(.theme-dark-scope *) { color: #6d552f; }
