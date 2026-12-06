@@ -32,7 +32,9 @@ export default function RoomListModal({
     inventory,
     onImport,
     oyoRoomsMissing = 0,
-    onAddOyoRooms
+    onAddOyoRooms,
+    sageRoomsMissing = 0,
+    onAddSageRooms
 }) {
     const [text, setText] = useState('');
     const [fileName, setFileName] = useState('');
@@ -109,6 +111,22 @@ export default function RoomListModal({
                         <i className="fa-solid fa-xmark"></i>
                     </button>
                 </div>
+
+                {onAddSageRooms && sageRoomsMissing > 0 && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-fg/[0.1] bg-fg/[0.04] p-3.5">
+                        <div className="min-w-0">
+                            <p className="text-[12px] font-bold text-fg">Sage Rd suites</p>
+                            <p className="mt-0.5 text-[11px] leading-relaxed text-fg-muted">
+                                Adds {sageRoomsMissing} suites, numbered 1–32, in three sections (9–16, 1–8, 17–32), ahead of the OYO rooms. Rooms already on the list are left as they are.
+                            </p>
+                        </div>
+                        <button type="button" onClick={onAddSageRooms}
+                            className="flex min-h-10 cursor-pointer items-center gap-1.5 rounded-md bg-brand-600 px-3.5 py-2 text-[11.5px] font-bold text-white transition hover:bg-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400">
+                            <i className="fa-solid fa-circle-plus" aria-hidden="true"></i>
+                            Add {sageRoomsMissing} suites
+                        </button>
+                    </div>
+                )}
 
                 {onAddOyoRooms && oyoRoomsMissing > 0 && (
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-fg/[0.1] bg-fg/[0.04] p-3.5">

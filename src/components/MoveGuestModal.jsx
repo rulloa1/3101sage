@@ -41,6 +41,7 @@ export default function MoveGuestModal({ isOpen, fromRoom, rooms, ledger, guestN
     const balance = folioTotals(getFolio(ledger, fromRoom.id)).balance;
     const target = (rooms || []).find(r => r.id === Number(toId));
     const crossing = target && propertyOf(target) !== propertyOf(fromRoom);
+    const toSage = crossing && propertyOf(fromRoom) === 'oyo';
     const problem = validateTransfer({ rooms, fromId: fromRoom.id, toId, reason });
 
     const submit = (e) => {
@@ -84,6 +85,9 @@ export default function MoveGuestModal({ isOpen, fromRoom, rooms, ledger, guestN
                             {spanish
                                 ? `Cambia de ${sideName(propertyOf(fromRoom), true)} a ${sideName(propertyOf(target), true)}.`
                                 : `Moves from ${sideName(propertyOf(fromRoom), false)} to ${sideName(propertyOf(target), false)}.`}
+                            {toSage && (spanish
+                                ? ' Se registra en el lado Sage Rd. La habitación OYO conserva las noches ya cobradas y solo indica que el huésped salió.'
+                                : ' Recorded on the Sage Rd side. The OYO room keeps the nights already charged and only shows that the guest moved out.')}
                         </p>
                     )}
                 </div>

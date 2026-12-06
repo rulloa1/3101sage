@@ -39,3 +39,20 @@ test('adding the garage rooms keeps the Sage suites, their order and statuses', 
     assert.equal(again.added, 0, 'running it twice adds nothing');
     assert.equal(again.rooms.length, 52);
 });
+
+test('the Sage Rd suites are 1–32 in three sections and go ahead of the OYO rooms', async () => {
+    const { createSageSuites, createOyoGarageRooms, addMissingRooms } = await import('../src/constants/properties.js');
+    const sage = createSageSuites();
+    assert.equal(sage.length, 32);
+    assert.deepEqual([...new Set(sage.map(r => r.wing))], ['Rooms 9–16', 'Rooms 1–8', 'Rooms 17–32']);
+    assert.deepEqual(sage.map(r => r.id).sort((a, b) => a - b), Array.from({ length: 32 }, (_, i) => i + 1));
+    assert.ok(sage.every(r => r.status === 'clean' && r.notes === ''));
+
+    const oyo = createOyoGarageRooms();
+    const { rooms: merged, added } = addMissingRooms(oyo, sage, { prepend: true });
+    assert.equal(added, 32);
+    assert.equal(merged.length, 82);
+    assert.equal(merged[0].id, 9);
+    assert.equal(merged[32].id, 101);
+    assert.equal(addMissingRooms(merged, sage, { prepend: true }).added, 0);
+});

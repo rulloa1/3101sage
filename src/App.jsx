@@ -20,9 +20,10 @@ import AddRoomModal from './components/AddRoomModal';
 import CheckInModal from './components/CheckInModal';
 import DeskCopilotView from './components/DeskCopilotView';
 import { quoteStay, walkInReservationFields } from './services/checkInService';
-import { propertyOf, createOyoGarageRooms, addMissingRooms, countByProperty } from './constants/properties';
+import { propertyOf, createOyoGarageRooms, createSageSuites, addMissingRooms, countByProperty } from './constants/properties';
 import { transferGuest } from './services/transferService';
 import MoveGuestModal from './components/MoveGuestModal';
+import SageMoveLog from './components/SageMoveLog';
 import CheckoutLog from './components/CheckoutLog';
 import CashLedgerView from './components/CashLedgerView';
 import DeskBoard from './components/DeskBoard';
@@ -361,13 +362,12 @@ export default function App() {
         setWhatsAppStaffKey(key);
         setWhatsappKey(key.trim());
         setWhatsappError(null);
-        // The staff key also unlocks the encrypted room/ledger sync channel.
-        syncService.refreshKey();
+        // The staff key also unlocks the room/ledger sync channel; the sync
+        // service reconnects by itself when the key changes (onStaffKeyChange).
     }, []);
 
     const handleForgetWhatsAppKey = useCallback(() => {
         setWhatsAppStaffKey('');
-        syncService.refreshKey();
         setWhatsappKey('');
         setWhatsappConversations([]);
         setWhatsappThreads({});
@@ -1086,6 +1086,23 @@ export default function App() {
         showToast(`Added ${added} OYO garage rooms (101–510)`, 'fa-circle-plus text-amber-500');
     };
 
+    // Adds the 32 Sage Rd suites (1–32, in the desk's three sections 9–16,
+    // 1–8, 17–32) ahead of the OYO rooms. Rooms already on the list are left
+    // as they are. Safe to run twice.
+    const sageRoomsMissing = useMemo(() => addMissingRooms(rooms, createSageSuites()).added, [rooms]);
+    const handleAddSageRooms = () => {
+        const { rooms: updated, added } = addMissingRooms(rooms, createSageSuites(), { prepend: true });
+        if (!added) return;
+        if (inventory.source === 'imported') {
+            persistRooms(updated, true);
+        } else {
+            handleImportRoomList(updated, 'Sage Rd suites');
+        }
+        setIsRoomListOpen(false);
+        playChime(659.25, 0.25);
+        showToast(`Added ${added} Sage Rd suites (1–32)`, 'fa-circle-plus text-amber-500');
+    };
+
     // Room moves (either property, or across). Kept in 3101's own records:
     // the reservation's transfer history and both folios. Nothing goes to OYO.
     const [moveRoomId, setMoveRoomId] = useState(null);
@@ -1481,6 +1498,11 @@ export default function App() {
                             <CheckoutLog log={checkoutLog} rooms={rooms} currentLang={currentLang} onClear={handleClearCheckoutLog} />
                         )}
 
+                        {/* OYO → Sage Rd moves: documented on the Sage side, not shown in the OYO view */}
+                        {activeView === 'desk' && activeProperty !== 'oyo' && (
+                            <SageMoveLog ledger={ledger} currentLang={currentLang} />
+                        )}
+
                         {/* MAIN CONTENT AREA */}
                         <main id="main-content" tabIndex={-1} className="outline-none">
                             {activeView === 'desk' && (
@@ -1794,6 +1816,8 @@ export default function App() {
                 onImport={handleImportRoomList}
                 oyoRoomsMissing={oyoRoomsMissing}
                 onAddOyoRooms={handleAddOyoRooms}
+                sageRoomsMissing={sageRoomsMissing}
+                onAddSageRooms={handleAddSageRooms}
             />
 
             <HousekeepingRequestFlyers
