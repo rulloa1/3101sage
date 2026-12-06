@@ -116,9 +116,9 @@ export default function AuditView({ onOpenMemo }) {
                             <img src={OYO_LOGO} alt="OYO" className="h-6 w-auto object-contain" />
                         </div>
                         <div>
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                                 <h3 className="font-display text-[22px] leading-tight text-fg">OTA Channel Data (Property #90631)</h3>
-                                <span className="rounded-sm border border-emerald-400/40 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-300">
+                                <span className="whitespace-nowrap rounded-sm border border-emerald-400/40 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-300">
                                     Snapshot · {capturedOn}
                                 </span>
                             </div>
