@@ -16,7 +16,12 @@ const extraAllowedHosts = rawAllowedHosts
 export default defineConfig({
   plugins: [react()],
   base: './',
-  server: extraAllowedHosts.length > 0 ? { allowedHosts: extraAllowedHosts } : {},
+  server: {
+    host: '0.0.0.0',
+    port: 3000,
+    hmr: process.env.DISABLE_HMR !== 'true',
+    allowedHosts: extraAllowedHosts.length > 0 ? extraAllowedHosts : true,
+  },
   build: {
     outDir: 'dist',
     rollupOptions: {

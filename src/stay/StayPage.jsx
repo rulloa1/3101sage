@@ -12,9 +12,9 @@ const COPY = {
     checkIn: 'Check-in', checkOut: 'Check-out', guests: 'Guests', guest: 'guest', guestsPlural: 'guests',
     book: 'Check availability on OYO', secure: 'Rates and reservations are confirmed securely on OYO.',
     property: 'A Houston address with room to settle in.',
-    propertyDesc: 'Find us at 3101 Sage Road, near the Galleria. Browse the property, plan your dates, and review the latest stay details before you book.',
+    propertyDesc: 'Find us at 3101 Sage Road, at the corner of Sage & Richmond near the Galleria. Browse the property, plan your dates, and review the latest stay details before you book.',
     gallery: 'A first look', galleryDesc: 'Property photos. Confirm current amenities and policies on OYO before booking.',
-    location: 'In the heart of Houston’s Galleria area', locationDesc: '3101 Sage Road · Houston, Texas 77056',
+    location: 'In the heart of Houston’s Galleria area', locationDesc: '3101 Sage Road at Sage & Richmond · Houston, Texas 77056',
     arrival: 'A clearer arrival starts before the drive.', arrivalDesc: 'Your reservation and current property details live on OYO. Keep your confirmation handy, and contact the front desk if you need help finding the entrance.',
     directions: 'Open directions', call: 'Call the front desk',
     details: 'Stay details', checkinTime: 'Check-in from 3:00 PM', checkoutTime: 'Check-out by 11:00 AM',
@@ -23,7 +23,7 @@ const COPY = {
     navProperty: 'The property', navPhotos: 'Photos', navFind: 'Find us', bookStay: 'Book a stay', explore: 'Explore the property',
     plan: 'Plan your stay', datesHeadline: 'Your dates, your pace.', galleryEyebrow: 'A first look',
     photoExterior: 'The property on Sage Road', photoSuite: 'Guest suite', photoPool: 'Courtyard pool', photoGarage: 'Garage entrance',
-    footer: '3101 Sage Road · Houston, Texas', managed: 'Rates, availability, and reservations are managed by OYO.',
+    footer: 'OYO Hotel & Apartments Houston Galleria · 3101 Sage Road at Sage & Richmond · Houston, Texas', managed: 'Rates, availability, and reservations are managed by OYO.',
     language: 'Español'
   },
   es: {
@@ -32,9 +32,9 @@ const COPY = {
     checkIn: 'Entrada', checkOut: 'Salida', guests: 'Huéspedes', guest: 'huésped', guestsPlural: 'huéspedes',
     book: 'Consultar disponibilidad en OYO', secure: 'Las tarifas y reservaciones se confirman de forma segura en OYO.',
     property: 'Una dirección en Houston para instalarte.',
-    propertyDesc: 'Estamos en 3101 Sage Road, cerca de Galleria. Conoce la propiedad, planea tus fechas y revisa los detalles antes de reservar.',
+    propertyDesc: 'Estamos en 3101 Sage Road, en la esquina de Sage y Richmond, cerca de Galleria. Conoce la propiedad, planea tus fechas y revisa los detalles antes de reservar.',
     gallery: 'Un primer vistazo', galleryDesc: 'Fotos de la propiedad. Confirma los servicios y políticas actuales en OYO antes de reservar.',
-    location: 'En el corazón de la zona Galleria de Houston', locationDesc: '3101 Sage Road · Houston, Texas 77056',
+    location: 'En el corazón de la zona Galleria de Houston', locationDesc: '3101 Sage Road, esquina Sage y Richmond · Houston, Texas 77056',
     arrival: 'Una llegada clara comienza antes del camino.', arrivalDesc: 'Tu reservación y los detalles actuales de la propiedad están en OYO. Ten tu confirmación a mano y llama a recepción si necesitas ayuda para encontrar la entrada.',
     directions: 'Abrir indicaciones', call: 'Llamar a recepción',
     details: 'Detalles de la estadía', checkinTime: 'Entrada desde las 3:00 p. m.', checkoutTime: 'Salida antes de las 11:00 a. m.',
@@ -43,7 +43,7 @@ const COPY = {
     navProperty: 'La propiedad', navPhotos: 'Fotos', navFind: 'Cómo llegar', bookStay: 'Reservar', explore: 'Explorar la propiedad',
     plan: 'Planea tu estadía', datesHeadline: 'Tus fechas, a tu ritmo.', galleryEyebrow: 'Un primer vistazo',
     photoExterior: 'La propiedad en Sage Road', photoSuite: 'Suite', photoPool: 'Piscina del patio', photoGarage: 'Entrada del estacionamiento',
-    footer: '3101 Sage Road · Houston, Texas', managed: 'OYO administra las tarifas, disponibilidad y reservaciones.',
+    footer: 'OYO Hotel & Apartments Houston Galleria · 3101 Sage Road, esquina Sage y Richmond · Houston, Texas', managed: 'OYO administra las tarifas, disponibilidad y reservaciones.',
     language: 'English'
   }
 };
@@ -104,9 +104,9 @@ export default function StayPage() {
   return (
     <main className="stay-site" lang={lang}>
       <header className="stay-nav">
-        <a className="stay-brand" href="#top" aria-label="3101 Sage home">
+        <a className="stay-brand" href="#top" aria-label="OYO Hotel & Apartments Houston Galleria home">
           <span className="stay-brand-mark"><img src={OYO_LOGO} alt="OYO" /></span>
-          <span><strong>3101 Sage</strong><small>Houston · Galleria</small></span>
+          <span><strong>OYO Houston Galleria</strong><small>Sage &amp; Richmond · Houston</small></span>
         </a>
         <nav className="stay-nav-links" aria-label="Main navigation">
           <a href="#property">{copy.navProperty}</a><a href="#photos">{copy.navPhotos}</a><a href="#arrival">{copy.navFind}</a>
@@ -188,7 +188,7 @@ export default function StayPage() {
       </section>
 
       <footer className="stay-footer">
-        <a className="stay-brand stay-brand-footer" href="#top"><span className="stay-brand-mark"><img src={OYO_LOGO} alt="OYO" /></span><span><strong>3101 Sage</strong><small>Houston · Galleria</small></span></a>
+        <a className="stay-brand stay-brand-footer" href="#top"><span className="stay-brand-mark"><img src={OYO_LOGO} alt="OYO" /></span><span><strong>OYO Houston Galleria</strong><small>Sage &amp; Richmond · Houston</small></span></a>
         <span>{copy.footer}</span><span>{copy.managed}</span><a href={OYO_LISTING_URL} target="_blank" rel="noreferrer">OYO property <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" /></a>
       </footer>
     </main>

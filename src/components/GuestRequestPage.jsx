@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { OYO_LOGO, PROPERTY } from '../constants/brand';
+import { OYO_LOGO, PROPERTY, LOCATION_LINE } from '../constants/brand';
 import { i18n } from '../constants/i18n';
 import { sendGuestRequest } from '../services/syncService';
 
@@ -83,7 +83,8 @@ export default function GuestRequestPage({ roomId }) {
                         <img src={OYO_LOGO} alt="OYO" className="h-full w-full object-contain" />
                     </span>
                     <div className="min-w-0 flex-1">
-                        <p className="truncate text-[12.5px] font-extrabold text-fg">{PROPERTY.address} &middot; Houston</p>
+                        <p className="text-[12.5px] font-extrabold leading-snug text-fg">{PROPERTY.name}</p>
+                        <p className="truncate text-[10.5px] font-medium text-fg-muted">{LOCATION_LINE}</p>
                         <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-subtle">{dict.grEyebrow}</p>
                     </div>
                     <button
