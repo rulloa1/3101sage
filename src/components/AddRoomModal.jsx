@@ -2,8 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 
 const MAX_FLOOR = 60;
 
-const FIELD = 'w-full rounded-md border border-white/[0.1] bg-white/[0.04] p-2.5 text-xs font-semibold text-slate-100 placeholder:text-slate-500 outline-none transition focus:border-brand-500/50 focus:bg-white/[0.06] focus:ring-2 focus:ring-brand-500/20 [&_option]:bg-shell-850 [&_option]:text-slate-100';
-const LABEL = 'block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400 mb-1';
+const FIELD = 'w-full rounded-md border border-fg/[0.1] bg-fg/[0.04] p-2.5 text-xs font-semibold text-fg-2 placeholder:text-fg-subtle outline-none transition focus:border-brand-500/50 focus:bg-fg/[0.06] focus:ring-2 focus:ring-brand-500/20 [&_option]:bg-shell-850 [&_option]:text-fg-2';
+const LABEL = 'block text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-muted mb-1';
 
 // Suites are numbered with the floor leading (101 → 1, 1203 → 12), which is the
 // same convention the room-list importer documents.
@@ -101,22 +101,22 @@ export default function AddRoomModal({ isOpen, onClose, onAddRoom, existingRoomI
             className="animate-fadeIn fixed inset-0 z-50 flex items-center justify-center bg-shell-950/85 p-4 backdrop-blur-sm"
             onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
         >
-            <div className="animate-scaleIn w-full max-w-md space-y-4 rounded-xl border border-white/[0.08] bg-shell-850 p-6 shadow-rail">
-                <div className="flex justify-between items-center gap-3 border-b border-white/[0.07] pb-3">
+            <div className="animate-scaleIn w-full max-w-md space-y-4 rounded-xl border border-fg/[0.08] bg-shell-850 p-6 shadow-rail">
+                <div className="flex justify-between items-center gap-3 border-b border-fg/[0.07] pb-3">
                     <div className="flex items-center gap-2.5">
-                        <div className="w-10 h-10 rounded-lg bg-white/[0.06] border border-white/[0.08] text-brand-300 flex items-center justify-center text-lg">
+                        <div className="w-10 h-10 rounded-lg bg-fg/[0.06] border border-fg/[0.08] text-brand-300 flex items-center justify-center text-lg">
                             <i className="fa-solid fa-plus"></i>
                         </div>
                         <div>
-                            <h3 id="add-room-title" className="font-display text-[21px] leading-none text-white">Add Room to Inventory</h3>
-                            <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">3101 Sage Rd Room Catalog</p>
+                            <h3 id="add-room-title" className="font-display text-[21px] leading-none text-fg">Add Room to Inventory</h3>
+                            <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-subtle">3101 Sage Rd Room Catalog</p>
                         </div>
                     </div>
                     <button 
                         type="button"
                         onClick={onClose} 
                         aria-label="Close add room dialog"
-                        className="flex h-8 w-8 flex-shrink-0 cursor-pointer items-center justify-center rounded-md text-slate-400 transition hover:bg-white/[0.07] hover:text-white"
+                        className="flex h-8 w-8 flex-shrink-0 cursor-pointer items-center justify-center rounded-md text-fg-muted transition hover:bg-fg/[0.07] hover:text-fg"
                     >
                         <i className="fa-solid fa-xmark"></i>
                     </button>
@@ -213,11 +213,11 @@ export default function AddRoomModal({ isOpen, onClose, onAddRoom, existingRoomI
                         />
                     </div>
 
-                    <div className="flex justify-end gap-2 pt-3 border-t border-white/[0.07]">
+                    <div className="flex justify-end gap-2 pt-3 border-t border-fg/[0.07]">
                         <button 
                             type="button" 
                             onClick={onClose} 
-                            className="cursor-pointer rounded-md px-3.5 py-2 text-[11px] font-semibold text-slate-400 transition hover:bg-white/[0.06] hover:text-white"
+                            className="cursor-pointer rounded-md px-3.5 py-2 text-[11px] font-semibold text-fg-muted transition hover:bg-fg/[0.06] hover:text-fg"
                         >
                             Cancel
                         </button>

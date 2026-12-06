@@ -25,7 +25,7 @@ export default function ShiftSummaryModal({
 
     const inventoryLine = inventory?.source === 'imported'
         ? `Imported list: ${inventory.fileName || 'pasted list'} (${inventory.importedAt ? new Date(inventory.importedAt).toLocaleString() : 'unknown time'})`
-        : 'WORKING MODEL — suite numbers, wing split and bed mix are placeholders';
+        : 'WORKING MODEL — floors, bed types and statuses are placeholders';
 
     // Cash position for the handoff: what came in (folio cash plus the early
     // check-in fees, which are cash the desk is already holding), what is still
@@ -177,31 +177,31 @@ ${inventory?.source === 'imported' ? 'Inventory: owner room list' : 'NOTE: demo 
             className="animate-fadeIn fixed inset-0 z-50 flex items-center justify-center bg-shell-950/85 p-4 backdrop-blur-sm"
             onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
         >
-            <div className="animate-scaleIn w-full max-w-lg space-y-4 rounded-xl border border-white/[0.08] bg-shell-850 p-6 shadow-rail">
-                <div className="flex items-center justify-between gap-3 border-b border-white/[0.07] pb-3">
+            <div className="animate-scaleIn w-full max-w-lg space-y-4 rounded-xl border border-fg/[0.08] bg-shell-850 p-6 shadow-rail">
+                <div className="flex items-center justify-between gap-3 border-b border-fg/[0.07] pb-3">
                     <div>
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">End of shift</p>
-                        <h3 id="shift-summary-title" className="mt-1 font-display text-[21px] leading-none text-white">Operational Shift Summary</h3>
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-fg-subtle">End of shift</p>
+                        <h3 id="shift-summary-title" className="mt-1 font-display text-[21px] leading-none text-fg">Operational Shift Summary</h3>
                     </div>
                     <button 
                         type="button"
                         onClick={onClose} 
                         aria-label="Close shift report"
-                        className="flex h-8 w-8 flex-shrink-0 cursor-pointer items-center justify-center rounded-md text-slate-400 transition hover:bg-white/[0.07] hover:text-white"
+                        className="flex h-8 w-8 flex-shrink-0 cursor-pointer items-center justify-center rounded-md text-fg-muted transition hover:bg-fg/[0.07] hover:text-fg"
                     >
                         <i className="fa-solid fa-xmark"></i>
                     </button>
                 </div>
 
-                <div className="max-h-72 select-all space-y-2 overflow-y-auto whitespace-pre-wrap break-words rounded-md border border-white/[0.08] bg-shell-900 p-4 font-mono text-[11px] leading-relaxed text-slate-300">
+                <div className="max-h-72 select-all space-y-2 overflow-y-auto whitespace-pre-wrap break-words rounded-md border border-fg/[0.08] bg-shell-900 p-4 font-mono text-[11px] leading-relaxed text-fg-3">
                     {report}
                 </div>
 
-                <div className="flex justify-end gap-2 border-t border-white/[0.07] pt-3">
+                <div className="flex justify-end gap-2 border-t border-fg/[0.07] pt-3">
                     <button 
                         type="button" 
                         onClick={onClose} 
-                        className="cursor-pointer rounded-md px-3.5 py-2 text-[11px] font-semibold text-slate-400 transition hover:bg-white/[0.06] hover:text-white"
+                        className="cursor-pointer rounded-md px-3.5 py-2 text-[11px] font-semibold text-fg-muted transition hover:bg-fg/[0.06] hover:text-fg"
                     >
                         Close
                     </button>

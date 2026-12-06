@@ -25,6 +25,20 @@ import TenantStatementModal from './components/TenantStatementModal';
 import ReservationsView from './components/ReservationsView';
 import ReservationModal from './components/ReservationModal';
 import HousekeepingRequestFlyers from './components/HousekeepingRequestFlyers';
+import WhatsAppView from './components/WhatsAppView';
+import StaffKeyModal from './components/StaffKeyModal';
+import {
+    fetchConversations as fetchWhatsAppConversations,
+    fetchMessages as fetchWhatsAppMessages,
+    fetchWhatsAppReservations,
+    sendWhatsAppMessage,
+    tagConversation as tagWhatsAppConversation,
+    isWhatsAppConfigured,
+    getStaffKey as getWhatsAppStaffKey,
+    setStaffKey as setWhatsAppStaffKey,
+    WhatsAppAuthError
+} from './services/whatsappService';
+import { fetchVoiceReservations, isVoiceConfigured } from './services/voiceAgentService';
 import {
     buildStatement,
     dropEnvelopes,
@@ -42,6 +56,7 @@ import {
     createReservation,
     findOpenReservationForRoom,
     loadReservations,
+    mergeAgentReservations,
     saveReservations,
     updateReservation,
     updateKeyRequest,
@@ -56,12 +71,24 @@ import {
     createModelInventory,
     inventoryMeta,
     isRoomArray,
+    isStaleModel,
     readInventory,
     writeInventory
 } from './constants/inventory';
 import { syncService, myClientId } from './services/syncService';
+import { onStaffKeyChange } from './services/staffKey';
+import { fetchSignIns } from './services/arrivalSignInService';
+import { ARRIVAL_WORKER_URL } from './constants/arrival';
 import { playChime } from './services/soundService';
-import { loadCheckoutLog, appendCheckout, saveCheckoutLog } from './services/checkoutService';
+import { loadCheckoutLog, appendCheckout, saveCheckoutLog, loadCheckoutClearedAt, saveCheckoutClearedAt } from './services/checkoutService';
+import {
+    mergeInventory,
+    applyLocalRoomChanges,
+    shouldApplyRoomUpdate,
+    mergeLedger,
+    sameLedger,
+    mergeCheckoutLog
+} from './services/mergeService';
 
 function selectTodayFees(history) {
     const todayStr = new Date().toDateString();
@@ -81,6 +108,18 @@ function readEarlyFees() {
     }
 }
 
+// Sample folios for the demo build: suite 11 has a balance due, suite 14 is paid up.
+function demoLedger() {
+    let l = loadLedger();
+    l = recordCharge(l, 11, { label: 'Weekly rate (Nov 28 – Dec 5)', amount: 595, guest: 'Sample Guest A' });
+    l = recordCharge(l, 11, { label: 'Early check-in fee', amount: 30 });
+    l = recordPayment(l, 11, { method: 'cash', amount: 300, note: 'Deposit at check-in' });
+    l = recordPayment(l, 11, { method: 'card', amount: 150, note: 'Mid-week payment' });
+    l = recordCharge(l, 14, { label: 'Nightly rate x3', amount: 267, guest: 'Sample Guest B' });
+    l = recordPayment(l, 14, { method: 'cash', amount: 267, note: 'Paid in full' });
+    return l;
+}
+
 export default function App() {
     // 1. STATE INITIALIZATION
     // One record carries the rooms plus their provenance ('model' | 'imported'),
@@ -95,7 +134,8 @@ export default function App() {
     const [activeView, setActiveView] = useState('desk');
     const [currentLang, setCurrentLang] = useState('en');
 
-    const [cloudStatus, setCloudStatus] = useState({ connected: false, label: 'Connecting...' });
+    const [cloudStatus, setCloudStatus] = useState({ connected: false, label: 'Connecting...', needsKey: false });
+    const [isStaffKeyOpen, setIsStaffKeyOpen] = useState(false);
     const [toast, setToast] = useState({ visible: false, message: '', icon: '' });
 
     // Modals
@@ -126,14 +166,47 @@ export default function App() {
     const langRef = useRef(currentLang);
     inventoryRef.current = inventory;
     roomsRef.current = rooms;
+    // The room list as last drawn: actions build their edits from it, and
+    // persistRooms compares against it to see which rooms an action changed.
+    const renderedRoomsRef = useRef(rooms);
+    renderedRoomsRef.current = rooms;
     langRef.current = currentLang;
     const dict = i18n[currentLang] || i18n.en;
 
     // Checkout log
     const [checkoutLog, setCheckoutLog] = useState(() => loadCheckoutLog());
+    const checkoutLogRef = useRef(checkoutLog);
+    checkoutLogRef.current = checkoutLog;
+    const checkoutClearedAtRef = useRef(loadCheckoutClearedAt());
+
+    // Merge another device's checkout log into ours (see services/mergeService.js).
+    const mergeIncomingCheckoutLog = (incomingLog, incomingClearedAt) => {
+        const merged = mergeCheckoutLog(checkoutLogRef.current, checkoutClearedAtRef.current, incomingLog, incomingClearedAt);
+        checkoutClearedAtRef.current = merged.clearedAt;
+        saveCheckoutClearedAt(merged.clearedAt);
+        saveCheckoutLog(merged.log);
+        checkoutLogRef.current = merged.log;
+        setCheckoutLog(merged.log);
+    };
+
+    // This device's full state, sent when it (re)connects and in answer to
+    // another device's SYNC_REQUEST. Receivers merge it rather than replace.
+    const publishSnapshot = () => {
+        syncService.publish({ type: 'FULL_SYNC', rooms: roomsRef.current, meta: inventoryMeta(inventoryRef.current) });
+        if (ledgerRef.current) syncService.publish({ type: 'LEDGER_SYNC', ledger: ledgerRef.current });
+        syncService.publish({ type: 'CHECKOUT_LOG_SYNC', log: checkoutLogRef.current, clearedAt: checkoutClearedAtRef.current });
+    };
+    const publishSnapshotRef = useRef(publishSnapshot);
+    publishSnapshotRef.current = publishSnapshot;
 
     // Cash folios: dues, payments and the envelope holding each suite's cash.
-    const [ledger, setLedger] = useState(() => loadLedger());
+    const [ledger, setLedger] = useState(() => {
+        const saved = loadLedger();
+        // Demo build only (VITE_DEMO=1): start with sample folios so a walkthrough
+        // has balances and payments to show. Real builds never seed data.
+        if (import.meta.env.VITE_DEMO && Object.keys(saved.folios).length === 0) return demoLedger();
+        return saved;
+    });
     ledgerRef.current = ledger;
 
     useEffect(() => {
@@ -151,6 +224,137 @@ export default function App() {
     useEffect(() => {
         saveReservations(reservations);
     }, [reservations]);
+
+    // Backfill bookings an AI agent (phone or WhatsApp) took while this
+    // device wasn't open — live ones already arrive via the
+    // AGENT_RESERVATION_CREATED sync event above, this just catches up a
+    // freshly loaded tab.
+    useEffect(() => {
+        const fetchers = [
+            isVoiceConfigured() ? fetchVoiceReservations() : null,
+            isWhatsAppConfigured() ? fetchWhatsAppReservations() : null
+        ].filter(Boolean);
+        if (!fetchers.length) return;
+
+        Promise.allSettled(fetchers).then((results) => {
+            const fetched = results
+                .filter(r => r.status === 'fulfilled')
+                .flatMap(r => r.value);
+            if (!fetched.length) return;
+            const next = mergeAgentReservations(reservationsRef.current, fetched);
+            if (next !== reservationsRef.current) {
+                reservationsRef.current = next;
+                setReservations(next);
+            }
+        });
+    }, []);
+
+    // WhatsApp (real two-way, via the Cloudflare Worker + Twilio bridge —
+    // see worker/README.md). The Worker is the source of truth; this is a
+    // thin client-side cache so the active thread doesn't re-fetch on every
+    // keystroke, plus whatever a live WHATSAPP_MESSAGE sync event appends.
+    const whatsappConfigured = isWhatsAppConfigured();
+    const [whatsappConversations, setWhatsappConversations] = useState([]);
+    const [whatsappThreads, setWhatsappThreads] = useState({});
+    const [whatsappActivePhone, setWhatsappActivePhone] = useState(null);
+    const [whatsappError, setWhatsappError] = useState(null);
+    const [whatsappLoading, setWhatsappLoading] = useState(false);
+    // Staff access key for the Worker, entered once per device (never bundled).
+    const [whatsappKey, setWhatsappKey] = useState(() => getWhatsAppStaffKey());
+    const whatsappActivePhoneRef = useRef(null);
+    whatsappActivePhoneRef.current = whatsappActivePhone;
+    useEffect(() => onStaffKeyChange((key) => setWhatsappKey(key)), []);
+
+    const whatsappErrorKind = (err, fallback) => (err instanceof WhatsAppAuthError ? 'auth' : fallback);
+
+    const loadWhatsAppConversations = useCallback(() => {
+        if (!whatsappConfigured || !whatsappKey) return;
+        setWhatsappLoading(true);
+        setWhatsappError(null);
+        fetchWhatsAppConversations()
+            .then(setWhatsappConversations)
+            .catch((err) => setWhatsappError(whatsappErrorKind(err, 'load')))
+            .finally(() => setWhatsappLoading(false));
+    }, [whatsappConfigured, whatsappKey]);
+
+    const handleSaveWhatsAppKey = useCallback((key) => {
+        setWhatsAppStaffKey(key);
+        setWhatsappKey(key.trim());
+        setWhatsappError(null);
+    }, []);
+
+    const handleForgetWhatsAppKey = useCallback(() => {
+        setWhatsAppStaffKey('');
+        setWhatsappKey('');
+        setWhatsappConversations([]);
+        setWhatsappThreads({});
+        setWhatsappActivePhone(null);
+        setWhatsappError(null);
+    }, []);
+
+    const handleSelectWhatsAppConversation = useCallback((phone) => {
+        setWhatsappActivePhone(phone);
+        setWhatsappConversations(prev => prev.map(c => (c.phone === phone ? { ...c, unread: false } : c)));
+        tagWhatsAppConversation(phone, { markRead: true }).catch(() => {});
+        if (!whatsappThreads[phone]) {
+            fetchWhatsAppMessages(phone)
+                .then((messages) => setWhatsappThreads(prev => ({ ...prev, [phone]: messages })))
+                .catch((err) => setWhatsappError(whatsappErrorKind(err, 'thread')));
+        }
+    }, [whatsappThreads]);
+
+    const handleSendWhatsApp = useCallback(async (phone, body) => {
+        let result;
+        try {
+            result = await sendWhatsAppMessage(phone, body);
+        } catch (err) {
+            if (err instanceof WhatsAppAuthError) {
+                setWhatsappError('auth');
+                return;
+            }
+            throw err;
+        }
+        setWhatsappThreads(prev => ({ ...prev, [phone]: [...(prev[phone] || []), result.message] }));
+        setWhatsappConversations(prev => {
+            const exists = prev.some(c => c.phone === phone);
+            const touched = { phone, lastBody: body, lastAt: result.message.timestamp, lastDirection: 'out', unread: false };
+            return exists
+                ? prev.map(c => (c.phone === phone ? { ...c, ...touched } : c))
+                : [{ ...touched, roomId: null, guestName: '' }, ...prev];
+        });
+    }, []);
+
+    const handleLinkWhatsAppRoom = useCallback(async (phone, roomId) => {
+        try {
+            await tagWhatsAppConversation(phone, { roomId });
+        } catch (err) {
+            if (err instanceof WhatsAppAuthError) {
+                setWhatsappError('auth');
+                return;
+            }
+            throw err;
+        }
+        setWhatsappConversations(prev => prev.map(c => (c.phone === phone ? { ...c, roomId } : c)));
+    }, []);
+
+    // Staff can hand a thread back to the bot (or take it back off the bot)
+    // without that being an implicit side effect of just linking a room.
+    const handleToggleWhatsAppBot = useCallback(async (phone, botActive) => {
+        try {
+            await tagWhatsAppConversation(phone, { botActive });
+        } catch (err) {
+            if (err instanceof WhatsAppAuthError) {
+                setWhatsappError('auth');
+                return;
+            }
+            throw err;
+        }
+        setWhatsappConversations(prev => prev.map(c => (c.phone === phone ? { ...c, botActive } : c)));
+    }, []);
+
+    useEffect(() => {
+        loadWhatsAppConversations();
+    }, [loadWhatsAppConversations]);
 
     // Guest housekeeping requests (from the QR flyer page): kept as real
     // records with a timestamp, not just text buried in room notes, so stale
@@ -198,17 +402,24 @@ export default function App() {
         document.documentElement.lang = currentLang;
     }, [currentLang]);
 
+    // Rooms this device changed get a fresh `updatedAt`, so on every other
+    // device the newer version of each room wins. Returns the stamped list.
     const persistRooms = useCallback((newRooms, publish = true) => {
-        setInventory(prev => ({ ...prev, rooms: newRooms }));
+        const stamped = applyLocalRoomChanges(roomsRef.current, renderedRoomsRef.current, newRooms);
+        roomsRef.current = stamped;
+        setInventory(prev => ({ ...prev, rooms: stamped }));
 
         if (publish) {
             syncService.publish({
                 type: 'FULL_SYNC',
-                rooms: newRooms,
+                rooms: stamped,
                 meta: inventoryMeta(inventoryRef.current)
             });
         }
+        return stamped;
     }, []);
+
+    const stampOf = (list, roomId) => (list.find(r => r.id === roomId) || {}).updatedAt;
 
     const addEarlyFee = useCallback((record) => {
         if (!record || !record.id) return;
@@ -228,8 +439,14 @@ export default function App() {
     useEffect(() => {
         syncService.init();
 
-        const unsubscribeStatus = syncService.subscribeStatus((connected, label) => {
-            setCloudStatus({ connected, label });
+        let wasConnected = false;
+        const unsubscribeStatus = syncService.subscribeStatus((connected, label, info = {}) => {
+            setCloudStatus({ connected, label, needsKey: Boolean(info.needsKey) });
+            if (connected) setIsStaffKeyOpen(false);
+            // On every (re)connect, send this device's state too, so changes
+            // made while offline reach the others (they merge, not replace).
+            if (connected && !wasConnected) publishSnapshotRef.current();
+            wasConnected = connected;
         });
 
         const unsubscribeSync = syncService.subscribe((data) => {
@@ -237,38 +454,50 @@ export default function App() {
 
             if (data.type === 'SYNC_REQUEST') {
                 // Reply with current snapshot without stale-closure risk
-                syncService.publish({
-                    type: 'FULL_SYNC',
-                    rooms: roomsRef.current,
-                    meta: inventoryMeta(inventoryRef.current)
-                });
-                if (ledgerRef.current) {
-                    syncService.publish({ type: 'LEDGER_SYNC', ledger: ledgerRef.current });
-                }
+                publishSnapshotRef.current();
                 return;
             }
 
             if (data.type === 'LEDGER_SYNC' && data.ledger && typeof data.ledger === 'object' && data.ledger.folios) {
-                setLedger(data.ledger);
+                // Merge by entry id: cash taken on two devices at once all counts.
+                const merged = mergeLedger(ledgerRef.current, data.ledger);
+                if (!sameLedger(merged, ledgerRef.current)) {
+                    ledgerRef.current = merged;
+                    setLedger(merged);
+                }
                 return;
             }
 
             if (data.type === 'FULL_SYNC' && isRoomArray(data.rooms)) {
-                setInventory(prev => {
-                    const next = { ...prev, rooms: data.rooms };
-                    if (data.meta && typeof data.meta === 'object') {
-                        next.source = data.meta.source === 'imported' ? 'imported' : 'model';
-                        next.importedAt = Number.isFinite(Number(data.meta.importedAt)) ? Number(data.meta.importedAt) : null;
-                        next.fileName = typeof data.meta.fileName === 'string' ? data.meta.fileName.slice(0, 120) : null;
-                    }
-                    return next;
-                });
+                // A device still on an older build can answer with the old
+                // invented sample numbers (101, 102 …); don't let it overwrite
+                // the current working model. Imported room lists always apply.
+                const incomingSource = data.meta && data.meta.source === 'imported' ? 'imported' : 'model';
+                if (isStaleModel({ source: incomingSource, rooms: data.rooms })) return;
+
+                // Room by room, the newer change wins; an import or reset from
+                // another device (newer generation) replaces the list.
+                const current = inventoryRef.current;
+                const meta = data.meta && typeof data.meta === 'object' ? {
+                    source: incomingSource,
+                    importedAt: Number.isFinite(Number(data.meta.importedAt)) ? Number(data.meta.importedAt) : null,
+                    fileName: typeof data.meta.fileName === 'string' ? data.meta.fileName.slice(0, 120) : null,
+                    generation: Number(data.meta.generation) || 0
+                } : { source: incomingSource };
+                const next = mergeInventory(current, data.rooms, meta);
+                if (next === current) return;
+                inventoryRef.current = next;
+                roomsRef.current = next.rooms;
+                setInventory(next);
                 showToast("Synced with property network!", "fa-tower-broadcast text-emerald-400");
                 playChime(659.25, 0.25);
                 return;
             }
 
             if (data.type === 'ROOM_UPDATE' && data.roomId) {
+                // Ignore an update older than what this device already has.
+                const localRoom = roomsRef.current.find(r => r.id === data.roomId);
+                if (!shouldApplyRoomUpdate(localRoom, data)) return;
                 setInventory(prev => ({
                     ...prev,
                     rooms: prev.rooms.map(r => {
@@ -277,7 +506,8 @@ export default function App() {
                                 ...r,
                                 status: data.status,
                                 notes: data.notes !== undefined ? data.notes : r.notes,
-                                cleaningStartedAt: data.cleaningStartedAt !== undefined ? data.cleaningStartedAt : r.cleaningStartedAt
+                                cleaningStartedAt: data.cleaningStartedAt !== undefined ? data.cleaningStartedAt : r.cleaningStartedAt,
+                                updatedAt: Number(data.updatedAt) > 0 ? Number(data.updatedAt) : Date.now()
                             };
                         }
                         return r;
@@ -293,6 +523,28 @@ export default function App() {
             if (data.type === 'EARLY_FEE' && data.record) {
                 addEarlyFee(data.record);
                 showToast(`Early check-in logged for Room ${data.record.roomId}`, "fa-hand-holding-dollar text-emerald-400");
+            }
+
+            if (data.type === 'ARRIVAL_SIGNIN' && data.roomId) {
+                // A guest scanned a room card: mark that suite signed in, so the
+                // board shows it even when the WhatsApp draft on their phone was
+                // never sent. `updatedAt` is stamped too, because rooms merge by
+                // it — otherwise the next snapshot from a device that never saw
+                // this sign-in would drop it again.
+                const at = Number(data.signedInAt) > 0 ? Number(data.signedInAt) : Date.now();
+                const now = Date.now();
+                setInventory(prev => {
+                    const nextRooms = prev.rooms.map(r => (
+                        r.id === data.roomId ? { ...r, signedInAt: at, updatedAt: now } : r
+                    ));
+                    roomsRef.current = nextRooms;
+                    return { ...prev, rooms: nextRooms };
+                });
+
+                const timeStr = new Date(at).toLocaleTimeString(langRef.current === 'es' ? 'es-US' : 'en-US', { hour: 'numeric', minute: '2-digit' });
+                playChime(659.25, 0.22);
+                showToast(`Suite ${data.roomId} signed in · ${timeStr}`, 'fa-door-open text-emerald-400');
+                return;
             }
 
             if (data.type === 'GUEST_REQUEST' && data.roomId) {
@@ -329,8 +581,49 @@ export default function App() {
             }
 
             if (data.type === 'CHECKOUT_LOG_SYNC' && Array.isArray(data.log)) {
-                setCheckoutLog(data.log);
-                saveCheckoutLog(data.log);
+                mergeIncomingCheckoutLog(data.log, data.clearedAt);
+            }
+
+            if (data.type === 'WHATSAPP_MESSAGE' && data.phone && data.message) {
+                const { phone, message } = data;
+                const isOpenThread = whatsappActivePhoneRef.current === phone;
+
+                setWhatsappThreads(prev => (
+                    prev[phone] ? { ...prev, [phone]: [...prev[phone], message] } : prev
+                ));
+
+                setWhatsappConversations(prev => {
+                    const touched = {
+                        phone,
+                        lastBody: message.body,
+                        lastAt: message.timestamp,
+                        lastDirection: message.direction,
+                        unread: message.direction === 'in' && !isOpenThread
+                    };
+                    const exists = prev.some(c => c.phone === phone);
+                    return exists
+                        ? prev.map(c => (c.phone === phone ? { ...c, ...touched } : c))
+                        : [{ ...touched, roomId: null, guestName: data.profileName || '' }, ...prev];
+                });
+
+                if (message.direction === 'in') {
+                    const activeDict = i18n[langRef.current] || i18n.en;
+                    showToast(`${activeDict.waNewMessageToast}: ${message.body}`.slice(0, 90), 'fa-comment-dots text-emerald-400');
+                    playChime(698.46, 0.22);
+                }
+            }
+
+            if (data.type === 'AGENT_RESERVATION_CREATED' && data.reservation) {
+                const incoming = data.reservation;
+                if (!reservationsRef.current.some(r => r.id === incoming.id)) {
+                    const next = [...reservationsRef.current, incoming];
+                    reservationsRef.current = next;
+                    setReservations(next);
+                    const activeDict = i18n[langRef.current] || i18n.en;
+                    const icon = incoming.channel === 'whatsapp' ? 'fa-comment-dots' : 'fa-phone-volume';
+                    showToast(`${activeDict.resVoiceBookedToast}: ${incoming.guestName}`, `${icon} text-emerald-400`);
+                    playChime(659.25, 0.25);
+                }
             }
         });
 
@@ -390,6 +683,11 @@ export default function App() {
 
     // 5. ACTIONS
     const handleForceResync = () => {
+        // No key yet, or the Worker refused it: ask for it instead of retrying.
+        if (cloudStatus.needsKey) {
+            setIsStaffKeyOpen(true);
+            return;
+        }
         showToast("Syncing with cloud network...", "fa-rotate text-indigo-400");
         // connectCloud triggers a SYNC_REQUEST in its onopen handler; publishing
         // here as well would send the snapshot twice.
@@ -439,7 +737,7 @@ export default function App() {
     const handleDropCash = () => {
         const result = dropEnvelopes(ledgerRef.current);
         if (result.count === 0) {
-            showToast('No cash envelopes to drop', 'fa-money-bill-transfer text-slate-400');
+            showToast('No cash envelopes to drop', 'fa-money-bill-transfer text-fg-muted');
             return;
         }
         applyLedger(result.ledger);
@@ -499,7 +797,7 @@ export default function App() {
 
         const updated = rooms.map(r => (
             r.id === reservation.roomId
-                ? { ...r, status: 'occupied', cleaningStartedAt: null }
+                ? { ...r, status: 'occupied', cleaningStartedAt: null, signedInAt: null }
                 : r
         ));
         persistRooms(updated, true);
@@ -530,6 +828,43 @@ export default function App() {
         applyReservations(cancelReservation(reservationsRef.current, reservation.id));
         showToast(`${dict.resCancelled} ${reservation.guestName}`, 'fa-xmark text-rose-400');
     };
+
+    // DURABLE SIGN-INS. The live event above only reaches a board that is
+    // already open. The arrival Worker keeps the last sign-in per suite, so this
+    // poll folds in what happened while nobody was watching — silently, because
+    // opening the board should not chime for last night's arrivals.
+    useEffect(() => {
+        if (!ARRIVAL_WORKER_URL) return undefined;
+
+        let cancelled = false;
+
+        const poll = async () => {
+            const signins = await fetchSignIns();
+            if (cancelled || signins.length === 0) return;
+
+            const latest = new Map(signins.map(({ room, at }) => [room, at]));
+            setInventory(prev => {
+                let changed = false;
+                const nextRooms = prev.rooms.map(room => {
+                    const at = latest.get(room.id);
+                    const known = Number(room.signedInAt) || 0;
+                    if (!at || at <= known) return room;
+                    changed = true;
+                    return { ...room, signedInAt: at, updatedAt: Math.max(at, Number(room.updatedAt) || 0) };
+                });
+                if (!changed) return prev;
+                roomsRef.current = nextRooms;
+                return { ...prev, rooms: nextRooms };
+            });
+        };
+
+        poll();
+        const timer = setInterval(poll, 30000);
+        return () => {
+            cancelled = true;
+            clearInterval(timer);
+        };
+    }, []);
 
     const statementRoom = useMemo(
         () => rooms.find(room => room.id === statementRoomId) || null,
@@ -576,7 +911,12 @@ export default function App() {
         setSearchQuery('');
     };
 
-    const applyInventory = (record) => {
+    // An import or reset replaces the room list everywhere: a new generation
+    // outranks every older list, whatever its per-room stamps say.
+    const applyInventory = (incomingRecord) => {
+        const record = { ...incomingRecord, generation: Date.now() };
+        inventoryRef.current = record;
+        roomsRef.current = record.rooms;
         setInventory(record);
         syncService.publish({
             type: 'FULL_SYNC',
@@ -636,19 +976,20 @@ export default function App() {
 
         const updated = rooms.map(r => {
             if (r.id === roomId) {
-                return { ...r, status: newStatus, cleaningStartedAt };
+                return { ...r, status: newStatus, cleaningStartedAt, signedInAt: null };
             }
             return r;
         });
 
-        persistRooms(updated, false);
+        const stamped = persistRooms(updated, false);
 
         syncService.publish({
             type: 'ROOM_UPDATE',
             roomId: target.id,
             status: newStatus,
             notes: target.notes,
-            cleaningStartedAt
+            cleaningStartedAt,
+            updatedAt: stampOf(stamped, target.id)
         });
 
         const cfg = getStatusConfig(newStatus, currentLang);
@@ -671,14 +1012,15 @@ export default function App() {
             return r;
         });
 
-        persistRooms(updated, false);
+        const stamped = persistRooms(updated, false);
 
         syncService.publish({
             type: 'ROOM_UPDATE',
             roomId,
             status: newStatus,
             notes: newNotes,
-            cleaningStartedAt
+            cleaningStartedAt,
+            updatedAt: stampOf(stamped, roomId)
         });
 
         if (contactChannel) {
@@ -757,7 +1099,8 @@ export default function App() {
                     ...r,
                     status: 'clean',
                     notes: updatedNotes,
-                    cleaningStartedAt: null
+                    cleaningStartedAt: null,
+                    signedInAt: null
                 };
             }
             return r;
@@ -794,23 +1137,25 @@ export default function App() {
         // Flip room to dirty and clear notes
         const updated = rooms.map(r => {
             if (r.id === roomId) {
-                return { ...r, status: 'dirty', notes: '', cleaningStartedAt: null };
+                return { ...r, status: 'dirty', notes: '', cleaningStartedAt: null, signedInAt: null };
             }
             return r;
         });
 
-        persistRooms(updated, false);
+        const stamped = persistRooms(updated, false);
 
         syncService.publish({
             type: 'ROOM_UPDATE',
             roomId: target.id,
             status: 'dirty',
             notes: '',
-            cleaningStartedAt: null
+            cleaningStartedAt: null,
+            updatedAt: stampOf(stamped, target.id)
         });
         syncService.publish({
             type: 'CHECKOUT_LOG_SYNC',
-            log: updatedLog
+            log: updatedLog,
+            clearedAt: checkoutClearedAtRef.current
         });
 
         playChime(523.25, 0.2);
@@ -821,9 +1166,15 @@ export default function App() {
     };
 
     const handleClearCheckoutLog = () => {
+        // Recorded as a time, so the clear reaches every device instead of
+        // being undone by another device's older copy.
+        const clearedAt = Date.now();
+        checkoutClearedAtRef.current = clearedAt;
+        saveCheckoutClearedAt(clearedAt);
         saveCheckoutLog([]);
+        checkoutLogRef.current = [];
         setCheckoutLog([]);
-        syncService.publish({ type: 'CHECKOUT_LOG_SYNC', log: [] });
+        syncService.publish({ type: 'CHECKOUT_LOG_SYNC', log: [], clearedAt });
     };
 
     // 6. FILTER LOGIC
@@ -860,8 +1211,13 @@ export default function App() {
         [rooms]
     );
 
+    const unreadMessages = useMemo(
+        () => whatsappConversations.filter(c => c.unread).length,
+        [whatsappConversations]
+    );
+
     return (
-        <div className="app-shell flex min-h-screen bg-shell-950 font-sans text-slate-200 antialiased">
+        <div className="app-shell flex min-h-screen bg-shell-950 font-sans text-fg-2 antialiased">
             {/* Keyboard users skip the shell chrome */}
             <a
                 href="#main-content"
@@ -883,6 +1239,7 @@ export default function App() {
                 onOpenShiftReport={() => setIsShiftReportOpen(true)}
                 onOpenRoomList={() => setIsRoomListOpen(true)}
                 onOpenFlyers={() => setIsFlyersOpen(true)}
+                unreadMessages={unreadMessages}
             />
 
             <div className="flex min-w-0 flex-1 flex-col">
@@ -898,6 +1255,7 @@ export default function App() {
                     forceCloudResync={handleForceResync}
                     onOpenRoomList={() => setIsRoomListOpen(true)}
                     maintenanceCount={maintenanceCount}
+                    unreadMessages={unreadMessages}
                 />
 
                 <div className="mx-auto flex w-full max-w-[1600px] flex-1 items-start gap-4 px-3 py-3.5 sm:px-4 xl:px-5">
@@ -967,8 +1325,8 @@ export default function App() {
                                             />
                                         </div>
                                         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                                            <h2 className="text-[15px] font-bold text-white">Room inventory</h2>
-                                            <span role="status" className="text-[11.5px] font-semibold text-slate-400">
+                                            <h2 className="text-[15px] font-bold text-fg">Room inventory</h2>
+                                            <span role="status" className="text-[11.5px] font-semibold text-fg-muted">
                                                 {filteredRooms.length} / {rooms.length} {currentLang === 'es' ? 'habitaciones' : 'rooms shown'}
                                             </span>
                                         </div>
@@ -989,12 +1347,12 @@ export default function App() {
                                         </div>
                                     </>
                                 ) : (
-                                    <div className="rounded-xl border border-dashed border-white/15 bg-shell-850 px-6 py-14 text-center">
-                                        <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-white/10 text-slate-400">
+                                    <div className="rounded-xl border border-dashed border-fg/15 bg-shell-850 px-6 py-14 text-center">
+                                        <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-fg/10 text-fg-muted">
                                             <i className="fa-solid fa-magnifying-glass text-sm" aria-hidden="true"></i>
                                         </div>
-                                        <h3 className="text-[17px] font-bold text-white">{dict.noMatchesTitle}</h3>
-                                        <p className="mx-auto mt-1.5 max-w-sm text-[11.5px] leading-relaxed text-slate-400">
+                                        <h3 className="text-[17px] font-bold text-fg">{dict.noMatchesTitle}</h3>
+                                        <p className="mx-auto mt-1.5 max-w-sm text-[11.5px] leading-relaxed text-fg-muted">
                                             {dict.noMatchesDesc}
                                         </p>
                                         <button
@@ -1035,6 +1393,28 @@ export default function App() {
                                     onKeyRequest={handleKeyRequest}
                                     onCheckOut={handleCheckOutReservation}
                                     onCancel={handleCancelReservation}
+                                />
+                            )}
+
+                            {activeView === 'messages' && (
+                                <WhatsAppView
+                                    dict={dict}
+                                    rooms={rooms}
+                                    configured={whatsappConfigured}
+                                    needsKey={!whatsappKey || whatsappError === 'auth'}
+                                    keyRejected={Boolean(whatsappKey) && whatsappError === 'auth'}
+                                    onSaveKey={handleSaveWhatsAppKey}
+                                    onForgetKey={handleForgetWhatsAppKey}
+                                    conversations={whatsappConversations}
+                                    onToggleBot={handleToggleWhatsAppBot}
+                                    activePhone={whatsappActivePhone}
+                                    thread={whatsappThreads[whatsappActivePhone]}
+                                    loading={whatsappLoading}
+                                    error={whatsappError}
+                                    onSelectConversation={handleSelectWhatsAppConversation}
+                                    onSend={handleSendWhatsApp}
+                                    onLinkRoom={handleLinkWhatsAppRoom}
+                                    onRetry={loadWhatsAppConversations}
                                 />
                             )}
 
@@ -1081,7 +1461,7 @@ export default function App() {
                         </main>
                     </div>
 
-                    {activeView !== 'audit' && activeView !== 'housekeeping' && (
+                    {activeView !== 'audit' && activeView !== 'housekeeping' && activeView !== 'messages' && (
                         <RightRail
                             dict={dict}
                             rooms={rooms}
@@ -1100,7 +1480,7 @@ export default function App() {
                 </div>
 
                 {/* FOOTER */}
-                <footer className="border-t border-white/[0.06] py-3 text-[10px] font-semibold uppercase tracking-[0.15em] text-slate-500">
+                <footer className="border-t border-fg/[0.06] py-3 text-[10px] font-semibold uppercase tracking-[0.15em] text-fg-subtle">
                     <div className="mx-auto flex max-w-[1600px] flex-col items-center justify-between gap-1.5 px-4 sm:flex-row sm:px-5">
                         <span>RoomSync Pro &middot; Operational Suite &middot; 3101 Sage Rd</span>
                         <span className="flex items-center gap-2">
@@ -1121,6 +1501,14 @@ export default function App() {
                 todayEarlyFees={todayEarlyFees}
                 ledger={ledger}
                 onCopy={showToast}
+            />
+
+            <StaffKeyModal
+                isOpen={isStaffKeyOpen}
+                dict={dict}
+                rejected={cloudStatus.needsKey && cloudStatus.label === 'Staff key rejected'}
+                onSave={handleSaveWhatsAppKey}
+                onClose={() => setIsStaffKeyOpen(false)}
             />
 
             <ExecutiveMemoModal
@@ -1148,7 +1536,7 @@ export default function App() {
                 isOpen={isKeycardSleeveOpen}
                 onClose={() => setIsKeycardSleeveOpen(false)}
                 rooms={rooms}
-                defaultRoomId={rooms[0]?.id ?? 101}
+                defaultRoomId={rooms[0]?.id ?? 9}
             />
 
             <EditRoomModal
@@ -1199,7 +1587,7 @@ export default function App() {
                                     <i className="fa-solid fa-rotate-left"></i>
                                 </div>
                                 <div>
-                                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-stone-500">
+                                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-fg-subtle">
                                         {dict.resetDialogEyebrow}
                                     </p>
                                     <h3 id="reset-confirm-title" className="mt-1 font-display text-[21px] leading-none text-ink-900">
@@ -1211,7 +1599,7 @@ export default function App() {
                                 type="button"
                                 onClick={() => setIsResetConfirmOpen(false)}
                                 aria-label={dict.resetDialogClose}
-                                className="flex-shrink-0 cursor-pointer rounded-md p-1.5 text-stone-500 transition hover:bg-ink-900/[0.04] hover:text-ink-900 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brass-500/60"
+                                className="flex-shrink-0 cursor-pointer rounded-md p-1.5 text-fg-subtle transition hover:bg-ink-900/[0.04] hover:text-ink-900 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brass-500/60"
                             >
                                 <i className="fa-solid fa-xmark text-[13px]"></i>
                             </button>
