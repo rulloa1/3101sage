@@ -1,7 +1,7 @@
 import React from 'react';
 import BrandMark from './BrandMark';
 import { OYO_LOGO, OYO_LISTING_URL, PROPERTY, LOCATION_LINE, BRAND } from '../constants/brand';
-import propertyPhoto from '../assets/hotel-front-desk-parc.jpg';
+import propertyPhoto from '../assets/garage-office-parc.jpg';
 
 const NAV = [
     { id: 'desk', icon: 'fa-solid fa-desktop', key: 'frontDeskTab' },

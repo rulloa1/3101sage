@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import frontDesk from '../assets/hotel-front-desk-parc.jpg';
+import frontDesk from '../assets/front-desk-interior.jpg';
 import { LOCATION_LINE } from '../constants/brand';
 export default function HeroBanner({ dict, currentLang }) {
     const [now, setNow] = useState(() => new Date());
@@ -26,15 +26,15 @@ export default function HeroBanner({ dict, currentLang }) {
     const locale = currentLang === 'es' ? 'es-US' : 'en-US';
 
     return (
-        // The front desk office in the garage (the PARC HOTEL door and the
-        // desk windows); the scrim keeps it dark so the white heading reads.
+        // The reception desk itself (counter and OYO sign); the scrim keeps it
+        // dark so the white heading reads.
         <section className="theme-dark-scope relative overflow-hidden rounded-xl border border-fg/10 shadow-lg">
             <img
                 src={frontDesk}
                 alt=""
                 aria-hidden="true"
                 decoding="async"
-                className="absolute inset-0 h-full w-full object-cover object-[25%_58%]"
+                className="absolute inset-0 h-full w-full object-cover object-[center_62%]"
             />
             <div className="hero-scrim absolute inset-0" aria-hidden="true"></div>
             <div className="relative flex min-h-[132px] flex-wrap items-end justify-between gap-3 px-5 pb-4 pt-10 sm:min-h-[150px] sm:px-6">

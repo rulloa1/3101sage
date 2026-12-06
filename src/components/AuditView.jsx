@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { LISTINGS, GALLERIA_FIX_COPY } from '../constants/otaListing';
 import ListingCard from './ListingCard';
-import hotelHeroBg from '../assets/hotel-hero-bg.jpg';
-import hotelSuite from '../assets/hotel-suite.jpg';
-import hotelPool from '../assets/hotel-pool.jpg';
-import hotelFrontDeskParc from '../assets/hotel-front-desk-parc.jpg';
-import hotelGarageEntrance from '../assets/hotel-garage-entrance.jpg';
-import hotelNightExterior from '../assets/hotel-night-exterior.jpg';
+import hotelHeroBg from '../assets/sage-entrance.jpg';
+import hotelSuite from '../assets/sage-entrance-corner.jpg';
+import hotelPool from '../assets/front-desk-interior.jpg';
+import hotelFrontDeskParc from '../assets/garage-office-parc.jpg';
+import hotelGarageEntrance from '../assets/garage-drive-in.jpg';
+import hotelNightExterior from '../assets/sage-entrance-night.jpg';
 
 export default function AuditView({ onOpenMemo }) {
     const [earlyPerDay, setEarlyPerDay] = useState(3);
@@ -233,8 +233,8 @@ export default function AuditView({ onOpenMemo }) {
                                 <span className="rounded-sm bg-[#171c2b] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-fg">
                                     Guest Suite
                                 </span>
-                                <h4 className="mt-1 font-display text-[15px] leading-snug text-fg">Actual Room Suite Interior</h4>
-                                <p className="text-[10.5px] text-fg-3">2 Queen & 1 Queen suites with kitchen</p>
+                                <h4 className="mt-1 font-display text-[15px] leading-snug text-fg">Sage Rd Entrance, Corner View</h4>
+                                <p className="text-[10.5px] text-fg-3">Gated walkway to the suites, palms and stone wall</p>
                             </div>
                         </div>
 
@@ -249,8 +249,8 @@ export default function AuditView({ onOpenMemo }) {
                                 <span className="rounded-sm bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-white">
                                     Courtyard Pool
                                 </span>
-                                <h4 className="mt-1 font-display text-[15px] leading-snug text-fg">Outdoor Swimming Pool</h4>
-                                <p className="text-[10.5px] text-fg-3">Recreation courtyard for guests</p>
+                                <h4 className="mt-1 font-display text-[15px] leading-snug text-fg">Front Desk Reception</h4>
+                                <p className="text-[10.5px] text-fg-3">Check-in counter inside the lobby</p>
                             </div>
                         </div>
                     </div>

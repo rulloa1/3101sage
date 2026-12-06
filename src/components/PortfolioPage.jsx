@@ -2,7 +2,7 @@ import React from 'react';
 import BrandMark from './BrandMark';
 import { BRAND, PROPERTY } from '../constants/brand';
 import { PORTFOLIO_STATS, PORTFOLIO_MODULES, PORTFOLIO_DOCUMENTS } from '../constants/portfolio';
-import exterior from '../assets/hotel-hero-bg.jpg';
+import exterior from '../assets/sage-entrance.jpg';
 
 // Everything built for the property, on one page (#portfolio). Linked from the
 // top of the Front Desk; prints cleanly with the browser's Print button.

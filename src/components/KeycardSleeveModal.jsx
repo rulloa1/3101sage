@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import BrandMark from './BrandMark';
 import { OYO_LOGO, PROPERTY, BRAND } from '../constants/brand';
-import hotelHeroBg from '../assets/hotel-hero-bg.jpg';
+import hotelHeroBg from '../assets/sage-entrance.jpg';
 
 export default function KeycardSleeveModal({
     isOpen,

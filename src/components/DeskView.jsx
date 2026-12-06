@@ -1,30 +1,34 @@
 import React, { useEffect, useState } from 'react';
 import { getStatusConfig } from '../constants/i18n';
 import { findOpenReservationForRoom } from '../services/reservationService';
-import streetExterior from '../assets/hotel-hero-bg.jpg';
-import streetCorner from '../assets/hotel-suite.jpg';
-import garageEntrance from '../assets/hotel-garage-entrance.jpg';
-import garageLobby from '../assets/hotel-front-desk-parc.jpg';
-import nightExterior from '../assets/hotel-night-exterior.jpg';
+import streetExterior from '../assets/sage-entrance.jpg';
+import streetCorner from '../assets/sage-entrance-corner.jpg';
+import garageEntrance from '../assets/garage-drive-in.jpg';
+import garageLobby from '../assets/garage-office-parc.jpg';
+import nightExterior from '../assets/sage-entrance-night.jpg';
+import { propertyOf } from '../constants/properties';
 
-// Garage-side suites show the garage; everything else shows the Sage Rd frontage.
-// Each photo is cropped to its building, not the road in the lower half.
-// Visually distinct views of the property, rotated by suite number so no two
-// neighbouring cards look alike. Each crop is chosen to show a different
-// subject, not just a shifted copy of the same facade.
-// (hotel-pool.jpg is left out: it shows a staff member.)
-const ROOM_PHOTOS = [
+// Each card shows its own building: Sage Rd suites (1–32) get Sage Rd
+// frontage shots, OYO garage rooms (101–510) get garage shots. Within a side
+// the crops rotate by room number so neighbouring cards don't look alike.
+// (front-desk-interior.jpg stays out of the cards: it shows a staff member.)
+const SAGE_PHOTOS = [
     { src: streetExterior, position: 'center 40%' },   // OYO entrance, day
-    { src: garageLobby, position: '88% 55%' },          // red lobby wall + door
     { src: streetCorner, position: '92% 40%' },         // palms + stone wall
-    { src: garageEntrance, position: 'center 55%' },    // garage drive-in
-    { src: nightExterior, position: '30% 50%' },        // street at night
-    { src: garageLobby, position: '12% 58%' },          // Parc Hotel doors
+    { src: nightExterior, position: '30% 50%' },        // entrance at night
     { src: streetCorner, position: '8% 30%' },          // oak tree + balconies
     { src: nightExterior, position: '82% 55%' },        // string lights at night
+];
+const OYO_PHOTOS = [
+    { src: garageEntrance, position: 'center 55%' },    // garage drive-in
+    { src: garageLobby, position: '12% 58%' },          // PARC HOTEL doors
+    { src: garageLobby, position: '88% 55%' },          // red lobby wall + door
     { src: garageEntrance, position: '95% 30%' },       // red-roof building + sky
 ];
-const roomPhoto = (room) => ROOM_PHOTOS[(Number(room.id) || 0) % ROOM_PHOTOS.length];
+const roomPhoto = (room) => {
+    const set = propertyOf(room) === 'oyo' ? OYO_PHOTOS : SAGE_PHOTOS;
+    return set[(Number(room.id) || 0) % set.length];
+};
 
 /** When the guest scanned their room card, in the desk's own clock. */
 function signedInTime(at, lang) {

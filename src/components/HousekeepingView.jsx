@@ -2,8 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { i18n } from '../constants/i18n';
 import { PROPERTY, LOCATION_LINE, BRAND } from '../constants/brand';
 import { todayCheckouts } from '../services/checkoutService';
-import hotelNightExterior from '../assets/hotel-night-exterior.jpg';
-import hotelSuite from '../assets/hotel-suite.jpg';
+import hotelNightExterior from '../assets/sage-entrance-night.jpg';
 
 const DEFAULT_STAFF = {
     101: 'Maria S.', 102: 'David K.', 103: 'John D.', 104: 'Unassigned', 105: 'Sarah P.',
@@ -424,10 +423,6 @@ export default function HousekeepingView({
                                         key={room.id}
                                         className={`group relative overflow-hidden rounded-xl border-2 bg-shell-850 shadow-lg transition-all duration-200 ${theme.border} ${theme.ring}`}
                                     >
-                                        <div
-                                            className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-10 transition-transform duration-500 group-hover:scale-105"
-                                            style={{ backgroundImage: `url(${hotelSuite})` }}
-                                        ></div>
                                         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-shell-850 via-shell-850/90 to-shell-850/70"></div>
 
                                         <div className="relative z-10 flex h-full flex-col justify-between p-4 space-y-3">

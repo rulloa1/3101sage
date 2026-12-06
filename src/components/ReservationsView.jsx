@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { groupReservations, isDirectSource, SOURCE_LABELS } from '../services/reservationService';
 import AvailabilityGrid from './AvailabilityGrid';
-import guestEntrance from '../assets/hotel-front-desk-parc.jpg';
+import guestEntrance from '../assets/garage-office-parc.jpg';
 
 const KPI = 'rounded-xl border border-fg/[0.07] bg-shell-850 px-4 py-3';
 const ROW_ACTION = 'flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[10.5px] font-bold transition active:scale-[0.98]';

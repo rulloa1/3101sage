@@ -91,7 +91,7 @@ import { onStaffKeyChange } from './services/staffKey';
 import { fetchSignIns } from './services/arrivalSignInService';
 import { ARRIVAL_WORKER_URL } from './constants/arrival';
 import { playChime } from './services/soundService';
-import backdropPhoto from './assets/hotel-hero-bg.jpg';
+import backdropPhoto from './assets/sage-entrance.jpg';
 import { loadCheckoutLog, appendCheckout, saveCheckoutLog, loadCheckoutClearedAt, saveCheckoutClearedAt } from './services/checkoutService';
 import {
     mergeInventory,
