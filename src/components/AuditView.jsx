@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { LISTINGS } from '../constants/otaListing';
+import { LISTINGS, GALLERIA_FIX_COPY } from '../constants/otaListing';
 import ListingCard from './ListingCard';
 import hotelHeroBg from '../assets/hotel-hero-bg.jpg';
 import hotelSuite from '../assets/hotel-suite.jpg';
@@ -289,10 +289,7 @@ export default function AuditView({ onOpenMemo }) {
                         <div>
                             <strong className="text-fg">Correct the OYO listing copy:</strong>
                             <p className="text-fg-3 text-xs mt-0.5">
-                                Ask the OYO account manager for four edits: add the desk line +1 (844) 266-5696 to the listing,
-                                replace “a 10-minute drive from the Galleria” with the real half-mile, rename the room types to the
-                                suites the desk actually sells, and drop the “King Sized Bed” tag from every 150 sq ft room.
-                                These cost nothing and are the only fixes on this page that reach the guest before they arrive.
+                                {`Ask the OYO account manager for four edits: add the desk line +1 (844) 266-5696 to the listing, ${GALLERIA_FIX_COPY}, rename the room types to the suites the desk actually sells, and drop the “King Sized Bed” tag from every 150 sq ft room. These cost nothing and are the only fixes on this page that reach the guest before they arrive.`}
                             </p>
                         </div>
                     </div>
