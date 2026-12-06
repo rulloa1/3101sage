@@ -34,7 +34,12 @@ function ConversationRow({ conv, rooms, active, dict, onSelect }) {
                 </p>
                 <p className="mt-0.5 truncate text-[10px] text-fg-subtle">{conv.phone}</p>
             </div>
-            {conv.unread && <span className="mt-1 h-2 w-2 flex-shrink-0 rounded-full bg-brand-500" aria-hidden="true"></span>}
+            <div className="mt-1 flex flex-shrink-0 flex-col items-end gap-1">
+                {conv.unread && <span className="h-2 w-2 rounded-full bg-brand-500" aria-hidden="true"></span>}
+                {conv.botActive === false && (
+                    <i className="fa-solid fa-user-headset text-[10px] text-amber-400" role="img" aria-label={dict.waBotHandedOff} title={dict.waBotHandedOff}></i>
+                )}
+            </div>
         </button>
     );
 }
@@ -109,11 +114,13 @@ export default function WhatsAppView({
     onSelectConversation,
     onSend,
     onLinkRoom,
+    onToggleBot,
     onRetry
 }) {
     const [draft, setDraft] = useState('');
     const [sending, setSending] = useState(false);
     const [linking, setLinking] = useState(false);
+    const [togglingBot, setTogglingBot] = useState(false);
 
     useEffect(() => {
         setDraft('');
@@ -218,6 +225,29 @@ export default function WhatsAppView({
                                         : dict.waUnlinked}
                                 </p>
                             </div>
+
+                            <button
+                                type="button"
+                                disabled={togglingBot}
+                                onClick={async () => {
+                                    setTogglingBot(true);
+                                    try {
+                                        await onToggleBot(activePhone, activeConversation?.botActive === false);
+                                    } finally {
+                                        setTogglingBot(false);
+                                    }
+                                }}
+                                className={`flex flex-shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[10.5px] font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                                    activeConversation?.botActive === false
+                                        ? 'border-amber-400/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
+                                        : 'border-emerald-400/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
+                                }`}
+                                title={activeConversation?.botActive === false ? dict.waHandToBot : dict.waHandToStaff}
+                            >
+                                <i className={`fa-solid ${activeConversation?.botActive === false ? 'fa-user-headset' : 'fa-robot'} text-[10px]`}></i>
+                                {activeConversation?.botActive === false ? dict.waBotHandedOff : dict.waBotActive}
+                            </button>
+
                             <select
                                 disabled={linking}
                                 value={activeConversation?.roomId ?? ''}

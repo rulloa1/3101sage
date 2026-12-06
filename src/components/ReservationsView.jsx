@@ -8,29 +8,55 @@ const MANAGER_PHONE_KEY = 'sage_on_call_manager_phone';
 function ManagerContact({ spanish, phone, onChange }) {
     const [draft, setDraft] = useState(phone);
     const [invalid, setInvalid] = useState(false);
+    const [open, setOpen] = useState(false);
+
     return (
-        <details className="rounded-lg border border-fg/10 bg-shell-900 p-3 text-sm text-fg-2">
-            <summary className="cursor-pointer">{spanish ? 'Gerente de guardia' : 'On-call manager'}</summary>
-            <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={event => {
-                event.preventDefault();
-                const normalized = draft.trim().replace(/[\s().-]/g, '');
-                if (normalized && !/^\+[1-9]\d{6,14}$/.test(normalized)) {
-                    setInvalid(true);
-                    return;
-                }
-                setInvalid(false);
-                onChange(normalized);
-            }}>
-                <label className="grid gap-1">
-                    {spanish ? 'Teléfono (este navegador)' : 'Phone (this browser)'}
-                    <input type="tel" value={draft} onChange={event => setDraft(event.target.value)} placeholder="+1 555 123 4567"
-                        className="rounded-md border border-fg/20 bg-shell-850 px-2 py-2" />
-                </label>
-                <button className={`${ROW_ACTION} bg-shell-700 text-fg`}>{spanish ? 'Guardar' : 'Save number'}</button>
-                {invalid && <p role="alert" className="w-full text-rose-300">{spanish ? 'Incluye + y el código de país.' : 'Include + and the country code.'}</p>}
-                {!invalid && phone && <p className="w-full text-fg-muted">{spanish ? 'Guardado' : 'Saved'} · {phone}</p>}
-            </form>
-        </details>
+        <div className="rounded-xl border border-fg/[0.07] bg-shell-850 px-3.5 py-3">
+            <button
+                type="button"
+                onClick={() => setOpen(o => !o)}
+                className="flex w-full cursor-pointer items-center justify-between gap-2 text-left"
+            >
+                <span className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-fg-muted">
+                    <i className="fa-solid fa-user-tie text-[11px] text-brand-400"></i>
+                    {spanish ? 'Gerente de guardia' : 'On-call manager'}
+                    {phone && (
+                        <span className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 text-[9.5px] font-semibold normal-case tracking-normal text-emerald-300">
+                            {phone}
+                        </span>
+                    )}
+                </span>
+                <i className={`fa-solid fa-chevron-${open ? 'up' : 'down'} text-[10px] text-fg-subtle`}></i>
+            </button>
+
+            {open && (
+                <form
+                    className="mt-3 flex flex-wrap items-end gap-2 border-t border-fg/[0.06] pt-3"
+                    onSubmit={event => {
+                        event.preventDefault();
+                        const normalized = draft.trim().replace(/[\s().-]/g, '');
+                        if (normalized && !/^\+[1-9]\d{6,14}$/.test(normalized)) {
+                            setInvalid(true);
+                            return;
+                        }
+                        setInvalid(false);
+                        onChange(normalized);
+                    }}
+                >
+                    <label className="grid gap-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-fg-muted">
+                        {spanish ? 'Teléfono (este navegador)' : 'Phone (this browser)'}
+                        <input
+                            type="tel" value={draft} onChange={event => setDraft(event.target.value)} placeholder="+1 555 123 4567"
+                            className="w-48 rounded-md border border-fg/[0.1] bg-fg/[0.04] px-2.5 py-2 text-[12px] font-medium text-fg placeholder:text-fg-subtle outline-none transition focus:border-brand-500/50 focus:bg-fg/[0.06] focus:ring-2 focus:ring-brand-500/20"
+                        />
+                    </label>
+                    <button className="flex cursor-pointer items-center gap-1.5 rounded-md bg-brand-600 px-3.5 py-2 text-[11px] font-bold text-white transition hover:bg-brand-500 active:scale-[0.98]">
+                        {spanish ? 'Guardar' : 'Save number'}
+                    </button>
+                    {invalid && <p role="alert" className="w-full text-[11px] font-medium text-rose-300">{spanish ? 'Incluye + y el código de país.' : 'Include + and the country code.'}</p>}
+                </form>
+            )}
+        </div>
     );
 }
 
@@ -40,33 +66,49 @@ function KeyHandoff({ reservation, room, spanish, managerPhone, onKeyRequest, on
         ? `3101 Sage Rd: A guest is waiting at the office door for a key to suite ${room.id}. Please follow up with the front desk.`
         : '3101 Sage Rd: A guest is waiting at the office door. Please follow up with the front desk.';
     return (
-        <div className="flex w-full flex-wrap items-end gap-2 border-t border-fg/10 pt-2 text-xs text-fg-3">
-            <p className="w-full">
+        <div className="mt-2.5 w-full space-y-2.5 rounded-lg border border-amber-500/20 bg-amber-500/[0.06] p-3">
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-200">
+                <i className="fa-solid fa-person-walking-arrow-right text-[10px]"></i>
                 {spanish ? 'Llegó a las' : 'Arrived at'} {new Date(reservation.waitingForKeyAt).toLocaleTimeString(spanish ? 'es-US' : 'en-US', { hour: 'numeric', minute: '2-digit' })}
                 {reservation.keyEtaMinutes !== null && reservation.keyEtaMinutes !== undefined &&
                     ` · ${spanish ? 'Confirmado' : 'Acknowledged'} · ${reservation.keyEtaMinutes} min ETA`}
             </p>
+
             <form className="flex flex-wrap items-end gap-2" onSubmit={event => {
                 event.preventDefault();
                 if (eta !== '') onKeyRequest(reservation.id, Number(eta));
             }}>
-                <label className="grid gap-1">
+                <label className="grid gap-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-amber-200/80">
                     {spanish ? 'Llegada estimada (min)' : 'Manager ETA (minutes)'}
                     <input type="number" min="0" max="1440" step="1" required value={eta}
-                        onChange={event => setEta(event.target.value)} className="w-24 rounded-md border border-fg/20 bg-shell-850 px-2 py-1.5" />
+                        onChange={event => setEta(event.target.value)}
+                        className="w-24 rounded-md border border-fg/[0.1] bg-fg/[0.04] px-2.5 py-1.5 text-[12px] font-medium text-fg outline-none transition focus:border-amber-400/50 focus:ring-2 focus:ring-amber-400/20" />
                 </label>
-                <button className={`${ROW_ACTION} bg-shell-700 text-fg`}>{spanish ? 'Confirmar llegada' : 'Acknowledge and save ETA'}</button>
+                <button className={`${ROW_ACTION} border border-amber-400/30 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25`}>
+                    <i className="fa-solid fa-clock text-[10px]"></i>
+                    {spanish ? 'Confirmar llegada' : 'Acknowledge and save ETA'}
+                </button>
             </form>
-            {managerPhone && (
-                <a href={`sms:${managerPhone}?&body=${encodeURIComponent(message)}`} className={`${ROW_ACTION} bg-shell-700 text-fg`}>
-                    {spanish ? 'Abrir SMS al gerente' : 'Open text to manager'}
-                </a>
+
+            <div className="flex flex-wrap items-center gap-2">
+                {managerPhone && (
+                    <a href={`sms:${managerPhone}?&body=${encodeURIComponent(message)}`} className={`${ROW_ACTION} border border-fg/10 bg-fg/[0.04] text-fg-2 hover:bg-fg/[0.08]`}>
+                        <i className="fa-solid fa-comment-sms text-[10px] text-sky-300"></i>
+                        {spanish ? 'Abrir SMS al gerente' : 'Open text to manager'}
+                    </a>
+                )}
+                <button type="button" disabled={room?.status !== 'clean'} onClick={() => onCheckIn(reservation)}
+                    className={`${ROW_ACTION} bg-emerald-600 text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-40`}>
+                    <i className="fa-solid fa-key text-[10px]"></i>
+                    {spanish ? 'Llave entregada' : 'Key handed over'}
+                </button>
+            </div>
+            {room?.status !== 'clean' && (
+                <p className="flex items-center gap-1.5 text-[10.5px] font-medium text-amber-200/70">
+                    <i className="fa-solid fa-triangle-exclamation text-[9px]"></i>
+                    {spanish ? 'Asigna una suite lista para completar el registro.' : 'Assign a ready suite to finish check-in.'}
+                </p>
             )}
-            <button type="button" disabled={room?.status !== 'clean'} onClick={() => onCheckIn(reservation)}
-                className={`${ROW_ACTION} bg-emerald-600 text-white disabled:cursor-not-allowed disabled:opacity-50`}>
-                {spanish ? 'Llave entregada' : 'Key handed over'}
-            </button>
-            {room?.status !== 'clean' && <p className="w-full">{spanish ? 'Asigna una suite lista para completar el registro.' : 'Assign a ready suite to finish check-in.'}</p>}
         </div>
     );
 }
@@ -76,13 +118,19 @@ function fmtDate(dateStr, dict) {
     return new Date(y, m - 1, d).toLocaleDateString(dict.resLocale || 'en-US', { month: 'short', day: 'numeric' });
 }
 
-function SourceBadge({ source, dict }) {
+function SourceBadge({ source, channel, dict }) {
     const isDirect = source === 'direct';
     return (
         <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.08em] ${
             isDirect ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300' : 'border-brand-400/40 bg-brand-500/15 text-brand-300'
         }`}>
             {isDirect ? dict.resSourceDirect : 'OYO'}
+            {channel === 'voice' && (
+                <i className="fa-solid fa-phone-volume text-[9px]" role="img" title={dict.resChannelVoice} aria-label={dict.resChannelVoice}></i>
+            )}
+            {channel === 'whatsapp' && (
+                <i className="fa-brands fa-whatsapp text-[9px]" role="img" title={dict.resChannelWhatsapp} aria-label={dict.resChannelWhatsapp}></i>
+            )}
         </span>
     );
 }
@@ -96,7 +144,7 @@ function ReservationRow({ r, rooms, dict, onEdit, onCheckIn, onCheckOut, onCance
             <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                     <span className="truncate text-[12.5px] font-bold text-fg">{r.guestName}</span>
-                    <SourceBadge source={r.source} dict={dict} />
+                    <SourceBadge source={r.source} channel={r.channel} dict={dict} />
                 </div>
                 <p className="mt-0.5 text-[10.5px] font-medium text-fg-muted">
                     {room ? `${dict.suiteLabel} ${room.id} · ${room.type}` : dict.resUnassigned}

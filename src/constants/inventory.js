@@ -4,7 +4,7 @@ import { createInitialRooms } from './initialRooms.js';
 // Inventory provenance & persistence
 //
 // The app ships with a WORKING MODEL of the property (30 suites, 2 floors,
-// real suite numbers 1–32, placeholder floors/bed mix). It must never be mistaken for the
+// real suite numbers 1–32 and floors (odd = 1, even = 2), placeholder bed mix). It must never be mistaken for the
 // owner's real key list, so the inventory is stored as one record that carries
 // its own provenance:
 //
@@ -90,7 +90,10 @@ function sanitizeInventoryRecord(value) {
                 ? startedAt
                 : null,
             // When this room was last changed on any device (newest wins on sync).
-            updatedAt: Number(room.updatedAt) > 0 ? Number(room.updatedAt) : 0
+            updatedAt: Number(room.updatedAt) > 0 ? Number(room.updatedAt) : 0,
+            // When the guest scanned their room card; null until they do, and
+            // cleared again when the suite is checked out or re-set by the desk.
+            signedInAt: Number(room.signedInAt) > 0 ? Number(room.signedInAt) : null
         });
     });
 
@@ -459,7 +462,7 @@ export function buildRoomListTemplate() {
     return [
         ROOM_CSV_HEADERS.join(','),
         '9,1,Rooms 9–16,1BR Queen Suite,clean,',
-        '10,1,Rooms 9–16,1BR Queen Suite,dirty,Check-in 3 PM',
+        '10,2,Rooms 9–16,1BR Queen Suite,dirty,Check-in 3 PM',
         '1,1,Rooms 1–8,2-Queen Suite,occupied,',
         '17,1,Rooms 17–32,2BR 2-Queen Suite,maintenance,AC leak reported'
     ].join('\n');

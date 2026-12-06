@@ -23,6 +23,9 @@ export default defineConfig({
       input: {
         main: resolve(__dirname, 'index.html'),
         app: resolve(__dirname, 'app.html'),
+        stay: resolve(__dirname, 'stay/index.html'),
+        owner: resolve(__dirname, 'owner/index.html'),
+        arrival: resolve(__dirname, 'arrival/index.html'),
       },
     },
   },

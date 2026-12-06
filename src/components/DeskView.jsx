@@ -1,6 +1,13 @@
 import React, { useState } from 'react';
 import { getStatusConfig } from '../constants/i18n';
 
+/** When the guest scanned their room card, in the desk's own clock. */
+function signedInTime(at, lang) {
+    const value = Number(at);
+    if (!Number.isFinite(value) || value <= 0) return '';
+    return new Date(value).toLocaleTimeString(lang === 'es' ? 'es-US' : 'en-US', { hour: 'numeric', minute: '2-digit' });
+}
+
 function getCleaningMinutes(startedAt) {
     if (!startedAt) return null;
     const elapsedMs = Date.now() - startedAt;
@@ -92,7 +99,7 @@ export default function DeskView({
                         style={{ animationDelay: `${Math.min(index, 12) * 25}ms` }}
                         className="room-card animate-cardIn flex flex-col overflow-hidden rounded-lg border border-fg/[0.09] bg-shell-850 transition-colors hover:border-fg/20"
                     >
-                        <div className="theme-dark-scope relative h-[82px] shrink-0">
+                        <div className="relative h-[82px] shrink-0">
 
                             <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2.5">
                                 <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.08em] backdrop-blur-sm ${theme.pill} ${isCleaning ? 'pulse-live' : ''}`}>
@@ -130,6 +137,13 @@ export default function DeskView({
                                 <span aria-hidden="true">·</span>
                                 <span>{room.type}</span>
                             </p>
+
+                            {room.signedInAt ? (
+                                <p className="inline-flex items-center gap-1.5 self-start rounded-md border border-emerald-400/35 bg-emerald-500/10 px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.06em] text-emerald-300">
+                                    <i className="fa-solid fa-door-open text-[9px]" aria-hidden="true"></i>
+                                    {dict.signedIn} {signedInTime(room.signedInAt, currentLang)}
+                                </p>
+                            ) : null}
 
                             <p className={`text-[10.5px] leading-relaxed ${room.notes ? 'text-fg-3' : 'italic text-fg-subtle'}`}>
                                 {room.notes || dict.noNotes}
