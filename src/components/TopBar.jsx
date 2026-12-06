@@ -45,7 +45,7 @@ export default function TopBar({
                 >
                     <i className="fa-solid fa-location-dot text-[12px] text-brand-400" aria-hidden="true"></i>
                     <span className="min-w-0">
-                        <span className="block truncate text-[12.5px] font-bold text-fg">{PROPERTY.address} · Houston</span>
+                        <span className="block truncate text-[12.5px] font-bold text-fg">{PROPERTY.shortName} · {PROPERTY.crossStreets}</span>
                         <span className="hidden text-[10px] font-medium uppercase tracking-[0.14em] text-fg-subtle sm:block">{BRAND.tag}</span>
                     </span>
                     <i className="fa-solid fa-chevron-down text-[9px] text-fg-subtle" aria-hidden="true"></i>
@@ -56,11 +56,11 @@ export default function TopBar({
                         type="button"
                         onClick={forceCloudResync}
                         className={`${ICON_BUTTON} relative`}
-                        title={cloudStatus.connected ? 'Cloud sync live — click to force a re-sync' : 'Reconnecting — click to retry now'}
+                        title={cloudStatus.connected ? 'Cloud sync live — click to force a re-sync' : (cloudStatus.needsKey ? 'Sync is off on this device — click to enter the staff key' : 'Reconnecting — click to retry now')}
                         aria-label={cloudStatus.connected ? 'Cloud sync live' : cloudStatus.label}
                     >
                         <i className="fa-solid fa-tower-broadcast text-[12px]" aria-hidden="true"></i>
-                        <span className={`h-1.5 w-1.5 rounded-full ${cloudStatus.connected ? 'bg-emerald-400' : 'animate-pulse bg-amber-400'}`} aria-hidden="true"></span>
+                        <span className={`h-1.5 w-1.5 rounded-full ${cloudStatus.connected ? 'bg-emerald-400' : (cloudStatus.needsKey ? 'bg-rose-400' : 'animate-pulse bg-amber-400')}`} aria-hidden="true"></span>
                         <span aria-hidden="true">
                             {cloudStatus.connected ? (currentLang === 'es' ? 'En línea' : 'Live') : cloudStatus.label}
                         </span>

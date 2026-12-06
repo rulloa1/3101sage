@@ -1,20 +1,25 @@
-# RoomSync WhatsApp Bridge
+# RoomSync Worker (live sync + WhatsApp)
 
-A small Cloudflare Worker that gives the RoomSync Pro dashboard a real,
+A small Cloudflare Worker that does two jobs for the RoomSync Pro dashboard:
+
+1. **Live sync between devices.** Every dashboard opens a WebSocket to the
+   Worker with the staff key; room, cash, checkout and guest-request updates
+   travel over it. Only devices with the key can read or send them. (Before
+   this, sync went over a public ntfy.sh topic anyone could read or write.)
+2. **WhatsApp** through Twilio.
+
+For WhatsApp it gives the dashboard a real,
 two-way WhatsApp conversation through Twilio. The main app is a static site
 (GitHub Pages) with no server, and WhatsApp messaging needs one — to receive
 Twilio's webhook when a guest messages in, and to keep the Twilio Auth Token
 out of the browser when sending. This Worker is that server; everything else
 (the dashboard UI) lives in the main app and talks to this Worker over HTTP.
 
-Every new message (and every booking the bot makes) also rings the public
-`ntfy.sh` topic (`roomsync_3101_sage_operations_v2`) with a content-free ping:
-the body is only `{"type":"WHATSAPP_UPDATED"}` or
-`{"type":"RESERVATIONS_UPDATED"}`. Open dashboards then refetch
-`/conversations` and the open thread over the staff-key API, so a new message
-still shows up within a second, but no phone number, name or message text
-ever goes over a channel anyone can subscribe to.
-`tests/ntfy-privacy.test.js` fails if a ping ever carries more than `type`.
+Every WhatsApp message is also pushed onto the sync socket, so a new message
+shows up instantly in every open Front Desk / Housekeeping tab.
+
+**Sync only (no WhatsApp yet)?** Do step 2 below, skipping the three
+`TWILIO_*` secrets, then step 4. Sync works without Twilio.
 
 ## AI auto-reply booking agent
 
@@ -115,7 +120,15 @@ https://roomsync-whatsapp.<your-subdomain>.workers.dev/twilio/webhook
 Method: `HTTP POST`.
 
 ### Point the dashboard at the Worker
-In `src/constants/integrations.js`, set `WHATSAPP_API_BASE` to the same Worker URL from step 2, then rebuild/redeploy the main app.
+In GitHub: **Settings → Secrets and variables → Actions → Variables → New repository variable**,
+name `VITE_WORKER_URL`, value the Worker URL from step 2. Then re-run the
+**Deploy RoomSync React to GitHub Pages** workflow (Actions tab → Run workflow).
+(Alternatively, put the URL in `src/constants/integrations.js`.)
+
+From that deploy on, the app syncs only through the Worker; ntfy.sh is no
+longer used. Each device then needs the staff key once: tap the sync
+indicator (tower icon, top bar) and enter it. A device without the key keeps
+working on its own but doesn't sync. The same key unlocks Messages.
 
 ### Allowed origins
 `ALLOWED_ORIGINS` in `wrangler.toml` lists the sites the dashboard is served from
@@ -128,25 +141,28 @@ Add `http://localhost:5173` while developing locally.
 | `GET /meta/webhook` | Meta verify token (`META_VERIFY_TOKEN`) |
 | `POST /meta/webhook` | Meta request signature (`META_APP_SECRET`) |
 | `POST /twilio/webhook` | Twilio request signature (Auth Token) |
-| `GET /conversations`, `GET /messages`, `GET /reservations`, `POST /send`, `POST /conversations/tag` | `Authorization: Bearer <STAFF_API_KEY>` |
+| `GET /conversations`, `GET /messages`, `GET /reservations`, `POST /send`, `POST /conversations/tag`, `GET /sync/check` | `Authorization: Bearer <STAFF_API_KEY>` |
+| `GET /sync/ws` (live sync socket) | Staff key, sent as a WebSocket subprotocol; origin must be in `ALLOWED_ORIGINS` |
+| `POST /guest/request` (QR flyers, room-card sign-ins) | Open (guests have no key). Only the six flyer request types or a sign-in, for a room number; the Worker rebuilds the message itself, and allows 8 per address and 120 in total per 10 minutes |
 
-**ntfy:** the Worker only posts content-free pings to the public topic (see the top of this file).
-Staff-to-staff dashboard sync (rooms, cash folios, checkout log) uses a separate topic whose name
-and AES-GCM key are derived from `STAFF_API_KEY` in the browser (`src/services/syncCrypto.js`), so
-a device needs the staff key entered once to sync rooms across devices. Rotating `STAFF_API_KEY`
-moves every device to a new private channel.
+The sync relay (`SyncHub`, a Durable Object) stores nothing: it only passes
+messages between connected devices. Each device keeps its own copy and merges
+what it receives.
 
 ## Local development
 ```
 npm run dev
 ```
-Runs the Worker locally with `wrangler dev` (uses the real secrets/KV you configured above — there's no mock mode).
+Runs the Worker locally with `wrangler dev`. Put local-only values in `worker/.dev.vars`
+(git-ignored), e.g. `STAFF_API_KEY=anything` and
+`ALLOWED_ORIGINS=http://localhost:5173`, and build the app with
+`VITE_WORKER_URL=http://127.0.0.1:8787` to point it there.
 
 ## Guest dashboard
 
-Deploy the Worker with the KV binding and staff key described above. Build the
-dashboard with VITE_WHATSAPP_API_BASE set to the deployed Worker URL and allow
-the dashboard origin in ALLOWED_ORIGINS.
+Deploy the Worker with the KV binding and staff key described above, set
+`VITE_WORKER_URL` to the deployed Worker URL, and allow the dashboard origin in
+`ALLOWED_ORIGINS`.
 
 At the front desk, enter the staff key in Messages, then open the suite's guest
 statement. Create and privately share the guest dashboard link after checking

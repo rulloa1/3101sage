@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import streetFront from '../assets/hotel-suite.jpg';
+import { LOCATION_LINE } from '../constants/brand';
 export default function HeroBanner({ dict, currentLang }) {
     const [now, setNow] = useState(() => new Date());
 
@@ -40,7 +41,7 @@ export default function HeroBanner({ dict, currentLang }) {
                 <div>
                     <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-fg-3">
                         <i className="fa-solid fa-location-dot text-[10px]" aria-hidden="true"></i>
-                        3101 Sage Rd · Houston
+                        {LOCATION_LINE}
                     </p>
                     <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-fg sm:text-4xl">{dict.frontDeskTab}</h1>
                 </div>

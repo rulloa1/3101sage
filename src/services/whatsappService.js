@@ -1,12 +1,9 @@
 // Talks to the roomsync-whatsapp Cloudflare Worker (see worker/README.md).
 // The Worker holds the Twilio credentials; this file never sees them.
 //
-// Every request carries the staff access key. It is NOT in the code or the
-// build (the repo and the site are public): each device enters it once in
-// the Messages view and it is kept in that browser's localStorage.
+// Every request carries the staff access key (see staffKey.js).
 import { WHATSAPP_API_BASE, isWhatsAppConfigured } from '../constants/integrations';
-
-const KEY_STORAGE = 'roomsync_whatsapp_staff_key';
+import { getStaffKey, setStaffKey } from './staffKey';
 
 export class WhatsAppAuthError extends Error {
     constructor() {
@@ -15,20 +12,7 @@ export class WhatsAppAuthError extends Error {
     }
 }
 
-export function getStaffKey() {
-    try {
-        return localStorage.getItem(KEY_STORAGE) || '';
-    } catch (e) {
-        return '';
-    }
-}
-
-export function setStaffKey(key) {
-    try {
-        if (key) localStorage.setItem(KEY_STORAGE, key.trim());
-        else localStorage.removeItem(KEY_STORAGE);
-    } catch (e) {}
-}
+export { getStaffKey, setStaffKey };
 
 async function request(path, options = {}) {
     if (!isWhatsAppConfigured()) {
@@ -63,6 +47,12 @@ export function sendWhatsAppMessage(phone, body) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ phone, body })
     });
+}
+
+// Reservations the WhatsApp auto-reply booking agent has taken — fetched for
+// dashboard backfill the same way conversations are.
+export function fetchWhatsAppReservations() {
+    return request('/reservations');
 }
 
 export function tagConversation(phone, fields) {

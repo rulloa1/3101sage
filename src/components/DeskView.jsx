@@ -26,6 +26,13 @@ const ROOM_PHOTOS = [
 ];
 const roomPhoto = (room) => ROOM_PHOTOS[(Number(room.id) || 0) % ROOM_PHOTOS.length];
 
+/** When the guest scanned their room card, in the desk's own clock. */
+function signedInTime(at, lang) {
+    const value = Number(at);
+    if (!Number.isFinite(value) || value <= 0) return '';
+    return new Date(value).toLocaleTimeString(lang === 'es' ? 'es-US' : 'en-US', { hour: 'numeric', minute: '2-digit' });
+}
+
 function getCleaningMinutes(startedAt, now) {
     if (!startedAt) return null;
     const elapsedMs = now - startedAt;
@@ -109,6 +116,13 @@ export default function DeskView({
         : rooms;
     const entries = orderedRooms.map((room) => {
         const cfg = getStatusConfig(room.status, currentLang);
+        // Shown once the guest has scanned their room card.
+        const signedIn = room.signedInAt ? (
+            <p className="inline-flex items-center gap-1.5 self-start rounded-md border border-emerald-400/35 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-emerald-300">
+                <i className="fa-solid fa-door-open text-[9px]" aria-hidden="true"></i>
+                {dict.signedIn} {signedInTime(room.signedInAt, currentLang)}
+            </p>
+        ) : null;
         const theme = THEME[room.status] || THEME.maintenance;
         const cleaningMins = room.status === 'cleaning' ? getCleaningMinutes(room.cleaningStartedAt, now) : null;
         const isDirty = room.status === 'dirty';
@@ -210,6 +224,7 @@ export default function DeskView({
                             {cfg.label}
                         </span>
                         {cleaningMins && <span className="ml-2 text-xs text-fg-muted">{cleaningMins} min</span>}
+                        {signedIn && <div className="mt-1.5">{signedIn}</div>}
                     </td>
                     <td role="cell" className="desk-room-notes max-w-xs break-words px-4 py-3 text-xs leading-relaxed text-fg-muted">
                         {room.notes || <span aria-label={dict.noNotes}>—</span>}
@@ -256,6 +271,7 @@ export default function DeskView({
                     <p className="break-words text-xs font-medium text-fg-muted">
                         {dict.floorLabel} {room.floor}{room.wing && <> <span aria-hidden="true">/</span> {room.wing}</>}
                     </p>
+                    {signedIn}
                     {room.notes && (
                         <p className="break-words rounded-md border-l-2 border-amber-500 bg-amber-500/10 px-2.5 py-2 text-xs leading-relaxed text-fg-3">
                             {room.notes}

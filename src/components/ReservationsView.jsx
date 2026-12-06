@@ -120,13 +120,19 @@ function fmtDate(dateStr, dict) {
     return new Date(y, m - 1, d).toLocaleDateString(dict.resLocale || 'en-US', { month: 'short', day: 'numeric' });
 }
 
-function SourceBadge({ source, dict }) {
+function SourceBadge({ source, channel, dict }) {
     const isDirect = isDirectSource(source);
     return (
         <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.08em] ${
             isDirect ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300' : 'border-brand-400/40 bg-brand-500/15 text-brand-300'
         }`}>
             {SOURCE_LABELS[source] || source}
+            {channel === 'voice' && (
+                <i className="fa-solid fa-phone-volume text-[9px]" role="img" title={dict.resChannelVoice} aria-label={dict.resChannelVoice}></i>
+            )}
+            {channel === 'whatsapp' && (
+                <i className="fa-brands fa-whatsapp text-[9px]" role="img" title={dict.resChannelWhatsapp} aria-label={dict.resChannelWhatsapp}></i>
+            )}
         </span>
     );
 }
@@ -140,7 +146,7 @@ function ReservationRow({ r, rooms, dict, onEdit, onCheckIn, onCheckOut, onCance
             <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                     <span className="truncate text-[12.5px] font-bold text-fg">{r.guestName}</span>
-                    <SourceBadge source={r.source} dict={dict} />
+                    <SourceBadge source={r.source} channel={r.channel} dict={dict} />
                 </div>
                 <p className="mt-0.5 text-[10.5px] font-medium text-fg-muted">
                     {room ? `${dict.suiteLabel} ${room.id} · ${room.type}` : dict.resUnassigned}

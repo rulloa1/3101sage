@@ -5,6 +5,7 @@ export const i18n = {
         cleaning: "In Progress",
         dirty: "Dirty / Vacant",
         occupied: "Occupied",
+        signedIn: "Signed in",
         maintenance: "Maint / DND",
         dnd: "Do Not Disturb",
         quickActionClean: "Mark Clean",
@@ -165,6 +166,9 @@ export const i18n = {
         resRate: "Nightly Rate",
         resSource: "Booking Source",
         resSourceDirect: "Direct",
+        resChannelVoice: "By phone (voice agent)",
+        resChannelWhatsapp: "By WhatsApp (auto-booked)",
+        resVoiceBookedToast: "New phone booking",
         resNotes: "Notes",
         resNotesPlaceholder: "e.g. Late arrival, requested king bed...",
         resDialogCancel: "Cancel",
@@ -206,6 +210,7 @@ export const i18n = {
         grConfirmDesc: "The front desk has been notified. Someone will follow up shortly.",
         grSendAnother: "Send another request",
         grCallDesk: "Or call the front desk",
+        grSendFailed: "The request didn't go through. Check your connection and try again, or call the front desk:",
 
         // Printable per-suite QR flyers
         flyerEyebrow: "Housekeeping Requests · Limpieza",
@@ -232,6 +237,10 @@ export const i18n = {
         waLinkedRoom: "Linked suite",
         waLinkToRoom: "Link to suite",
         waUnlinked: "Not linked to a suite",
+        waBotActive: "AI is replying",
+        waBotHandedOff: "You're handling this",
+        waHandToStaff: "Take over this chat",
+        waHandToBot: "Hand back to the AI",
         waGuestNamePlaceholder: "Guest name (optional)",
         waNewMessageToast: "New WhatsApp message",
         waLoadFailed: "Couldn't reach the WhatsApp bridge",
@@ -243,7 +252,10 @@ export const i18n = {
         waKeySave: "Unlock",
         waKeyRejected: "That key was not accepted. Check it with the manager and try again.",
         waKeyForget: "Lock",
-        waKeyForgetHint: "Remove the staff key from this device"
+        waKeyForgetHint: "Remove the staff key from this device",
+        syncKeyTitle: "Enter the staff key to sync",
+        syncKeyDesc: "Rooms, cash and guest requests sync between devices only once this device has the staff key from the manager. It is saved on this device only, and also unlocks Messages.",
+        syncKeyLater: "Not now"
     },
     es: {
         allSuites: "Todas",
@@ -251,6 +263,7 @@ export const i18n = {
         cleaning: "En Limpieza",
         dirty: "Sucia / Salida",
         occupied: "Ocupada",
+        signedIn: "Registrado",
         maintenance: "Mant. / DND",
         dnd: "No Molestar",
         quickActionClean: "Marcar Limpia",
@@ -411,6 +424,9 @@ export const i18n = {
         resRate: "Tarifa por Noche",
         resSource: "Fuente de la Reserva",
         resSourceDirect: "Directa",
+        resChannelVoice: "Por teléfono (agente de voz)",
+        resChannelWhatsapp: "Por WhatsApp (reservado automáticamente)",
+        resVoiceBookedToast: "Nueva reserva por teléfono",
         resNotes: "Notas",
         resNotesPlaceholder: "ej. Llegada tardía, cama king solicitada...",
         resDialogCancel: "Cancelar",
@@ -452,6 +468,7 @@ export const i18n = {
         grConfirmDesc: "Recepción ha sido notificada. Alguien dará seguimiento pronto.",
         grSendAnother: "Enviar otra solicitud",
         grCallDesk: "O llama a recepción",
+        grSendFailed: "La solicitud no se envió. Revisa tu conexión e inténtalo de nuevo, o llama a recepción:",
 
         // Folletos QR imprimibles por suite
         flyerEyebrow: "Housekeeping Requests · Limpieza",
@@ -478,6 +495,10 @@ export const i18n = {
         waLinkedRoom: "Suite vinculada",
         waLinkToRoom: "Vincular a suite",
         waUnlinked: "Sin vincular a una suite",
+        waBotActive: "La IA está respondiendo",
+        waBotHandedOff: "Tú estás atendiendo esto",
+        waHandToStaff: "Tomar control del chat",
+        waHandToBot: "Devolver a la IA",
         waGuestNamePlaceholder: "Nombre del huésped (opcional)",
         waNewMessageToast: "Nuevo mensaje de WhatsApp",
         waLoadFailed: "No se pudo conectar con el puente de WhatsApp",
@@ -489,7 +510,10 @@ export const i18n = {
         waKeySave: "Desbloquear",
         waKeyRejected: "Esa clave no fue aceptada. Verifícala con el gerente e inténtalo de nuevo.",
         waKeyForget: "Bloquear",
-        waKeyForgetHint: "Quitar la clave del personal de este dispositivo"
+        waKeyForgetHint: "Quitar la clave del personal de este dispositivo",
+        syncKeyTitle: "Ingresa la clave del personal para sincronizar",
+        syncKeyDesc: "Las habitaciones, el efectivo y las solicitudes de huéspedes se sincronizan entre dispositivos solo cuando este dispositivo tiene la clave del personal que te dio el gerente. Se guarda solo en este dispositivo y también desbloquea Mensajes.",
+        syncKeyLater: "Ahora no"
     }
 };
 

@@ -1,6 +1,6 @@
 import React from 'react';
 import BrandMark from './BrandMark';
-import { PROPERTY, BRAND } from '../constants/brand';
+import { OYO_LOGO, OYO_LISTING_URL, PROPERTY, LOCATION_LINE, BRAND } from '../constants/brand';
 import propertyPhoto from '../assets/hotel-front-desk-parc.jpg';
 
 const NAV = [
@@ -122,21 +122,26 @@ export default function Sidebar({
                             {BRAND.listingLabel}
                         </a>
                     )}
+                    <a href="./owner/" className={TOOL_BUTTON}>
+                        <i className="fa-solid fa-chart-line w-4 text-center text-[12px] text-brass-400" aria-hidden="true"></i>
+                        Owner showcase
+                    </a>
                 </div>
             </div>
 
             <div className="mt-auto pt-6">
                 <div className="rounded-xl border border-fg/[0.07] bg-shell-850 p-3">
                     <img src={propertyPhoto} alt="" className="h-16 w-full rounded-lg object-cover" />
-                    <p className="mt-2.5 text-[11.5px] font-bold text-fg">{PROPERTY.address}</p>
+                    <p className="mt-2.5 text-[11.5px] font-bold text-fg">{PROPERTY.name}</p>
+                    <p className="text-[10.5px] font-medium text-fg-subtle">{LOCATION_LINE}</p>
                     <p className="text-[10.5px] font-medium text-fg-subtle">{PROPERTY.city}</p>
                     <button
                         type="button"
                         onClick={forceCloudResync}
                         className="mt-2 flex w-full cursor-pointer items-center gap-1.5 rounded-md bg-fg/[0.04] px-2 py-1.5 text-[10px] font-semibold text-fg-3 transition hover:bg-fg/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70"
-                        title={cloudStatus.connected ? 'Cloud sync live — click to force a re-sync' : 'Reconnecting — click to retry now'}
+                        title={cloudStatus.connected ? 'Cloud sync live — click to force a re-sync' : (cloudStatus.needsKey ? 'Sync is off on this device — click to enter the staff key' : 'Reconnecting — click to retry now')}
                     >
-                        <span className={`h-1.5 w-1.5 rounded-full ${cloudStatus.connected ? 'bg-emerald-400' : 'animate-pulse bg-amber-400'}`} aria-hidden="true"></span>
+                        <span className={`h-1.5 w-1.5 rounded-full ${cloudStatus.connected ? 'bg-emerald-400' : (cloudStatus.needsKey ? 'bg-rose-400' : 'animate-pulse bg-amber-400')}`} aria-hidden="true"></span>
                         <span className="truncate">{cloudStatus.connected ? 'Property online' : cloudStatus.label}</span>
                     </button>
                 </div>

@@ -9,18 +9,6 @@ export const OYO_LISTING_URL =
 
 export const OYO_US_PORTAL = 'https://www.oyorooms.com/us/';
 
-export const PROPERTY = {
-    name: 'RoomSync Pro',
-    oyoId: 90631,
-    address: '3101 Sage Rd',
-    city: 'Houston, TX 77056',
-    checkIn: '3:00 PM',
-    checkOut: '11:00 AM',
-    wifi: 'Sage_Guest_Free',
-    wifiPassword: 'galleria3101',
-    deskPhone: '+1 (844) 266-5696'
-};
-
 // ---- Brand switch -----------------------------------------------------------
 // The property is leaving OYO. Until the franchise agreement is ended, every
 // guest-facing screen keeps the OYO identity (switching early can breach the
@@ -37,6 +25,23 @@ export const IS_OYO = BRAND_MODE === 'oyo';
 
 const INDEPENDENT_NAME = (ENV.VITE_PROPERTY_NAME || '3101 Sage Hotel & Suites').trim();
 
+export const PROPERTY = {
+    // The property's name as OYO lists it (oyorooms.com/us/90631). RoomSync
+    // Pro is the name of this software, not of the hotel. After the cutover
+    // (VITE_BRAND_MODE=independent) both names follow the new brand.
+    name: IS_OYO ? 'OYO Hotel & Apartments Houston Galleria' : INDEPENDENT_NAME,
+    shortName: IS_OYO ? 'OYO Houston Galleria' : INDEPENDENT_NAME,
+    crossStreets: 'Sage & Richmond',
+    oyoId: 90631,
+    address: '3101 Sage Rd',
+    city: 'Houston, TX 77056',
+    checkIn: '3:00 PM',
+    checkOut: '11:00 AM',
+    wifi: 'Sage_Guest_Free',
+    wifiPassword: 'galleria3101',
+    deskPhone: '+1 (844) 266-5696'
+};
+
 function initialsOf(name) {
     const words = name.replace(/[^A-Za-z0-9 ]/g, ' ').split(/\s+/).filter(w => w && !['and', 'the', 'of'].includes(w.toLowerCase()));
     return words.slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'S';
@@ -46,7 +51,7 @@ export const BRAND = IS_OYO
     ? {
         mode: 'oyo',
         name: 'OYO',
-        fullName: 'OYO Hotel & Apartments Houston Galleria',
+        fullName: PROPERTY.name,
         tag: `OYO #${PROPERTY.oyoId}`,
         logo: oyoLogo,
         initials: 'OYO',
@@ -65,3 +70,6 @@ export const BRAND = IS_OYO
         listingUrl: ENV.VITE_BOOKING_URL || null,
         listingLabel: 'Booking page'
     };
+// "3101 Sage Rd · at Sage & Richmond": the street address plus the corner,
+// which is how guests and drivers actually find the building.
+export const LOCATION_LINE = `${PROPERTY.address} · at ${PROPERTY.crossStreets}`;

@@ -7,14 +7,10 @@ compatibility_date = "2024-11-01"
 [ai]
 binding = "AI"
 
-# Not a secret, and readable by anyone: must match PUBLIC_TOPIC in
-# src/services/syncCrypto.js. The Worker only ever posts a content-free
-# { type } ping here (WHATSAPP_UPDATED / RESERVATIONS_UPDATED); dashboards
-# then refetch over the staff-key API. Never publish guest data to it.
 [vars]
-NTFY_TOPIC = "roomsync_3101_sage_operations_v2"
 # Comma-separated origins the dashboard is served from. Browsers on any other
 # site get no CORS headers. (The staff key is the real lock; this is a second one.)
+# Live sync sockets from any other site are refused outright.
 # Add http://localhost:5173 while developing locally.
 ALLOWED_ORIGINS = "https://oyo.theroyeffect.com,http://localhost:5173"
 
@@ -36,3 +32,13 @@ id = "3f0e6e230f0e4374ac68ee147618e46f"
 #   TWILIO_WHATSAPP_FROM   e.g. +14155238886 (no "whatsapp:" prefix, no quotes needed by wrangler)
 #   STAFF_API_KEY          long random string staff enter once in the Messages view.
 #                          Without it every dashboard route answers 503.
+
+# The live sync relay (SyncHub in src/index.js). SQLite-backed Durable Objects
+# are included in the Workers Free plan.
+[[durable_objects.bindings]]
+name = "SYNC_HUB"
+class_name = "SyncHub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SyncHub"]

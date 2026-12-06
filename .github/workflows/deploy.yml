@@ -41,6 +41,9 @@ jobs:
           VITE_CARD_DESCRIPTOR: ${{ vars.VITE_CARD_DESCRIPTOR }}
           VITE_BOOKING_URL: ${{ vars.VITE_BOOKING_URL }}
           VITE_LOGO_URL: ${{ vars.VITE_LOGO_URL }}
+          # The RoomSync Worker URL (Settings → Secrets and variables → Actions →
+          # Variables). Unset, the app keeps using the old public sync channel.
+          VITE_WORKER_URL: ${{ vars.VITE_WORKER_URL }}
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

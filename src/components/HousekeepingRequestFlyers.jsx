@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import BrandMark from './BrandMark';
 import qrcode from 'qrcode-generator';
-import { PROPERTY, BRAND } from '../constants/brand';
+import { OYO_LOGO, PROPERTY, LOCATION_LINE, BRAND } from '../constants/brand';
 
 function flyerUrl(roomId) {
     return `${window.location.origin}${window.location.pathname}#guest-room=${roomId}`;
@@ -44,6 +44,11 @@ function FlyerCard({ room }) {
                 <a href={url} target="_blank" rel="noopener noreferrer" className="text-[10.5px] font-semibold text-brass-700 underline">
                     Open page
                 </a>
+                <p className="border-t border-stone-200 pt-2 text-[9.5px] leading-snug text-stone-500">
+                    {PROPERTY.name}
+                    <br />
+                    {LOCATION_LINE}
+                </p>
             </div>
         </div>
     );
@@ -90,7 +95,7 @@ export default function HousekeepingRequestFlyers({ isOpen, onClose, rooms, dict
                 </div>
 
                 <div className="screen-only flex items-center justify-between gap-3 border-t border-fg/[0.07] bg-shell-850 px-6 py-3.5">
-                    <p className="text-[10.5px] text-fg-subtle">{rooms.length} suites &middot; {PROPERTY.address}</p>
+                    <p className="text-[10.5px] text-fg-subtle">{rooms.length} suites &middot; {PROPERTY.shortName} &middot; {LOCATION_LINE}</p>
                     <div className="flex gap-2">
                         <button type="button" onClick={onClose} className="cursor-pointer rounded-md px-3.5 py-2 text-[11px] font-semibold text-fg-muted transition hover:bg-fg/[0.06] hover:text-fg">
                             Close

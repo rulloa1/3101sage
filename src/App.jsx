@@ -31,9 +31,11 @@ import BuiltForSageCard from './components/BuiltForSageCard';
 import ReportsView from './components/ReportsView';
 import { loadTickets, saveTickets, openTicket, openOrDispatchForRoom, markDispatched, resolveTicket } from './services/maintenanceService';
 import { loadDeposits, saveDeposits, recordDeposit } from './services/depositService';
+import StaffKeyModal from './components/StaffKeyModal';
 import {
     fetchConversations as fetchWhatsAppConversations,
     fetchMessages as fetchWhatsAppMessages,
+    fetchWhatsAppReservations,
     sendWhatsAppMessage,
     tagConversation as tagWhatsAppConversation,
     isWhatsAppConfigured,
@@ -41,6 +43,7 @@ import {
     setStaffKey as setWhatsAppStaffKey,
     WhatsAppAuthError
 } from './services/whatsappService';
+import { fetchVoiceReservations, isVoiceConfigured } from './services/voiceAgentService';
 import {
     buildStatement,
     dropEnvelopes,
@@ -58,6 +61,7 @@ import {
     createReservation,
     findOpenReservationForRoom,
     loadReservations,
+    mergeAgentReservations,
     saveReservations,
     updateReservation,
     updateKeyRequest,
@@ -75,6 +79,9 @@ import {
     writeInventory
 } from './constants/inventory';
 import { syncService, myClientId } from './services/syncService';
+import { onStaffKeyChange } from './services/staffKey';
+import { fetchSignIns } from './services/arrivalSignInService';
+import { ARRIVAL_WORKER_URL } from './constants/arrival';
 import { playChime } from './services/soundService';
 import backdropPhoto from './assets/hotel-hero-bg.jpg';
 import { loadCheckoutLog, appendCheckout, saveCheckoutLog, loadCheckoutClearedAt, saveCheckoutClearedAt } from './services/checkoutService';
@@ -132,7 +139,8 @@ export default function App() {
     };
     const [currentLang, setCurrentLang] = useState('en');
 
-    const [cloudStatus, setCloudStatus] = useState({ connected: false, label: 'Connecting...' });
+    const [cloudStatus, setCloudStatus] = useState({ connected: false, label: 'Connecting...', needsKey: false });
+    const [isStaffKeyOpen, setIsStaffKeyOpen] = useState(false);
     const [toast, setToast] = useState({ visible: false, message: '', icon: '' });
 
     // Modals
@@ -221,6 +229,29 @@ export default function App() {
     useEffect(() => { saveTickets(tickets); }, [tickets]);
     const [deposits, setDeposits] = useState(() => loadDeposits());
     useEffect(() => { saveDeposits(deposits); }, [deposits]);
+    // Backfill bookings an AI agent (phone or WhatsApp) took while this
+    // device wasn't open — live ones already arrive via the
+    // AGENT_RESERVATION_CREATED sync event above, this just catches up a
+    // freshly loaded tab.
+    useEffect(() => {
+        const fetchers = [
+            isVoiceConfigured() ? fetchVoiceReservations() : null,
+            isWhatsAppConfigured() ? fetchWhatsAppReservations() : null
+        ].filter(Boolean);
+        if (!fetchers.length) return;
+
+        Promise.allSettled(fetchers).then((results) => {
+            const fetched = results
+                .filter(r => r.status === 'fulfilled')
+                .flatMap(r => r.value);
+            if (!fetched.length) return;
+            const next = mergeAgentReservations(reservationsRef.current, fetched);
+            if (next !== reservationsRef.current) {
+                reservationsRef.current = next;
+                setReservations(next);
+            }
+        });
+    }, []);
 
     // WhatsApp (real two-way, via the Cloudflare Worker + Twilio bridge —
     // see worker/README.md). The Worker is the source of truth; this is a
@@ -238,6 +269,7 @@ export default function App() {
     const [whatsappKey, setWhatsappKey] = useState(() => getWhatsAppStaffKey());
     const whatsappActivePhoneRef = useRef(null);
     whatsappActivePhoneRef.current = whatsappActivePhone;
+    useEffect(() => onStaffKeyChange((key) => setWhatsappKey(key)), []);
 
     const whatsappErrorKind = (err, fallback) => (err instanceof WhatsAppAuthError ? 'auth' : fallback);
 
@@ -367,6 +399,21 @@ export default function App() {
         setWhatsappConversations(prev => prev.map(c => (c.phone === phone ? { ...c, roomId } : c)));
     }, []);
 
+    // Staff can hand a thread back to the bot (or take it back off the bot)
+    // without that being an implicit side effect of just linking a room.
+    const handleToggleWhatsAppBot = useCallback(async (phone, botActive) => {
+        try {
+            await tagWhatsAppConversation(phone, { botActive });
+        } catch (err) {
+            if (err instanceof WhatsAppAuthError) {
+                setWhatsappError('auth');
+                return;
+            }
+            throw err;
+        }
+        setWhatsappConversations(prev => prev.map(c => (c.phone === phone ? { ...c, botActive } : c)));
+    }, []);
+
     useEffect(() => {
         loadWhatsAppConversations();
     }, [loadWhatsAppConversations]);
@@ -455,8 +502,9 @@ export default function App() {
         syncService.init();
 
         let wasConnected = false;
-        const unsubscribeStatus = syncService.subscribeStatus((connected, label) => {
-            setCloudStatus({ connected, label });
+        const unsubscribeStatus = syncService.subscribeStatus((connected, label, info = {}) => {
+            setCloudStatus({ connected, label, needsKey: Boolean(info.needsKey) });
+            if (connected) setIsStaffKeyOpen(false);
             // On every (re)connect, send this device's state too, so changes
             // made while offline reach the others (they merge, not replace).
             if (connected && !wasConnected) publishSnapshotRef.current();
@@ -533,6 +581,28 @@ export default function App() {
                 showToast(`Early check-in logged for Room ${data.record.roomId}`, "fa-hand-holding-dollar text-emerald-400");
             }
 
+            if (data.type === 'ARRIVAL_SIGNIN' && data.roomId) {
+                // A guest scanned a room card: mark that suite signed in, so the
+                // board shows it even when the WhatsApp draft on their phone was
+                // never sent. `updatedAt` is stamped too, because rooms merge by
+                // it — otherwise the next snapshot from a device that never saw
+                // this sign-in would drop it again.
+                const at = Number(data.signedInAt) > 0 ? Number(data.signedInAt) : Date.now();
+                const now = Date.now();
+                setInventory(prev => {
+                    const nextRooms = prev.rooms.map(r => (
+                        r.id === data.roomId ? { ...r, signedInAt: at, updatedAt: now } : r
+                    ));
+                    roomsRef.current = nextRooms;
+                    return { ...prev, rooms: nextRooms };
+                });
+
+                const timeStr = new Date(at).toLocaleTimeString(langRef.current === 'es' ? 'es-US' : 'en-US', { hour: 'numeric', minute: '2-digit' });
+                playChime(659.25, 0.22);
+                showToast(`Suite ${data.roomId} signed in · ${timeStr}`, 'fa-door-open text-emerald-400');
+                return;
+            }
+
             if (data.type === 'GUEST_REQUEST' && data.roomId) {
                 const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                 const label = data.label || data.requestType || 'Guest request';
@@ -570,9 +640,46 @@ export default function App() {
                 mergeIncomingCheckoutLog(data.log, data.clearedAt);
             }
 
-            if (data.type === 'WHATSAPP_UPDATED') {
-                // Content-free ping: refetch over the staff-key API.
-                refreshWhatsAppFromPingRef.current();
+            if (data.type === 'WHATSAPP_MESSAGE' && data.phone && data.message) {
+                const { phone, message } = data;
+                const isOpenThread = whatsappActivePhoneRef.current === phone;
+
+                setWhatsappThreads(prev => (
+                    prev[phone] ? { ...prev, [phone]: [...prev[phone], message] } : prev
+                ));
+
+                setWhatsappConversations(prev => {
+                    const touched = {
+                        phone,
+                        lastBody: message.body,
+                        lastAt: message.timestamp,
+                        lastDirection: message.direction,
+                        unread: message.direction === 'in' && !isOpenThread
+                    };
+                    const exists = prev.some(c => c.phone === phone);
+                    return exists
+                        ? prev.map(c => (c.phone === phone ? { ...c, ...touched } : c))
+                        : [{ ...touched, roomId: null, guestName: data.profileName || '' }, ...prev];
+                });
+
+                if (message.direction === 'in') {
+                    const activeDict = i18n[langRef.current] || i18n.en;
+                    showToast(`${activeDict.waNewMessageToast}: ${message.body}`.slice(0, 90), 'fa-comment-dots text-emerald-400');
+                    playChime(698.46, 0.22);
+                }
+            }
+
+            if (data.type === 'AGENT_RESERVATION_CREATED' && data.reservation) {
+                const incoming = data.reservation;
+                if (!reservationsRef.current.some(r => r.id === incoming.id)) {
+                    const next = [...reservationsRef.current, incoming];
+                    reservationsRef.current = next;
+                    setReservations(next);
+                    const activeDict = i18n[langRef.current] || i18n.en;
+                    const icon = incoming.channel === 'whatsapp' ? 'fa-comment-dots' : 'fa-phone-volume';
+                    showToast(`${activeDict.resVoiceBookedToast}: ${incoming.guestName}`, `${icon} text-emerald-400`);
+                    playChime(659.25, 0.25);
+                }
             }
         });
 
@@ -631,6 +738,11 @@ export default function App() {
 
     // 5. ACTIONS
     const handleForceResync = () => {
+        // No key yet, or the Worker refused it: ask for it instead of retrying.
+        if (cloudStatus.needsKey) {
+            setIsStaffKeyOpen(true);
+            return;
+        }
         showToast("Syncing with cloud network...", "fa-rotate text-indigo-400");
         // connectCloud triggers a SYNC_REQUEST in its onopen handler; publishing
         // here as well would send the snapshot twice.
@@ -740,7 +852,7 @@ export default function App() {
 
         const updated = rooms.map(r => (
             r.id === reservation.roomId
-                ? { ...r, status: 'occupied', cleaningStartedAt: null }
+                ? { ...r, status: 'occupied', cleaningStartedAt: null, signedInAt: null }
                 : r
         ));
         persistRooms(updated, true);
@@ -771,6 +883,43 @@ export default function App() {
         applyReservations(cancelReservation(reservationsRef.current, reservation.id));
         showToast(`${dict.resCancelled} ${reservation.guestName}`, 'fa-xmark text-rose-400');
     };
+
+    // DURABLE SIGN-INS. The live event above only reaches a board that is
+    // already open. The arrival Worker keeps the last sign-in per suite, so this
+    // poll folds in what happened while nobody was watching — silently, because
+    // opening the board should not chime for last night's arrivals.
+    useEffect(() => {
+        if (!ARRIVAL_WORKER_URL) return undefined;
+
+        let cancelled = false;
+
+        const poll = async () => {
+            const signins = await fetchSignIns();
+            if (cancelled || signins.length === 0) return;
+
+            const latest = new Map(signins.map(({ room, at }) => [room, at]));
+            setInventory(prev => {
+                let changed = false;
+                const nextRooms = prev.rooms.map(room => {
+                    const at = latest.get(room.id);
+                    const known = Number(room.signedInAt) || 0;
+                    if (!at || at <= known) return room;
+                    changed = true;
+                    return { ...room, signedInAt: at, updatedAt: Math.max(at, Number(room.updatedAt) || 0) };
+                });
+                if (!changed) return prev;
+                roomsRef.current = nextRooms;
+                return { ...prev, rooms: nextRooms };
+            });
+        };
+
+        poll();
+        const timer = setInterval(poll, 30000);
+        return () => {
+            cancelled = true;
+            clearInterval(timer);
+        };
+    }, []);
 
     const statementRoom = useMemo(
         () => rooms.find(room => room.id === statementRoomId) || null,
@@ -871,7 +1020,7 @@ export default function App() {
 
         const updated = rooms.map(r => {
             if (r.id === roomId) {
-                return { ...r, status: newStatus, cleaningStartedAt };
+                return { ...r, status: newStatus, cleaningStartedAt, signedInAt: null };
             }
             return r;
         });
@@ -995,7 +1144,8 @@ export default function App() {
                     ...r,
                     status: 'clean',
                     notes: updatedNotes,
-                    cleaningStartedAt: null
+                    cleaningStartedAt: null,
+                    signedInAt: null
                 };
             }
             return r;
@@ -1035,7 +1185,7 @@ export default function App() {
         // Keep room notes available for the housekeeping handoff.
         const updated = roomsRef.current.map(r => {
             if (r.id === roomId) {
-                return { ...r, status: 'dirty', cleaningStartedAt: null };
+                return { ...r, status: 'dirty', cleaningStartedAt: null, signedInAt: null };
             }
             return r;
         });
@@ -1316,6 +1466,7 @@ export default function App() {
                                     onSaveKey={handleSaveWhatsAppKey}
                                     onForgetKey={handleForgetWhatsAppKey}
                                     conversations={whatsappConversations}
+                                    onToggleBot={handleToggleWhatsAppBot}
                                     activePhone={whatsappActivePhone}
                                     thread={whatsappThreads[whatsappActivePhone]}
                                     loading={whatsappLoading}
@@ -1444,6 +1595,14 @@ export default function App() {
                 todayEarlyFees={todayEarlyFees}
                 ledger={ledger}
                 onCopy={showToast}
+            />
+
+            <StaffKeyModal
+                isOpen={isStaffKeyOpen}
+                dict={dict}
+                rejected={cloudStatus.needsKey && cloudStatus.label === 'Staff key rejected'}
+                onSave={handleSaveWhatsAppKey}
+                onClose={() => setIsStaffKeyOpen(false)}
             />
 
             <ExecutiveMemoModal

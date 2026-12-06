@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { OYO_LOGO } from '../constants/brand';
+import { LISTINGS } from '../constants/otaListing';
+import ListingCard from './ListingCard';
 import hotelHeroBg from '../assets/hotel-hero-bg.jpg';
 import hotelSuite from '../assets/hotel-suite.jpg';
 import hotelPool from '../assets/hotel-pool.jpg';
@@ -103,73 +104,22 @@ export default function AuditView({ onOpenMemo }) {
                 </div>
             </div>
 
-            {/* LIVE OYO #90631 OTA METADATA CARD */}
-            <div className="space-y-4 rounded-2xl border border-fg/10 bg-[#141924] p-6 shadow-xl">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                        <div className="flex items-center justify-center rounded-xl border border-fg/10 bg-[#0d1017] px-3 py-2 shadow-sm">
-                            <img src={OYO_LOGO} alt="OYO" className="h-6 w-auto object-contain" />
-                        </div>
-                        <div>
-                            <div className="flex items-center gap-2">
-                                <h3 className="font-display text-[22px] leading-tight text-fg">Live OTA Channel Data (Property #90631)</h3>
-                                <span className="rounded-sm border border-emerald-400/40 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-300">Verified</span>
-                            </div>
-                            <p className="text-[11px] text-fg-muted">3101 Sage Rd, Houston, TX 77056 • Galleria • 30 suites • 2 floors</p>
-                        </div>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <a 
-                            href="https://www.oyorooms.com/us/" 
-                            target="_blank" 
-                            rel="noopener noreferrer"
-                            className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-fg/10 bg-[#1b2230] px-3 py-2 text-[11px] font-semibold text-fg-2 transition hover:bg-fg/10 hover:text-fg active:scale-[0.98]"
-                            title="Browse OYO US National Portal"
-                        >
-                            <i className="fa-solid fa-globe text-rose-400 text-xs"></i>
-                            <span>OYO US Portal</span>
-                            <i className="fa-solid fa-arrow-up-right-from-square text-[10px] text-fg-muted"></i>
-                        </a>
-                        <a 
-                            href="https://www.oyorooms.com/us/90631/?latitude=29.73487&longitude=-95.4666&locale=en" 
-                            target="_blank" 
-                            rel="noopener noreferrer"
-                            className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#d4af37] via-[#e5c05b] to-[#d4af37] px-3.5 py-2 text-[11px] font-bold text-slate-950 shadow-md transition hover:brightness-110 active:scale-[0.98]"
-                            title="Open direct live listing for Property #90631"
-                        >
-                            <span>Open Property #90631</span>
-                            <i className="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
-                        </a>
-                    </div>
+            {/* OTA LISTING AUDIT — one card per channel */}
+            <div className="space-y-4">
+                <div>
+                    <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-amber-400">
+                        <i className="fa-solid fa-clipboard-check" aria-hidden="true"></i>
+                        <span>Listing audit · {LISTINGS.length} channels</span>
+                    </span>
+                    <h3 className="mt-1 font-display text-[22px] leading-tight text-fg">What each channel says vs. the building</h3>
+                    <p className="mt-1 text-[11px] leading-relaxed text-fg-muted">
+                        Each card is a dated read of the public listing, checked line by line against the desk board,
+                        the door page and the desk phone — not a live feed.
+                    </p>
                 </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                    <div className="rounded-xl border border-fg/5 bg-[#171c2b] p-3">
-                        <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-fg-muted">OTA Price</div>
-                        <div className="text-base font-black text-rose-400 mt-0.5">$132 <span className="text-[11px] font-medium text-fg-muted">/ night</span></div>
-                        <div className="text-[10px] text-fg-muted mt-0.5">$154 after taxes ($188 base)</div>
-                    </div>
-                    <div className="rounded-xl border border-fg/5 bg-[#171c2b] p-3">
-                        <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-fg-muted">Guest Rating</div>
-                        <div className="text-base font-black text-amber-400 mt-0.5 flex items-center gap-1">
-                            <i className="fa-solid fa-star text-amber-400 text-xs"></i> 3.7 <span className="text-[11px] font-medium text-fg-muted">/ 5.0</span>
-                        </div>
-                        <div className="text-[10px] text-fg-muted mt-0.5">17 verified reviews</div>
-                    </div>
-                    <div className="rounded-xl border border-fg/5 bg-[#171c2b] p-3">
-                        <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-fg-muted">Hours Policy</div>
-                        <div className="text-xs font-black text-fg mt-1">Check-in: 3:00 PM</div>
-                        <div className="text-[11px] font-bold text-fg-3">Checkout: 11:00 AM</div>
-                    </div>
-                    <div className="rounded-xl border border-fg/5 bg-[#171c2b] p-3">
-                        <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-fg-muted">Suite Mix</div>
-                        <ul className="text-[11px] font-bold text-fg-2 mt-1 space-y-0.5 list-disc list-inside">
-                            <li>1BR Queen Suite</li>
-                            <li>2-Queen Suite</li>
-                            <li>2BR 2-Queen Suite</li>
-                        </ul>
-                    </div>
-                </div>
+                {LISTINGS.map((listing) => (
+                    <ListingCard key={listing.id} listing={listing} />
+                ))}
             </div>
 
             {/* PROPERTY PHOTO SHOWCASE (ACTUAL 3101 SAGE PHOTOGRAPHY) */}
@@ -310,7 +260,7 @@ export default function AuditView({ onOpenMemo }) {
             {/* Action Plan to Hand to Owner */}
             <div className="space-y-4 rounded-2xl border border-fg/10 bg-[#141924] p-6 shadow-xl">
                 <h3 className="flex items-center gap-2 font-display text-[22px] leading-tight text-fg">
-                    <i className="fa-solid fa-list-check text-[16px] text-emerald-400"></i> 3-Step Remediation Plan for Ownership
+                    <i className="fa-solid fa-list-check text-[16px] text-emerald-400"></i> Remediation Plan for Ownership
                 </h3>
                 <div className="space-y-3 text-xs sm:text-sm">
                     <div className="flex items-start gap-3 rounded-xl bg-[#171c2b] border border-fg/5 p-3.5">
@@ -332,6 +282,18 @@ export default function AuditView({ onOpenMemo }) {
                         <div>
                             <strong className="text-fg">Deploy RoomSync for Turnover:</strong>
                             <p className="text-fg-3 text-xs mt-0.5">Give housekeepers 1-tap English/Spanish status buttons to eliminate 20+ daily phone calls to the desk.</p>
+                        </div>
+                    </div>
+                    <div className="flex items-start gap-3 rounded-xl bg-[#171c2b] border border-fg/5 p-3.5">
+                        <span className="mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-amber-400 text-[11px] font-bold text-slate-950">4</span>
+                        <div>
+                            <strong className="text-fg">Correct the OYO listing copy:</strong>
+                            <p className="text-fg-3 text-xs mt-0.5">
+                                Ask the OYO account manager for four edits: add the desk line +1 (844) 266-5696 to the listing,
+                                replace “a 10-minute drive from the Galleria” with the real half-mile, rename the room types to the
+                                suites the desk actually sells, and drop the “King Sized Bed” tag from every 150 sq ft room.
+                                These cost nothing and are the only fixes on this page that reach the guest before they arrive.
+                            </p>
                         </div>
                     </div>
                 </div>

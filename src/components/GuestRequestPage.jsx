@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import BrandMark from './BrandMark';
-import { PROPERTY } from '../constants/brand';
+import { OYO_LOGO, PROPERTY, LOCATION_LINE, BRAND } from '../constants/brand';
 import { i18n } from '../constants/i18n';
-import { syncService } from '../services/syncService';
+import { sendGuestRequest } from '../services/syncService';
 
 // Request types a guest can pick from. Icon + i18n key only — no free text
 // required except for the two open-ended ones, so most requests are one tap.
@@ -17,8 +17,8 @@ const REQUEST_TYPES = [
 
 // This page is reached by scanning a suite's printed flyer. It never shows
 // other suites or any property data beyond its own room number, and it works
-// with no login — the request travels over the same cloud sync channel the
-// operations dashboard already listens on, so no backend is needed.
+// with no login — the request goes to the RoomSync Worker's one open route,
+// which checks it and passes it on to the staff dashboards.
 export default function GuestRequestPage({ roomId }) {
     const [lang, setLang] = useState(() => (navigator.language || 'en').toLowerCase().startsWith('es') ? 'es' : 'en');
     const dict = i18n[lang] || i18n.en;
@@ -27,6 +27,7 @@ export default function GuestRequestPage({ roomId }) {
     const [note, setNote] = useState('');
     const [sending, setSending] = useState(false);
     const [sent, setSent] = useState(false);
+    const [failed, setFailed] = useState(false);
 
     if (!Number.isFinite(roomId)) {
         return (
@@ -45,12 +46,13 @@ export default function GuestRequestPage({ roomId }) {
 
     const needsNote = selectedType === 'maintenance' || selectedType === 'other';
 
-    const handleSubmit = () => {
+    const handleSubmit = async () => {
         if (!selectedType || sending) return;
         setSending(true);
+        setFailed(false);
         const label = dict[REQUEST_TYPES.find(t => t.id === selectedType).labelKey];
-        syncService.publish({
-            type: 'GUEST_REQUEST',
+        const started = Date.now();
+        const ok = await sendGuestRequest({
             id: `GR_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
             roomId,
             requestType: selectedType,
@@ -58,18 +60,20 @@ export default function GuestRequestPage({ roomId }) {
             note: note.trim(),
             requestTimestamp: Date.now()
         });
-        // The POST is fire-and-forget over HTTPS — no round trip to wait on,
-        // but a short pause reads as "sending" rather than an instant no-op.
+        // A short minimum pause reads as "sending" rather than an instant no-op.
+        const wait = Math.max(0, 450 - (Date.now() - started));
         setTimeout(() => {
             setSending(false);
-            setSent(true);
-        }, 450);
+            if (ok) setSent(true);
+            else setFailed(true);
+        }, wait);
     };
 
     const handleSendAnother = () => {
         setSelectedType(null);
         setNote('');
         setSent(false);
+        setFailed(false);
     };
 
     return (
@@ -80,7 +84,8 @@ export default function GuestRequestPage({ roomId }) {
                         <BrandMark className="h-full w-full" />
                     </span>
                     <div className="min-w-0 flex-1">
-                        <p className="truncate text-[12.5px] font-extrabold text-fg">{PROPERTY.address} &middot; Houston</p>
+                        <p className="text-[12.5px] font-extrabold leading-snug text-fg">{PROPERTY.name}</p>
+                        <p className="truncate text-[10.5px] font-medium text-fg-muted">{LOCATION_LINE}</p>
                         <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-subtle">{dict.grEyebrow}</p>
                     </div>
                     <button
@@ -148,9 +153,16 @@ export default function GuestRequestPage({ roomId }) {
                                     onChange={(e) => setNote(e.target.value)}
                                     placeholder={dict.grNotePlaceholder}
                                     rows={3}
+                                    maxLength={500}
                                     className="w-full rounded-md border border-fg/[0.1] bg-fg/[0.04] p-2.5 text-xs font-medium text-fg-2 placeholder:text-fg-subtle outline-none transition focus:border-brand-500/50 focus:bg-fg/[0.06] focus:ring-2 focus:ring-brand-500/20"
                                 />
                             </div>
+                        )}
+
+                        {failed && (
+                            <p role="alert" className="rounded-md border border-rose-500/30 bg-rose-500/10 px-2.5 py-2 text-[11.5px] font-semibold text-rose-200">
+                                {dict.grSendFailed} {PROPERTY.deskPhone}
+                            </p>
                         )}
 
                         <button

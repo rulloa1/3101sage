@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import BrandMark from './BrandMark';
-import { BRAND } from '../constants/brand';
+import { OYO_LOGO, PROPERTY, BRAND } from '../constants/brand';
 import hotelHeroBg from '../assets/hotel-hero-bg.jpg';
 
 export default function KeycardSleeveModal({
@@ -117,7 +117,7 @@ export default function KeycardSleeveModal({
                                 {BRAND.fullName}
                             </h4>
                             <div className="mt-1 text-[10px] font-medium uppercase tracking-[0.12em] text-fg-subtle">
-                                3101 Sage Rd, Houston, TX 77056
+                                {PROPERTY.address} at {PROPERTY.crossStreets} &middot; {PROPERTY.city}
                             </div>
                         </div>
                         <div className="flex-shrink-0 text-right">
