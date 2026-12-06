@@ -31,6 +31,10 @@ MANIFEST = os.path.join(QR_DIR, "manifest.json")
 LOGO_PATH = os.path.join(ROOT, "assets", "oyo-logo-transparent.png")
 OUT_DIR = os.path.join(ROOT, "sign")
 
+# Must match PROPERTY in src/constants/brand.js
+PROPERTY_NAME = "OYO Hotel & Apartments Houston Galleria"
+LOCATION = "3101 Sage Rd at Sage & Richmond"
+
 CREAM = HexColor("#f6f2ec")
 INK = HexColor("#171410")
 MUTED = HexColor("#6b6156")
@@ -129,6 +133,14 @@ def draw_card(c, suite, url, png_path, x, y):
     c.setFont("Sans", 6.6)
     c.drawCentredString(cx, y + 28, url.replace("https://", ""))
 
+    # Which property this is, as OYO lists it, and the corner it stands on
+    c.setStrokeColor(HAIRLINE)
+    c.setLineWidth(0.5)
+    c.line(cx - 60, y + 22, cx + 60, y + 22)
+    c.setFillColor(MUTED)
+    c.setFont("Sans", 6.4)
+    c.drawCentredString(cx, y + 12, f"{PROPERTY_NAME}  ·  {LOCATION}")
+
 
 def build():
     ensure_fonts()
@@ -144,9 +156,9 @@ def build():
     from reportlab.pdfgen import canvas  # imported late so --help style runs stay quick
 
     c = canvas.Canvas(pdf_path, pagesize=letter)
-    c.setTitle("OYO 90631 · 3101 Sage Rd — in-room sign-in cards")
+    c.setTitle(f"{PROPERTY_NAME} · {LOCATION} — in-room sign-in cards")
     c.setSubject("One QR code per suite")
-    c.setAuthor("OYO 90631 · 3101 Sage Rd")
+    c.setAuthor(f"{PROPERTY_NAME} (OYO 90631)")
 
     per_page = COLUMNS * ROWS
     for index, card in enumerate(cards):
