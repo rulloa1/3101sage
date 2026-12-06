@@ -23,17 +23,22 @@ test.beforeEach(() => {
   delete globalThis.__oldWorker;
 });
 
-test('a room sign-in goes to the Worker guest route with the suite and the time', async () => {
+test('a room sign-in goes to the Worker guest route and arrival Worker with the suite and the time', async () => {
   const at = new Date('2026-12-05T07:07:00Z');
   assert.equal(await sendSignIn(6, at), true);
 
-  assert.equal(posted.length, 1);
-  const { payload, url } = posted[0];
-  assert.equal(url, 'https://roomsync-whatsapp.royscompany.workers.dev/guest/request');
-  assert.equal(payload.type, SIGNIN_TYPE);
-  assert.equal(payload.roomId, 6);
-  assert.equal(typeof payload.roomId, 'number');
-  assert.equal(payload.signedInAt, at.getTime());
+  assert.equal(posted.length, 2);
+  const relay = posted.find((p) => p.url === 'https://roomsync-whatsapp.royscompany.workers.dev/guest/request');
+  assert.ok(relay, 'sent to roomsync-whatsapp guest route');
+  assert.equal(relay.payload.type, SIGNIN_TYPE);
+  assert.equal(relay.payload.roomId, 6);
+  assert.equal(typeof relay.payload.roomId, 'number');
+  assert.equal(relay.payload.signedInAt, at.getTime());
+
+  const durable = posted.find((p) => p.url === 'https://oyo-90631-arrival.royscompany.workers.dev/signin');
+  assert.ok(durable, 'stored on oyo-90631-arrival /signin');
+  assert.equal(durable.payload.room, 6);
+  assert.equal(durable.payload.signedInAt, at.getTime());
 });
 
 test('junk suite values are not published at all', async () => {

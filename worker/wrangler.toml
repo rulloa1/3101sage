@@ -1,6 +1,14 @@
 name = "roomsync-whatsapp"
 main = "src/index.js"
-compatibility_date = "2024-11-01"
+compatibility_date = "2026-12-05"
+upload_source_maps = true
+
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
 
 # Powers the WhatsApp auto-reply booking agent (runBookingAgent in
 # src/index.js) — same Workers AI used by voice-worker, no separate vendor.
@@ -41,4 +49,9 @@ class_name = "SyncHub"
 
 [[migrations]]
 tag = "v1"
+new_sqlite_classes = ["WhatsAppStore"]
+
+[[migrations]]
+tag = "v2"
 new_sqlite_classes = ["SyncHub"]
+deleted_classes = ["WhatsAppStore"]
