@@ -109,13 +109,13 @@ export default function Sidebar({
                         <i className="fa-solid fa-qrcode w-4 text-center text-[12px] text-amber-400" aria-hidden="true"></i>
                         {dict.flyersTitle}
                     </button>
-                    <a href="./owner/" className={TOOL_BUTTON}>
-                        <i className="fa-solid fa-chart-line w-4 text-center text-[12px] text-brass-400" aria-hidden="true"></i>
-                        Owner showcase
-                    </a>
                     <a href={OYO_LISTING_URL} target="_blank" rel="noopener noreferrer" className={TOOL_BUTTON}>
                         <i className="fa-solid fa-arrow-up-right-from-square w-4 text-center text-[12px] text-fg-subtle" aria-hidden="true"></i>
                         OYO listing
+                    </a>
+                    <a href="./owner/" className={TOOL_BUTTON}>
+                        <i className="fa-solid fa-chart-line w-4 text-center text-[12px] text-brass-400" aria-hidden="true"></i>
+                        Owner showcase
                     </a>
                 </div>
             </div>
