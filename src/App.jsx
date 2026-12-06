@@ -26,6 +26,7 @@ import ReservationsView from './components/ReservationsView';
 import ReservationModal from './components/ReservationModal';
 import HousekeepingRequestFlyers from './components/HousekeepingRequestFlyers';
 import WhatsAppView from './components/WhatsAppView';
+import StaffKeyModal from './components/StaffKeyModal';
 import {
     fetchConversations as fetchWhatsAppConversations,
     fetchMessages as fetchWhatsAppMessages,
@@ -75,6 +76,7 @@ import {
     writeInventory
 } from './constants/inventory';
 import { syncService, myClientId } from './services/syncService';
+import { onStaffKeyChange } from './services/staffKey';
 import { fetchSignIns } from './services/arrivalSignInService';
 import { ARRIVAL_WORKER_URL } from './constants/arrival';
 import { playChime } from './services/soundService';
@@ -132,7 +134,8 @@ export default function App() {
     const [activeView, setActiveView] = useState('desk');
     const [currentLang, setCurrentLang] = useState('en');
 
-    const [cloudStatus, setCloudStatus] = useState({ connected: false, label: 'Connecting...' });
+    const [cloudStatus, setCloudStatus] = useState({ connected: false, label: 'Connecting...', needsKey: false });
+    const [isStaffKeyOpen, setIsStaffKeyOpen] = useState(false);
     const [toast, setToast] = useState({ visible: false, message: '', icon: '' });
 
     // Modals
@@ -260,6 +263,7 @@ export default function App() {
     const [whatsappKey, setWhatsappKey] = useState(() => getWhatsAppStaffKey());
     const whatsappActivePhoneRef = useRef(null);
     whatsappActivePhoneRef.current = whatsappActivePhone;
+    useEffect(() => onStaffKeyChange((key) => setWhatsappKey(key)), []);
 
     const whatsappErrorKind = (err, fallback) => (err instanceof WhatsAppAuthError ? 'auth' : fallback);
 
@@ -436,8 +440,9 @@ export default function App() {
         syncService.init();
 
         let wasConnected = false;
-        const unsubscribeStatus = syncService.subscribeStatus((connected, label) => {
-            setCloudStatus({ connected, label });
+        const unsubscribeStatus = syncService.subscribeStatus((connected, label, info = {}) => {
+            setCloudStatus({ connected, label, needsKey: Boolean(info.needsKey) });
+            if (connected) setIsStaffKeyOpen(false);
             // On every (re)connect, send this device's state too, so changes
             // made while offline reach the others (they merge, not replace).
             if (connected && !wasConnected) publishSnapshotRef.current();
@@ -678,6 +683,11 @@ export default function App() {
 
     // 5. ACTIONS
     const handleForceResync = () => {
+        // No key yet, or the Worker refused it: ask for it instead of retrying.
+        if (cloudStatus.needsKey) {
+            setIsStaffKeyOpen(true);
+            return;
+        }
         showToast("Syncing with cloud network...", "fa-rotate text-indigo-400");
         // connectCloud triggers a SYNC_REQUEST in its onopen handler; publishing
         // here as well would send the snapshot twice.
@@ -1491,6 +1501,14 @@ export default function App() {
                 todayEarlyFees={todayEarlyFees}
                 ledger={ledger}
                 onCopy={showToast}
+            />
+
+            <StaffKeyModal
+                isOpen={isStaffKeyOpen}
+                dict={dict}
+                rejected={cloudStatus.needsKey && cloudStatus.label === 'Staff key rejected'}
+                onSave={handleSaveWhatsAppKey}
+                onClose={() => setIsStaffKeyOpen(false)}
             />
 
             <ExecutiveMemoModal

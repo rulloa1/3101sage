@@ -9,7 +9,7 @@
     "tail": "wrangler tail"
   },
   "dependencies": {
-    "agents": "^0.23.0",
+    "agents": "^0.35.0",
     "@cloudflare/voice-twilio": "*",
     "ai": "^7.0.0",
     "workers-ai-provider": "^4.0.0",
