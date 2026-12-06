@@ -10,7 +10,11 @@ export const OYO_LISTING_URL =
 export const OYO_US_PORTAL = 'https://www.oyorooms.com/us/';
 
 export const PROPERTY = {
-    name: 'RoomSync Pro',
+    // The property's name as OYO lists it (oyorooms.com/us/90631). RoomSync
+    // Pro is the name of this software, not of the hotel.
+    name: 'OYO Hotel & Apartments Houston Galleria',
+    shortName: 'OYO Houston Galleria',
+    crossStreets: 'Sage & Richmond',
     oyoId: 90631,
     address: '3101 Sage Rd',
     city: 'Houston, TX 77056',
@@ -20,3 +24,7 @@ export const PROPERTY = {
     wifiPassword: 'galleria3101',
     deskPhone: '+1 (844) 266-5696'
 };
+
+// "3101 Sage Rd · at Sage & Richmond": the street address plus the corner,
+// which is how guests and drivers actually find the building.
+export const LOCATION_LINE = `${PROPERTY.address} · at ${PROPERTY.crossStreets}`;

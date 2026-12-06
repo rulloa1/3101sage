@@ -44,7 +44,7 @@ export default function TopBar({
                 >
                     <i className="fa-solid fa-location-dot text-[12px] text-brand-400" aria-hidden="true"></i>
                     <span className="min-w-0">
-                        <span className="block truncate text-[12.5px] font-bold text-fg">{PROPERTY.address} · Houston</span>
+                        <span className="block truncate text-[12.5px] font-bold text-fg">{PROPERTY.shortName} · {PROPERTY.crossStreets}</span>
                         <span className="hidden text-[10px] font-medium uppercase tracking-[0.14em] text-fg-subtle sm:block">OYO #{PROPERTY.oyoId}</span>
                     </span>
                     <i className="fa-solid fa-chevron-down text-[9px] text-fg-subtle" aria-hidden="true"></i>

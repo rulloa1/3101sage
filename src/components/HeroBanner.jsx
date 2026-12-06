@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { PROPERTY } from '../constants/brand';
+import { PROPERTY, LOCATION_LINE } from '../constants/brand';
 import hotelFrontDeskParc from '../assets/hotel-front-desk-parc.jpg';
 
 export default function HeroBanner({ dict, activeView, roomCount, cloudStatus }) {
@@ -62,7 +62,8 @@ export default function HeroBanner({ dict, activeView, roomCount, cloudStatus })
                         </div>
                         <div>
                             <div className="text-[9.5px] font-semibold uppercase tracking-wider text-fg-muted">Property #{PROPERTY.oyoId}</div>
-                            <div className="text-[11.5px] font-bold text-fg">{PROPERTY.address}</div>
+                            <div className="text-[11.5px] font-bold text-fg">{PROPERTY.shortName}</div>
+                            <div className="text-[10.5px] font-medium text-fg-muted">{LOCATION_LINE}</div>
                         </div>
                     </div>
                 </div>

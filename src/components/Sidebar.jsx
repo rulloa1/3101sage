@@ -1,5 +1,5 @@
 import React from 'react';
-import { OYO_LOGO, OYO_LISTING_URL, PROPERTY } from '../constants/brand';
+import { OYO_LOGO, OYO_LISTING_URL, PROPERTY, LOCATION_LINE } from '../constants/brand';
 import propertyPhoto from '../assets/hotel-front-desk-parc.jpg';
 
 const NAV = [
@@ -123,7 +123,8 @@ export default function Sidebar({
             <div className="mt-auto pt-6">
                 <div className="rounded-xl border border-fg/[0.07] bg-shell-850 p-3">
                     <img src={propertyPhoto} alt="" className="h-16 w-full rounded-lg object-cover" />
-                    <p className="mt-2.5 text-[11.5px] font-bold text-fg">{PROPERTY.address}</p>
+                    <p className="mt-2.5 text-[11.5px] font-bold text-fg">{PROPERTY.name}</p>
+                    <p className="text-[10.5px] font-medium text-fg-subtle">{LOCATION_LINE}</p>
                     <p className="text-[10.5px] font-medium text-fg-subtle">{PROPERTY.city}</p>
                     <button
                         type="button"
