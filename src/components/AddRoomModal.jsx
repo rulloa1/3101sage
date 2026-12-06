@@ -16,9 +16,9 @@ function floorFromSuite(suite) {
 
 export default function AddRoomModal({ isOpen, onClose, onAddRoom, existingRoomIds, existingFloors }) {
     const [roomId, setRoomId] = useState('');
-    const [type, setType] = useState('2 Queen Beds');
-    const [floor, setFloor] = useState('1');
-    const [status, setStatus] = useState('clean');
+    const [type, setType] = useState('');
+    const [floor, setFloor] = useState('');
+    const [status, setStatus] = useState('');
     const [notes, setNotes] = useState('');
     const [error, setError] = useState('');
 
@@ -26,9 +26,9 @@ export default function AddRoomModal({ isOpen, onClose, onAddRoom, existingRoomI
     useEffect(() => {
         if (!isOpen) return;
         setRoomId('');
-        setType('2 Queen Beds');
-        setFloor('1');
-        setStatus('clean');
+        setType('');
+        setFloor('');
+        setStatus('');
         setNotes('');
         setError('');
     }, [isOpen]);
@@ -54,8 +54,6 @@ export default function AddRoomModal({ isOpen, onClose, onAddRoom, existingRoomI
         const val = e.target.value.replace(/\D/g, '');
         setRoomId(val);
         setError('');
-        const implied = floorFromSuite(val);
-        if (implied) setFloor(String(implied));
     };
 
     const handleSubmit = (e) => {
@@ -72,6 +70,11 @@ export default function AddRoomModal({ isOpen, onClose, onAddRoom, existingRoomI
         }
         if ((existingRoomIds || []).includes(numId)) {
             setError(`Room ${numId} already exists in inventory.`);
+            return;
+        }
+
+        if (!type || !status) {
+            setError('Select the suite type and its current status.');
             return;
         }
 
@@ -157,6 +160,7 @@ export default function AddRoomModal({ isOpen, onClose, onAddRoom, existingRoomI
                                 onChange={(e) => setFloor(e.target.value)}
                                 className={FIELD}
                             >
+                                <option value="" disabled>Select floor</option>
                                 {floorOptions.map((option) => (
                                     <option key={option} value={option}>Floor {option}</option>
                                 ))}
@@ -174,6 +178,7 @@ export default function AddRoomModal({ isOpen, onClose, onAddRoom, existingRoomI
                             onChange={(e) => setType(e.target.value)}
                             className={FIELD}
                         >
+                            <option value="" disabled>Select suite type</option>
                             <option value="2 Queen Beds">2 Queen Beds (Kitchenette Suite)</option>
                             <option value="Queen Bed">Queen Bed (Studio Suite)</option>
                             <option value="Full bed with Twin">Full bed with Twin (Family Suite)</option>
@@ -191,6 +196,7 @@ export default function AddRoomModal({ isOpen, onClose, onAddRoom, existingRoomI
                             onChange={(e) => setStatus(e.target.value)}
                             className={FIELD}
                         >
+                            <option value="" disabled>Select current status</option>
                             <option value="clean">Clean (Ready for Check-In)</option>
                             <option value="dirty">Dirty (Turnover Needed)</option>
                             <option value="occupied">Occupied</option>

@@ -1,25 +1,5 @@
 import React from 'react';
 
-function ReadinessRing({ pct }) {
-    const radius = 26;
-    const circumference = 2 * Math.PI * radius;
-    const dash = (Math.min(100, Math.max(0, pct)) / 100) * circumference;
-
-    return (
-        <svg viewBox="0 0 64 64" className="h-14 w-14 -rotate-90" role="img" aria-label={`${pct}% ready`}>
-            <circle cx="32" cy="32" r={radius} fill="none" stroke="rgba(255,255,255,0.10)" strokeWidth="5" />
-            <circle
-                cx="32" cy="32" r={radius} fill="none"
-                stroke="#10b981" strokeWidth="5" strokeLinecap="round"
-                strokeDasharray={`${dash} ${circumference}`}
-            />
-        </svg>
-    );
-}
-
-const TILE_BASE =
-    'group relative flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70';
-
 export default function StatsBar({ rooms, currentStatusFilter, onStatusFilter, dict }) {
     const count = (status) => rooms.filter((room) => room.status === status).length;
     const maintenance = rooms.filter((room) => room.status === 'maintenance' || room.status === 'dnd').length;
@@ -29,72 +9,66 @@ export default function StatsBar({ rooms, currentStatusFilter, onStatusFilter, d
     const tiles = [
         {
             key: 'ALL', value: rooms.length, label: dict.allSuites, icon: 'fa-building',
-            border: 'border-fg/10', iconBg: 'bg-fg/[0.07] text-fg-2',
-            active: 'ring-2 ring-slate-300/70', idle: 'hover:border-fg/25'
+            iconBg: 'bg-fg/[0.07] text-fg-2'
         },
         {
             key: 'clean', value: clean, label: dict.clean, icon: 'fa-circle-check',
-            border: 'border-emerald-500/40', iconBg: 'bg-emerald-500/15 text-emerald-400',
-            active: 'ring-2 ring-emerald-400', idle: 'hover:border-emerald-400/70'
+            iconBg: 'bg-emerald-500/15 text-emerald-400'
         },
         {
             key: 'cleaning', value: count('cleaning'), label: dict.cleaning, icon: 'fa-arrows-rotate',
-            border: 'border-amber-500/40', iconBg: 'bg-amber-500/15 text-amber-400',
-            active: 'ring-2 ring-amber-400', idle: 'hover:border-amber-400/70'
+            iconBg: 'bg-amber-500/15 text-amber-400'
         },
         {
             key: 'dirty', value: count('dirty'), label: dict.dirty, icon: 'fa-broom',
-            border: 'border-rose-500/40', iconBg: 'bg-rose-500/15 text-rose-400',
-            active: 'ring-2 ring-rose-400', idle: 'hover:border-rose-400/70'
+            iconBg: 'bg-rose-500/15 text-rose-400'
         },
         {
             key: 'occupied', value: count('occupied'), label: dict.occupied, icon: 'fa-bed',
-            border: 'border-blue-500/40', iconBg: 'bg-blue-500/15 text-blue-400',
-            active: 'ring-2 ring-blue-400', idle: 'hover:border-blue-400/70'
+            iconBg: 'bg-blue-500/15 text-blue-400'
         },
         {
             key: 'maintenance', value: maintenance, label: dict.maintenance, icon: 'fa-screwdriver-wrench',
-            border: 'border-violet-500/40', iconBg: 'bg-violet-500/15 text-violet-400',
-            active: 'ring-2 ring-violet-400', idle: 'hover:border-violet-400/70'
+            iconBg: 'bg-violet-500/15 text-violet-400'
         }
     ];
 
     return (
-        <section className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-7" aria-label="Suite status overview">
-            <div className="col-span-2 flex items-center gap-3 rounded-lg border border-fg/[0.07] bg-shell-850 px-3 py-3 sm:col-span-1 xl:col-span-3 2xl:col-span-1">
-                <div className="relative flex items-center justify-center">
-                    <ReadinessRing pct={pct} />
-                    <span className="absolute text-[13px] font-extrabold tabular-nums text-fg">{pct}%</span>
+        <section className="overflow-hidden rounded-xl border border-fg/10 bg-shell-850" aria-label={dict.readinessLabel}>
+            <div className="grid items-center gap-4 bg-shell-800/45 px-4 py-4 sm:grid-cols-[1fr_minmax(150px,34%)] sm:px-5">
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <span className="text-3xl font-extrabold leading-none tabular-nums text-fg">{pct}%</span>
+                    <h2 className="text-sm font-bold text-fg">{dict.readinessLabel}</h2>
+                    <p className="text-xs font-medium text-fg-muted">{clean} {dict.roomsReadyOf} {rooms.length} {dict.roomsReadySuffix}</p>
                 </div>
-                <div className="min-w-0">
-                    <p className="text-[11px] font-bold leading-tight text-fg">{dict.readinessLabel}</p>
-                    <p className="mt-0.5 text-[10px] font-medium text-fg-muted">
-                        {clean} {dict.roomsReadyOf} {rooms.length} {dict.roomsReadySuffix}
-                    </p>
+                <div role="progressbar" aria-label={dict.readinessLabel} aria-valuenow={pct}
+                    className="h-2 overflow-hidden rounded-full bg-fg/10">
+                    <div className="h-full rounded-full bg-emerald-600" style={{ width: `${pct}%` }}></div>
                 </div>
             </div>
-
-            {tiles.map((tile) => {
-                const isActive = currentStatusFilter === tile.key;
-                return (
-                    <button
-                        key={tile.key}
-                        type="button"
-                        aria-pressed={isActive}
-                        aria-label={`${tile.label} — ${tile.value}`}
-                        onClick={() => onStatusFilter(tile.key)}
-                        className={`${TILE_BASE} border-fg/[0.08] bg-shell-850 ${isActive ? 'ring-1 ring-inset ring-slate-400/70' : 'hover:border-fg/25'}`}
-                    >
-                        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${tile.iconBg}`}>
-                            <i className={`fa-solid ${tile.icon} text-[11px]`} aria-hidden="true"></i>
-                        </span>
-                        <span className="min-w-0 flex-1">
-                            <span className="block text-[19px] font-extrabold leading-none tabular-nums text-fg">{tile.value}</span>
-                            <span className="mt-1 block text-[10px] font-semibold leading-tight text-fg-muted">{tile.label}</span>
-                        </span>
-                    </button>
-                );
-            })}
+            <div className="grid grid-cols-2 gap-px border-t border-fg/10 bg-shell-700 sm:grid-cols-3 xl:grid-cols-6">
+                {tiles.map((tile) => {
+                    const isActive = currentStatusFilter === tile.key;
+                    return (
+                        <button
+                            key={tile.key}
+                            type="button"
+                            aria-pressed={isActive}
+                            aria-label={`${tile.label} — ${tile.value}`}
+                            onClick={() => onStatusFilter(tile.key)}
+                            className={`relative flex min-h-[68px] items-center gap-2.5 bg-shell-850 px-3 py-2.5 text-left transition hover:bg-shell-800 focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500 ${isActive ? 'shadow-[inset_0_-3px_0_rgb(var(--fg)/0.65)]' : ''}`}
+                        >
+                            <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${tile.iconBg}`}>
+                                <i className={`fa-solid ${tile.icon} text-[11px]`} aria-hidden="true"></i>
+                            </span>
+                            <span className="min-w-0 flex-1">
+                                <span className="block text-xl font-extrabold leading-none tabular-nums text-fg">{tile.value}</span>
+                                <span className="mt-1 block text-xs font-semibold leading-tight text-fg-muted">{tile.label}</span>
+                            </span>
+                        </button>
+                    );
+                })}
+            </div>
         </section>
     );
 }

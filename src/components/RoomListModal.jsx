@@ -30,8 +30,7 @@ export default function RoomListModal({
     isOpen,
     onClose,
     inventory,
-    onImport,
-    onResetModel
+    onImport
 }) {
     const [text, setText] = useState('');
     const [fileName, setFileName] = useState('');
@@ -55,7 +54,6 @@ export default function RoomListModal({
     const hasInput = text.trim().length > 0;
     const canImport = hasInput && parsed.rooms.length > 0 && parsed.errors.length === 0;
     const floorCount = new Set(parsed.rooms.map(room => room.floor)).size;
-    const isImported = inventory?.source === 'imported';
 
     const handleFile = async (event) => {
         const file = event.target.files && event.target.files[0];
@@ -96,7 +94,7 @@ export default function RoomListModal({
                                 Load the property's real room list
                             </h3>
                             <p className="mt-1.5 text-[11px] font-medium text-fg-muted">
-                                Replaces the working model for every device synced to this property
+                                Updates room inventory for every device synced to this property
                             </p>
                         </div>
                     </div>
@@ -111,9 +109,7 @@ export default function RoomListModal({
                 </div>
 
                 <div className="rounded-md border border-brass-400/30 border-l-2 border-l-brass-400 bg-brass-500/[0.08] p-3.5 text-[11px] leading-relaxed text-brass-200">
-                    <strong className="font-semibold text-fg">The app currently shows a working model:</strong> the real suite numbers 1–32 in
-                    their three groups (9–16, 1–8, 17–32), with placeholder floors, bed types and statuses. Loading a list replaces all of that and
-                    marks the inventory as <em>imported</em> everywhere (header, banner and shift report).
+                    Include the current status of each suite. Loading the list replaces the current room inventory.
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -266,17 +262,6 @@ export default function RoomListModal({
                 )}
 
                 <div className="sticky bottom-0 z-10 -mx-6 -mb-6 mt-2 flex flex-wrap items-center justify-between gap-2 rounded-b-xl border-t border-fg/[0.07] bg-shell-850/95 px-6 pb-4 pt-3 backdrop-blur">
-                    <div>
-                        {isImported && (
-                            <button
-                                type="button"
-                                onClick={onResetModel}
-                                className="cursor-pointer rounded-md px-1 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-fg-subtle underline-offset-4 transition hover:text-rose-300 hover:underline"
-                            >
-                                Reset to working model
-                            </button>
-                        )}
-                    </div>
                     <div className="flex gap-2">
                         <button
                             type="button"

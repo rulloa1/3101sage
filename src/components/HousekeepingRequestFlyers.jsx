@@ -1,9 +1,10 @@
 import React, { useMemo } from 'react';
+import BrandMark from './BrandMark';
 import qrcode from 'qrcode-generator';
-import { OYO_LOGO, PROPERTY, LOCATION_LINE } from '../constants/brand';
+import { OYO_LOGO, PROPERTY, LOCATION_LINE, BRAND } from '../constants/brand';
 
 function flyerUrl(roomId) {
-    return `${window.location.origin}${window.location.pathname}#request=${roomId}`;
+    return `${window.location.origin}${window.location.pathname}#guest-room=${roomId}`;
 }
 
 function FlyerCard({ room }) {
@@ -13,7 +14,7 @@ function FlyerCard({ room }) {
             const qr = qrcode(0, 'M');
             qr.addData(url);
             qr.make();
-            return qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true, alt: `Suite ${room.id} housekeeping request` });
+            return qr.createSvgTag({ cellSize: 4, margin: 16, scalable: true, alt: `Suite ${room.id} guest dashboard` });
         } catch (e) {
             return '';
         }
@@ -23,20 +24,23 @@ function FlyerCard({ room }) {
         <div className="flyer-card overflow-hidden rounded-xl border border-ink-900/15 bg-bone-50 text-center text-ink-900">
             <div className="h-1.5 bg-brand-600" aria-hidden="true"></div>
             <div className="space-y-2.5 p-5">
-                <img src={OYO_LOGO} alt="OYO" className="mx-auto h-6 w-auto object-contain" />
+                <BrandMark className="mx-auto h-6 w-auto" />
                 <p className="text-[9.5px] font-bold uppercase tracking-[0.14em] text-brass-700">
-                    Housekeeping Requests &middot; Limpieza
+                    {BRAND.name} &middot; 3101 Sage Road
                 </p>
-                <h3 className="font-display text-[26px] leading-none text-ink-900">Suite {room.id}</h3>
+                <h3 className="font-display text-[26px] leading-none text-ink-900">Your stay at {BRAND.name}</h3>
+                <p className="text-sm text-brass-700">Suite {room.id}</p>
                 <div
                     className="mx-auto w-[150px] [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:w-full"
                     dangerouslySetInnerHTML={{ __html: qrMarkup }}
                 />
                 <p className="text-[10.5px] leading-snug text-stone-600">
-                    Scan with your phone camera
+                    Scan to open your guest dashboard.
                     <br />
-                    Escanea con la cámara de tu teléfono
+                    Ask the front desk for your access code.
                 </p>
+                <p className="text-[10.5px] text-stone-600">Balance &amp; payments · Towels · Do Not Disturb</p>
+                <p className="text-[10.5px] font-semibold">Front desk (832) 834-0203</p>
                 <a href={url} target="_blank" rel="noopener noreferrer" className="text-[10.5px] font-semibold text-brass-700 underline">
                     Open page
                 </a>

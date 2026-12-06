@@ -7,7 +7,25 @@
 
 const STORAGE_KEY = 'sage_reservations_v1';
 
-export const SOURCES = ['direct', 'oyo'];
+// Where a booking came from. Direct-type sources pay no commission; the rest
+// are booking sites (OTAs) whose bookings staff copy in from the channel
+// manager or extranet until a channel-manager sync exists.
+export const SOURCES = ['direct', 'phone', 'walk-in', 'corporate', 'booking', 'expedia', 'airbnb', 'google', 'oyo'];
+export const SOURCE_LABELS = {
+    direct: 'Direct (website)',
+    phone: 'Phone',
+    'walk-in': 'Walk-in',
+    corporate: 'Corporate account',
+    booking: 'Booking.com',
+    expedia: 'Expedia',
+    airbnb: 'Airbnb',
+    google: 'Google',
+    oyo: 'OYO'
+};
+export const DIRECT_SOURCES = ['direct', 'phone', 'walk-in', 'corporate'];
+export function isDirectSource(source) {
+    return DIRECT_SOURCES.includes(source);
+}
 export const STATUSES = ['upcoming', 'checked-in', 'checked-out', 'cancelled'];
 export const CHANNELS = ['staff', 'voice', 'whatsapp'];
 
@@ -171,4 +189,34 @@ export function groupReservations(list) {
         checkedOut: list.filter(r => r.status === 'checked-out'),
         cancelled: list.filter(r => r.status === 'cancelled')
     };
+}
+
+// ---- Availability ------------------------------------------------------------
+
+function addDaysISO(iso, days) {
+    const date = new Date(`${iso}T00:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+}
+
+export function nightsBetween(checkIn, checkOut) {
+    const a = Date.parse(`${checkIn}T00:00:00Z`);
+    const b = Date.parse(`${checkOut}T00:00:00Z`);
+    if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a) return 0;
+    return Math.round((b - a) / 86400000);
+}
+
+// A rooms x nights grid of who holds each room each night, so the desk can see
+// open nights before taking a phone booking or copying one in from a booking
+// site. Unassigned bookings are counted per night so they are not forgotten.
+export function availabilityGrid(list, rooms, startISO = todayISO(), days = 14) {
+    const dates = Array.from({ length: days }, (_, i) => addDaysISO(startISO, i));
+    const live = list.filter(r => ['upcoming', 'checked-in'].includes(r.status));
+    const rows = rooms.map(room => ({
+        room,
+        nights: dates.map(date => live.find(r => r.roomId === room.id && r.checkIn <= date && date < r.checkOut) || null)
+    }));
+    const unassigned = dates.map(date => live.filter(r => r.roomId == null && r.checkIn <= date && date < r.checkOut).length);
+    const free = dates.map((_, i) => rows.filter(row => !row.nights[i] && !['maintenance'].includes(row.room.status)).length - unassigned[i]);
+    return { dates, rows, unassigned, free };
 }

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { OYO_LOGO, PROPERTY, LOCATION_LINE } from '../constants/brand';
+import BrandMark from './BrandMark';
+import { OYO_LOGO, PROPERTY, LOCATION_LINE, BRAND } from '../constants/brand';
 import { i18n } from '../constants/i18n';
 import { sendGuestRequest } from '../services/syncService';
 
@@ -80,7 +81,7 @@ export default function GuestRequestPage({ roomId }) {
             <div className="mx-auto w-full max-w-sm space-y-3">
                 <header className="flex items-center gap-3">
                     <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white p-1.5">
-                        <img src={OYO_LOGO} alt="OYO" className="h-full w-full object-contain" />
+                        <BrandMark className="h-full w-full" />
                     </span>
                     <div className="min-w-0 flex-1">
                         <p className="text-[12.5px] font-extrabold leading-snug text-fg">{PROPERTY.name}</p>

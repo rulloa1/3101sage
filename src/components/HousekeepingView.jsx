@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { i18n } from '../constants/i18n';
-import { PROPERTY, LOCATION_LINE } from '../constants/brand';
+import { PROPERTY, LOCATION_LINE, BRAND } from '../constants/brand';
 import { todayCheckouts } from '../services/checkoutService';
 import hotelNightExterior from '../assets/hotel-night-exterior.jpg';
 import hotelSuite from '../assets/hotel-suite.jpg';
@@ -271,11 +271,11 @@ export default function HousekeepingView({
 
                     <div className="flex items-center gap-3 rounded-xl border border-fg/15 bg-black/40 px-4 py-3 backdrop-blur-md">
                         <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-600 shadow-lg shadow-brand-600/30">
-                            <span className="font-black text-sm tracking-wider text-fg">OYO</span>
+                            <span className="font-black text-sm tracking-wider text-fg">{BRAND.initials}</span>
                         </div>
                         <div>
                             <div className="text-[10px] font-semibold uppercase tracking-wider text-fg-muted">
-                                Property #{PROPERTY.oyoId}
+                                {BRAND.tag}
                             </div>
                             <div className="text-xs font-bold text-fg">{PROPERTY.shortName}</div>
                             <div className="text-[10.5px] font-medium text-fg-muted">{LOCATION_LINE}</div>

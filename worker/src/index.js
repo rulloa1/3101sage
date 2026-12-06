@@ -1,3 +1,5 @@
+import { guestPortal } from './guestPortal.js';
+
 // ROOMSYNC WHATSAPP BRIDGE
 // A Cloudflare Worker so the static RoomSync Pro dashboard (GitHub Pages, no
 // server of its own) can hold a real two-way WhatsApp conversation through
@@ -83,7 +85,8 @@ export function keyFromProtocols(header) {
 function json(data, status = 200) {
     return new Response(JSON.stringify(data), {
         status,
-        headers: { 'Content-Type': 'application/json' }
+        // Conversations and guest data must never be served from a cache.
+        headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }
     });
 }
 
@@ -171,14 +174,22 @@ function useMeta(env) {
 }
 
 // Shared by both providers' webhooks: store, index, broadcast, let the bot answer.
+// Returns false (and does nothing) for a message already stored: Meta and
+// Twilio both retry a webhook that didn't get a fast 200, and without this a
+// retry is stored twice and the bot answers the guest twice.
 async function recordIncoming(env, ctx, { from, body, id, profileName }) {
     const conv = await getConversation(env, from);
+    if (id && conv.some((m) => m.id === id)) return false;
+
     if (id && conv.some((m) => m.id === id)) return;
     const entry = { id: id || `in_${Date.now()}`, direction: 'in', body, timestamp: Date.now(), profileName };
     conv.push(entry);
     await saveConversation(env, from, conv);
     await touchIndex(env, from, body, entry.timestamp, 'in');
     await publishToSync(env, { type: 'WHATSAPP_MESSAGE', phone: from, message: entry, profileName });
+    const botRun = handleIncomingForBot(env, from).catch((e) => console.error('[bot]', e));
+    if (ctx?.waitUntil) ctx.waitUntil(botRun);
+    return true;
     const botWork = handleIncomingForBot(env, from).catch((e) =>
         console.error(JSON.stringify({ event: 'whatsapp_bot_error', error: String(e?.message || e) }))
     );
@@ -280,6 +291,8 @@ export function buildGuestRequest(input, now = Date.now()) {
 // over each other; staff can hand it back with /conversations/tag.
 
 const BOOKING_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+
+export const FALLBACK_REPLY = 'Thanks for messaging 3101 Sage. The front desk has your message and will reply shortly.';
 
 const BOOKING_TOOLS = [{
     name: 'bookReservation',
@@ -458,7 +471,16 @@ async function handleIncomingForBot(env, phone) {
     if (!(await isBotActive(env, phone))) return;
 
     const conv = await getConversation(env, phone);
-    const reply = await runBookingAgent(env, phone, conv);
+    // A Workers AI outage, quota limit or missing binding must not leave the
+    // guest unanswered: fall back to a plain acknowledgement instead.
+    let reply;
+    try {
+        if (!env.AI) throw new Error('Workers AI binding (AI) is not configured');
+        reply = await runBookingAgent(env, phone, conv);
+    } catch (error) {
+        console.error('[bot] booking agent failed, sending fallback reply:', error);
+        reply = FALLBACK_REPLY;
+    }
 
     const entry = await sendWhatsAppText(env, phone, reply);
     const updated = [...conv, entry];
@@ -593,6 +615,10 @@ async function route(request, env, ctx) {
         });
     }
 
+    // Guest dashboard: authorised by the guest's own expiring link token.
+    const guestRoute = url.pathname.match(/^\/guest-portal\/(\d+)$/);
+    if (guestRoute) return guestPortal(request, env, guestRoute[1], false, json);
+
     // Everything below is the dashboard API: staff only.
     const authError = checkStaffAuth(request, env);
     if (authError === 'not_configured') {
@@ -600,6 +626,8 @@ async function route(request, env, ctx) {
     }
     if (authError) return json({ error: 'unauthorized' }, 401);
 
+    const staffPortalRoute = url.pathname.match(/^\/staff\/guest-portal\/(\d+)$/);
+    if (staffPortalRoute) return guestPortal(request, env, staffPortalRoute[1], true, json);
     // --- Lets a dashboard tell "wrong key" apart from "offline" before it
     // opens the sync socket (a failed WebSocket handshake gives no status) ---
     if (url.pathname === '/sync/check' && request.method === 'GET') {

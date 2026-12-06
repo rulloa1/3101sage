@@ -51,6 +51,21 @@ body {
     color: rgb(var(--fg-2));
 }
 
+/* Property photo behind the shell: barely there in light mode, a touch more
+   in dark mode where it reads as ambience rather than noise. */
+.app-backdrop { opacity: 0.32; }
+.app-backdrop img { object-position: center 35%; }
+.app-backdrop::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgb(var(--shell-950) / 0.05) 0%, rgb(var(--shell-950) / 0.55) 75%);
+}
+html.theme-light .app-backdrop { opacity: 0.4; }
+@media (prefers-reduced-transparency: reduce) {
+    .app-backdrop { display: none; }
+}
+
 .shell-panel {
     background-color: rgb(var(--shell-850));
     border: 1px solid rgb(var(--fg) / 0.08);
@@ -309,3 +324,70 @@ html.theme-light .text-brand-400:not(.theme-dark-scope *), html.theme-light .hov
 html.theme-light .text-brass-200:not(.theme-dark-scope *), html.theme-light .hover\:text-brass-200:hover:not(.theme-dark-scope *) { color: #6d552f; }
 html.theme-light .text-brass-300:not(.theme-dark-scope *), html.theme-light .hover\:text-brass-300:hover:not(.theme-dark-scope *) { color: #6d552f; }
 html.theme-light .text-brass-400:not(.theme-dark-scope *), html.theme-light .hover\:text-brass-400:hover:not(.theme-dark-scope *) { color: #6d552f; }
+
+/* The room list keeps table semantics when its rows stack on narrow screens. */
+.desk-room-row > * {
+    border-top: 1px solid rgb(var(--fg) / 0.08);
+}
+
+@media (min-width: 768px) {
+    .desk-table-frame {
+        overflow-x: auto;
+    }
+
+    .desk-room-table {
+        min-width: 44rem;
+    }
+}
+
+@media (max-width: 767px) {
+    .desk-room-table,
+    .desk-room-table tbody {
+        display: block;
+    }
+
+    .desk-room-head {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .desk-room-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.5rem 0.75rem;
+        padding: 0.875rem;
+    }
+
+    .desk-room-row + .desk-room-row {
+        border-top: 1px solid rgb(var(--fg) / 0.1);
+    }
+
+    .desk-room-row > * {
+        padding: 0;
+        border: 0;
+    }
+
+    .desk-room-number {
+        overflow-wrap: anywhere;
+    }
+
+    .desk-room-status {
+        grid-area: 1 / 2;
+        text-align: right;
+    }
+
+    .desk-room-location,
+    .desk-room-notes,
+    .desk-room-actions {
+        grid-column: 1 / -1;
+        width: auto;
+    }
+
+    .desk-room-actions {
+        margin-top: 0.25rem;
+    }
+}

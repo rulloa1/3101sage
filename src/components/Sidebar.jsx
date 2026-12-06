@@ -1,5 +1,6 @@
 import React from 'react';
-import { OYO_LOGO, OYO_LISTING_URL, PROPERTY, LOCATION_LINE } from '../constants/brand';
+import BrandMark from './BrandMark';
+import { OYO_LOGO, OYO_LISTING_URL, PROPERTY, LOCATION_LINE, BRAND } from '../constants/brand';
 import propertyPhoto from '../assets/hotel-front-desk-parc.jpg';
 
 const NAV = [
@@ -8,6 +9,8 @@ const NAV = [
     { id: 'reservations', icon: 'fa-solid fa-calendar-check', key: 'reservationsTab' },
     { id: 'messages', icon: 'fa-brands fa-whatsapp', key: 'messagesTab' },
     { id: 'ledger', icon: 'fa-solid fa-cash-register', key: 'ledgerTab' },
+    { id: 'maintenance', icon: 'fa-solid fa-screwdriver-wrench', key: 'maintenanceTab' },
+    { id: 'reports', icon: 'fa-solid fa-file-invoice-dollar', key: 'reportsTab' },
     { id: 'audit', icon: 'fa-solid fa-file-shield', key: 'auditTab' }
 ];
 
@@ -33,11 +36,11 @@ export default function Sidebar({
         <aside className="hidden w-[236px] shrink-0 flex-col border-r border-fg/[0.06] bg-shell-900 px-4 py-5 lg:flex">
             <div className="flex items-center gap-3">
                 <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-white p-1.5">
-                    <img src={OYO_LOGO} alt="OYO" className="h-full w-full object-contain" />
+                    <BrandMark className="h-full w-full" />
                 </span>
                 <div className="min-w-0">
                     <p className="truncate text-[13px] font-extrabold tracking-tight text-fg">RoomSync Pro</p>
-                    <p className="truncate text-[10px] font-semibold uppercase tracking-[0.16em] text-fg-subtle">OYO #{PROPERTY.oyoId}</p>
+                    <p className="truncate text-[10px] font-semibold uppercase tracking-[0.16em] text-fg-subtle">{BRAND.tag}</p>
                 </div>
             </div>
 
@@ -109,10 +112,16 @@ export default function Sidebar({
                         <i className="fa-solid fa-qrcode w-4 text-center text-[12px] text-amber-400" aria-hidden="true"></i>
                         {dict.flyersTitle}
                     </button>
-                    <a href={OYO_LISTING_URL} target="_blank" rel="noopener noreferrer" className={TOOL_BUTTON}>
-                        <i className="fa-solid fa-arrow-up-right-from-square w-4 text-center text-[12px] text-fg-subtle" aria-hidden="true"></i>
-                        OYO listing
+                    <a href="./owner/" className={TOOL_BUTTON}>
+                        <i className="fa-solid fa-chart-line w-4 text-center text-[12px] text-brass-400" aria-hidden="true"></i>
+                        Owner showcase
                     </a>
+                    {BRAND.listingUrl && (
+                        <a href={BRAND.listingUrl} target="_blank" rel="noopener noreferrer" className={TOOL_BUTTON}>
+                            <i className="fa-solid fa-arrow-up-right-from-square w-4 text-center text-[12px] text-fg-subtle" aria-hidden="true"></i>
+                            {BRAND.listingLabel}
+                        </a>
+                    )}
                     <a href="./owner/" className={TOOL_BUTTON}>
                         <i className="fa-solid fa-chart-line w-4 text-center text-[12px] text-brass-400" aria-hidden="true"></i>
                         Owner showcase

@@ -77,6 +77,40 @@ test('timingSafeEqual', () => {
     assert.equal(timingSafeEqual('', ''), true);
 });
 
+test('guest portal isolates suite links and exchanges messages with the front office', async () => {
+    const store = new Map();
+    const env = makeEnv({
+        WHATSAPP_KV: {
+            get: async (key) => store.has(key) ? JSON.parse(store.get(key)) : null,
+            put: async (key, value) => store.set(key, value),
+            list: async ({ prefix }) => ({
+                keys: [...store.keys()].filter(key => key.startsWith(prefix)).sort().map(name => ({ name })),
+                list_complete: true
+            })
+        }
+    });
+    const staff = env.STAFF_API_KEY;
+    const suite = '/guest-portal/11';
+    const desk = '/staff' + suite;
+    const send = (path, key, body) => call(path, { method: 'POST', key, body }, env);
+    const read = (path, key) => call(path, { key }, env);
+    const statement = { room: 11, guest: 'Guest', balance: 75, payments: [{ a: 25, t: 1700000000000 }], envelope: 'internal' };
+    assert.equal((await send(desk + '?action=issue', 'wrong', statement)).status, 401);
+    const { token } = await (await send(desk + '?action=issue', staff, statement)).json();
+    assert.equal((await read(suite, 'wrong')).status, 401);
+    assert.equal((await read('/guest-portal/12', token)).status, 401);
+    assert.equal((await send(suite, token, { body: 'Can I extend my stay?', staff: true })).status, 200);
+    assert.equal((await send(desk + '?thread=' + token, staff, { body: 'Yes, please visit the desk.' })).status, 200);
+    assert.equal((await send(desk + '?action=update&thread=' + token, staff, { ...statement, balance: 50 })).status, 200);
+    const data = await (await read(suite, token)).json();
+    assert.equal(data.statement.balance, 50);
+    assert.deepEqual(data.statement.payments, statement.payments);
+    assert.equal(data.statement.envelope, undefined);
+    assert.deepEqual(data.messages.map(message => message.staff).sort(), [false, true]);
+    const next = await (await send(desk + '?action=issue', staff, { ...statement, guest: 'Next guest' })).json();
+    assert.equal((await read(suite, token)).status, 401);
+    assert.equal((await send(desk + '?thread=' + token, staff, { body: 'Old conversation' })).status, 409);
+    assert.deepEqual((await (await read(suite, next.token)).json()).messages, []);
 test('malformed JSON on staff POST routes returns 400 instead of 500', async () => {
     for (const path of ['/conversations/tag', '/send', '/sync/broadcast']) {
         const res = await worker.fetch(new Request(`https://bridge.example${path}`, {
