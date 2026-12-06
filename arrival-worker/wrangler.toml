@@ -1,6 +1,14 @@
 name = "oyo-90631-arrival"
 main = "src/index.js"
-compatibility_date = "2024-11-01"
+compatibility_date = "2026-12-05"
+upload_source_maps = true
+
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
 
 # Origins allowed to POST an alert: the GitHub Pages site and the hotel's
 # custom domain. The path is never included.
@@ -21,18 +29,18 @@ ALLOWED_ORIGINS = "https://rulloa1.github.io,https://oyo.theroyeffect.com"
 # with nothing configured at all. Binding KV makes that same window hold across
 # isolates and colos; it is the only thing KV is used for, and even then a
 # determined caller spread across edges is not fully stopped.
-# [[kv_namespaces]]
-# binding = "ALERT_KV"
-# id = "<id from: npx wrangler kv namespace create ALERT_KV>"
+[[kv_namespaces]]
+binding = "ALERT_KV"
+id = "942c499d38704582983f52d5c3dc91cd"
 
 # Durable sign-ins (needed for the in-room cards): the page posts a suite here
 # and the desk board reads every stored suite back when it opens, so a guest who
 # scans while no board is open is still shown as signed in. One key per suite,
 # expiring after a week; no guest names. Without this binding the routes answer
 # 503 storage_not_configured and sign-ins stay live-only.
-# [[kv_namespaces]]
-# binding = "SIGNIN_KV"
-# id = "<id from: npx wrangler kv namespace create SIGNIN_KV>"
+[[kv_namespaces]]
+binding = "SIGNIN_KV"
+id = "d291bf71201247d39b67fbc5b4a991f7"
 
 # Secrets — set with `npx wrangler secret put <NAME>`, never in this file:
 #   WhatsApp Cloud API (sent to both after-hours numbers):

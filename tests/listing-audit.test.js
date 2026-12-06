@@ -2,10 +2,12 @@
 // fails a test instead of shipping a card that disagrees with its own source.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
     LISTINGS,
     LISTING_STATUS_LABEL,
     GALLERIA_DISTANCE_MI,
+    GALLERIA_FIX_COPY,
     PROPERTY_PIN,
     GALLERIA_PIN
 } from '../src/constants/otaListing.js';
@@ -55,6 +57,24 @@ test('the Galleria distance is computed from the two stored pins, not typed in',
     assert.deepEqual(GALLERIA_PIN, { lat: 29.7379616, lon: -95.4642783 });
     assert.equal(GALLERIA_DISTANCE_MI, 0.26);
     assert.match(check(byId('oyo'), 'distance').onSite, /is 0\.26 mi from The Galleria/);
+});
+
+test('the remediation ask quotes the measured distance, not a remembered one', () => {
+    // The clause the owner forwards to the OYO account manager.
+    assert.match(
+        GALLERIA_FIX_COPY,
+        /^replace “a 10-minute drive from the Galleria” with the measured \d+\.\d+ mi$/
+    );
+
+    // The number asked for is the number the card measures, from the two pins.
+    const quoted = Number(GALLERIA_FIX_COPY.match(/measured (\d+\.\d+) mi/)[1]);
+    assert.equal(quoted, GALLERIA_DISTANCE_MI);
+    assert.match(check(byId('oyo'), 'distance').onSite, new RegExp(`${GALLERIA_DISTANCE_MI} mi`));
+
+    // And the plan renders that constant rather than typing a distance again.
+    const auditView = readFileSync(new URL('../src/components/AuditView.jsx', import.meta.url), 'utf8');
+    assert.match(auditView, /\{GALLERIA_FIX_COPY\}/);
+    assert.ok(!/half[- ]mile/i.test(auditView), 'the plan drifted back to a distance nobody measured');
 });
 
 test('every listing carries a source, a capture date and valid checks', () => {
