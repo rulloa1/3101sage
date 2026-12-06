@@ -27,6 +27,8 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# Must match PROPERTY in src/constants/brand.js
+PROPERTY_NAME = "OYO Hotel & Apartments Houston Galleria"
 FONT_DIR = os.path.join(ROOT, "scripts", "fonts")
 QR_PATH = os.path.join(ROOT, "qr", "arrival-qr.png")
 LOGO_PATH = os.path.join(ROOT, "assets", "oyo-logo-transparent.png")
@@ -110,9 +112,9 @@ def build():
     png_path = os.path.join(OUT_DIR, "arrival-door-sheet.png")
 
     c = canvas.Canvas(pdf_path, pagesize=letter)
-    c.setTitle("OYO 90631 · 3101 Sage Rd — arriving after hours")
+    c.setTitle(f"{PROPERTY_NAME} · 3101 Sage Rd at Sage & Richmond — arriving after hours")
     c.setSubject("Door sheet: after-hours arrivals")
-    c.setAuthor("OYO 90631 · 3101 Sage Rd")
+    c.setAuthor(f"{PROPERTY_NAME} (OYO 90631)")
 
     # Cream ground
     c.setFillColor(CREAM)
@@ -174,7 +176,8 @@ def build():
     draw_tracked(c, "NO PHONE, OR NO WHATSAPP?", "Sans-Bold", 10, 2.4, 146, ACCENT)
     draw_centered(c, "Call the desk 832.834.0203   ·   Call security 713.446.0395", "Sans-Bold", 13, 122, INK)
 
-    draw_tracked(c, "AFTER HOURS · SECURITY   ·   3101 SAGE RD · HOUSTON, TX", "Sans", 8.6, 1.6, 88, MUTED)
+    draw_tracked(c, PROPERTY_NAME.upper(), "Sans-Bold", 8.6, 1.6, 92, MUTED)
+    draw_tracked(c, "3101 SAGE RD AT SAGE & RICHMOND · HOUSTON, TX   ·   AFTER HOURS · SECURITY", "Sans", 8, 1.4, 76, MUTED)
 
     c.showPage()
     c.save()
