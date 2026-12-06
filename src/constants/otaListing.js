@@ -197,7 +197,7 @@ const BOOKING = {
             label: 'Review score',
             status: 'wrong',
             listingSays: '4.3 / 10, “Disappointing”, from 17 reviews',
-            onSite: 'The same 17 ratings read as 3.7 / 5, “Good”, on OYO. The count agrees; the verdict does not.'
+            onSite: 'OYO 90631 shows 17 ratings at 3.7 / 5, “Good”. Booking.com shows 17 reviews as well, and both counts are 17 — but neither page says the reviews are the same stays, so treat this as a matching count, not a shared review pool.'
         }
     ]
 };
