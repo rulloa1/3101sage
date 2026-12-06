@@ -81,7 +81,7 @@ export default function PortfolioPage() {
                 </div>
 
                 <p className="mt-10 text-[12px] text-fg-muted">
-                    Live at <a className="underline" href="./">{window.location.host || 'the dashboard'}</a>. Built and maintained by the 3101 Sage operations lead.
+                    Live at <a className="underline" href="./">{window.location.host || 'the dashboard'}</a>. Built and maintained by Rory Ulloa, Owner, <a className="underline" href="https://theroyeffect.com" target="_blank" rel="noreferrer">theROYeffect.com</a>.
                 </p>
             </section>
         </main>
