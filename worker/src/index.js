@@ -91,6 +91,37 @@ function json(data, status = 200) {
     });
 }
 
+async function readJson(request) {
+    try {
+        return await request.json();
+    } catch {
+        return null;
+    }
+}
+
+export function isValidIsoDate(value) {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = new Date(`${value}T00:00:00Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+export function validateBookingArgs(args) {
+    if (!args || typeof args !== 'object') return 'Invalid booking arguments.';
+    if (!String(args.guestName || '').trim()) return 'Guest full name is required.';
+    if (!String(args.phone || '').trim()) return 'Callback phone number is required.';
+    if (!isValidIsoDate(args.checkIn) || !isValidIsoDate(args.checkOut)) {
+        return 'Dates must be valid YYYY-MM-DD calendar dates.';
+    }
+    if (args.checkOut <= args.checkIn) {
+        return 'checkOut date must be after checkIn date.';
+    }
+    const partySize = Number(args.partySize);
+    if (!Number.isFinite(partySize) || partySize < 1) {
+        return 'partySize must be at least 1.';
+    }
+    return null;
+}
+
 function normalizePhone(twilioAddr) {
     // Twilio addresses look like "whatsapp:+15551234567"
     return (twilioAddr || '').replace(/^whatsapp:/, '');
@@ -156,8 +187,11 @@ async function recordIncoming(env, ctx, { from, body, id, profileName }) {
     await saveConversation(env, from, conv);
     await touchIndex(env, from, body, entry.timestamp, 'in');
     await publishToSync(env, { type: 'WHATSAPP_MESSAGE', phone: from, message: entry, profileName });
-    const botRun = handleIncomingForBot(env, from).catch((e) => console.error('[bot]', e));
-    if (ctx?.waitUntil) ctx.waitUntil(botRun);
+    const botWork = handleIncomingForBot(env, from).catch((e) =>
+        console.error(JSON.stringify({ event: 'whatsapp_bot_error', error: String(e?.message || e) }))
+    );
+    if (ctx?.waitUntil) ctx.waitUntil(botWork);
+    else await botWork;
     return true;
 }
 
@@ -276,7 +310,10 @@ const BOOKING_TOOLS = [{
 }];
 
 function bookingSystemPrompt(phone) {
+    const today = new Date().toISOString().slice(0, 10);
     return `You are the WhatsApp booking assistant for 3101 Sage Rd, a hotel.
+Today's date is ${today} (UTC). Use this date when converting relative dates
+such as "tonight", "tomorrow", or "this Friday" into YYYY-MM-DD.
 Keep replies short and friendly, like a text message — a sentence or two,
 never a wall of text.
 
@@ -286,7 +323,7 @@ mentioned wanting a different one.
 
 Collect naturally over a few messages (don't demand everything at once):
 - the guest's full name
-- check-in date and check-out date
+- check-in date and check-out date (check-out must be after check-in)
 - how many guests are staying
 A room-type preference is optional — ask once, move on either way.
 
@@ -348,8 +385,14 @@ async function runBookingAgent(env, phone, conversation) {
         const call = first.tool_calls[0];
         let toolResult;
         if (call.name === 'bookReservation') {
-            const reservation = await createAgentReservation(env, call.arguments || {}, 'whatsapp');
-            toolResult = { confirmationId: reservation.id, status: 'booked' };
+            const args = { ...(call.arguments || {}), phone: call.arguments?.phone || phone };
+            const validationError = validateBookingArgs(args);
+            if (validationError) {
+                toolResult = { error: validationError };
+            } else {
+                const reservation = await createAgentReservation(env, args, 'whatsapp');
+                toolResult = { confirmationId: reservation.id, status: 'booked' };
+            }
         } else {
             toolResult = { error: 'unknown tool' };
         }
@@ -446,11 +489,20 @@ async function handleIncomingForBot(env, phone) {
 
 export default {
     async fetch(request, env, ctx) {
-        const response = await route(request, env, ctx);
-        // A WebSocket handshake response can't be modified (and CORS doesn't
-        // apply to it); everything else gets CORS headers for allowed origins.
-        if (response.status === 101) return response;
-        return cors(response, request, env);
+        try {
+            const response = await route(request, env, ctx);
+            // A WebSocket handshake response can't be modified (and CORS doesn't
+            // apply to it); everything else gets CORS headers for allowed origins.
+            if (response.status === 101) return response;
+            return cors(response, request, env);
+        } catch (error) {
+            console.error(JSON.stringify({
+                event: 'whatsapp_worker_error',
+                path: new URL(request.url).pathname,
+                error: error instanceof Error ? error.message : String(error)
+            }));
+            return cors(json({ error: 'Internal server error' }, 500), request, env);
+        }
     }
 };
 
@@ -510,6 +562,7 @@ async function route(request, env, ctx) {
         let payload;
         try { payload = JSON.parse(rawBody); } catch { return new Response('Bad JSON', { status: 400 }); }
 
+        const incoming = [];
         for (const e of payload.entry || []) {
             for (const change of e.changes || []) {
                 const value = change.value || {};
@@ -524,10 +577,19 @@ async function route(request, env, ctx) {
                         : m.type === 'button' ? (m.button?.text || '')
                         : m.type === 'interactive' ? (m.interactive?.button_reply?.title || m.interactive?.list_reply?.title || '')
                         : `[${m.type} message]`;
-                    await recordIncoming(env, ctx, { from, body, id: m.id, profileName: names[m.from] || '' });
+                    incoming.push({ from, body, id: m.id, profileName: names[m.from] || '' });
                 }
             }
         }
+        const metaWork = (async () => {
+            // Already running under waitUntil: no ctx, so each bot reply is
+            // awaited here instead of being scheduled as a second, untracked job.
+            for (const evt of incoming) {
+                await recordIncoming(env, null, evt);
+            }
+        })();
+        if (ctx?.waitUntil) ctx.waitUntil(metaWork);
+        else await metaWork;
         // Meta retries anything that isn't a fast 200.
         return new Response('OK', { status: 200 });
     }
@@ -577,6 +639,14 @@ async function route(request, env, ctx) {
         return handleCopilot(request, env, json);
     }
 
+    // --- Relay from sibling Workers (e.g. voice-worker) onto SyncHub ---
+    if (url.pathname === '/sync/broadcast' && request.method === 'POST') {
+        const event = await readJson(request);
+        if (!event || typeof event.type !== 'string') return json({ error: 'Valid event payload required' }, 400);
+        await publishToSync(env, event);
+        return json({ ok: true });
+    }
+
     // --- Conversation list ---
     if (url.pathname === '/conversations' && request.method === 'GET') {
         const raw = await env.WHATSAPP_KV.get('conv:index');
@@ -593,7 +663,9 @@ async function route(request, env, ctx) {
     // --- Tag a conversation with a room/guest, mark it read, or hand the
     //     bot back control (botActive: true) / off it (botActive: false) ---
     if (url.pathname === '/conversations/tag' && request.method === 'POST') {
-        const { phone, roomId, guestName, markRead, botActive } = await request.json();
+        const payload = await readJson(request);
+        if (!payload) return json({ error: 'Invalid JSON body' }, 400);
+        const { phone, roomId, guestName, markRead, botActive } = payload;
         if (!phone) return json({ error: 'phone is required' }, 400);
 
         const raw = await env.WHATSAPP_KV.get('conv:index');
@@ -612,7 +684,9 @@ async function route(request, env, ctx) {
     // --- Send an outgoing message as staff — also hands the bot off for
     //     this thread, so it doesn't reply over a human who just stepped in ---
     if (url.pathname === '/send' && request.method === 'POST') {
-        const { phone, body } = await request.json();
+        const payload = await readJson(request);
+        if (!payload) return json({ error: 'Invalid JSON body' }, 400);
+        const { phone, body } = payload;
         if (!phone || !body) return json({ error: 'phone and body are required' }, 400);
 
         let entry;

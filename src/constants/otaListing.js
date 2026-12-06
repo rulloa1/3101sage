@@ -25,6 +25,11 @@ function milesBetween(a, b) {
 // the two pins above without the wording changing with it.
 export const GALLERIA_DISTANCE_MI = Number(milesBetween(PROPERTY_PIN, GALLERIA_PIN).toFixed(2));
 
+// The one clause in the remediation plan that asks the owner to correct the
+// listing's “10-minute drive”. Built from the same number the card prints, so
+// the ask cannot quote a distance the audit never measured.
+export const GALLERIA_FIX_COPY = `replace “a 10-minute drive from the Galleria” with the measured ${GALLERIA_DISTANCE_MI} mi`;
+
 export const LISTING_STATUS_LABEL = {
     match: 'Agrees',
     wrong: 'Wrong',
