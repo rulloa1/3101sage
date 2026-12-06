@@ -1,7 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { SOURCES, SOURCE_LABELS } from '../services/reservationService';
 import { PROPERTY } from '../constants/brand';
-import { ID_TYPES, PAYMENT_METHODS, checkInChecklist, checkOutDate, idLastFour, quoteStay } from '../services/checkInService';
+import { ID_TYPES, PAYMENT_METHODS, SAGE_STAY_PLANS, SAGE_NIGHTLY_RATE, checkInChecklist, checkOutDate, idLastFour, quoteStay } from '../services/checkInService';
+import { propertyOf } from '../constants/properties';
+
+const OYO_DEFAULT_RATE = 132;
 
 const FIELD = 'w-full min-h-11 rounded-md border border-fg/[0.1] bg-fg/[0.04] px-2.5 py-2 text-sm font-medium text-fg-2 placeholder:text-fg-subtle outline-none transition focus:border-brand-500/50 focus:bg-fg/[0.06] focus:ring-2 focus:ring-brand-500/20 [&_option]:bg-shell-850 [&_option]:text-fg-2';
 const LABEL = 'mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-muted';
@@ -88,7 +91,8 @@ export default function CheckInModal({ isOpen, rooms, preselectRoomId = null, cu
     const [guestName, setGuestName] = useState('');
     const [phone, setPhone] = useState('');
     const [nights, setNights] = useState(1);
-    const [rate, setRate] = useState(132);
+    const [rate, setRate] = useState(OYO_DEFAULT_RATE);
+    const [plan, setPlan] = useState('nightly');
     const [source, setSource] = useState('walk-in');
     const [payment, setPayment] = useState('card');
     const [full, setFull] = useState(false);
@@ -106,7 +110,10 @@ export default function CheckInModal({ isOpen, rooms, preselectRoomId = null, cu
         if (!isOpen) return;
         const pre = preselectRoomId != null && readyRooms.some(r => r.id === preselectRoomId) ? preselectRoomId : readyRooms[0]?.id;
         setRoomId(pre != null ? String(pre) : '');
-        setGuestName(''); setPhone(''); setNights(1); setRate(132); setSource('walk-in'); setPayment('card');
+        const preRoom = readyRooms.find(r => r.id === pre);
+        setGuestName(''); setPhone(''); setNights(1); setPlan('nightly');
+        setRate(preRoom && propertyOf(preRoom) === 'sage' ? SAGE_NIGHTLY_RATE : OYO_DEFAULT_RATE);
+        setSource('walk-in'); setPayment('card');
         setFull(false); setIdType('tx-dl'); setIdLast4(''); setIdMatches(false); setAgeConfirmed(false);
         setDeposit(50); setDepositHeld(false); setKeycards(2); setRulesAcknowledged(false); setError(null);
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -122,7 +129,23 @@ export default function CheckInModal({ isOpen, rooms, preselectRoomId = null, cu
     if (!isOpen) return null;
 
     const room = readyRooms.find(r => String(r.id) === roomId) || null;
-    const quote = quoteStay({ nights, rate, deposit: full ? deposit : 0, payment });
+    const isSage = Boolean(room && propertyOf(room) === 'sage');
+    // Weekly / bi-weekly / monthly plans are for the Sage Rd suites only.
+    const activePlan = isSage && plan !== 'nightly' ? plan : null;
+    const quote = quoteStay({ nights, rate, deposit: full ? deposit : 0, payment, plan: activePlan });
+    const es = currentLang === 'es';
+
+    const chooseRoom = (value) => {
+        setRoomId(value);
+        const next = readyRooms.find(r => String(r.id) === value);
+        const nextSage = Boolean(next && propertyOf(next) === 'sage');
+        // Swap the default nightly rate when moving between the two sides,
+        // unless the desk already typed its own rate.
+        if (Number(rate) === SAGE_NIGHTLY_RATE || Number(rate) === OYO_DEFAULT_RATE) {
+            setRate(nextSage ? SAGE_NIGHTLY_RATE : OYO_DEFAULT_RATE);
+        }
+        if (!nextSage) setPlan('nightly');
+    };
     const checklist = checkInChecklist({
         room, guestName, full, idType, idLast4: idLastFour(idLast4), idMatches, ageConfirmed,
         depositHeld: depositHeld || Number(deposit) === 0, rulesAcknowledged
@@ -132,7 +155,7 @@ export default function CheckInModal({ isOpen, rooms, preselectRoomId = null, cu
         event.preventDefault();
         if (!checklist.ready || !room) return;
         const problem = onSubmit({
-            room, guestName, phone, nights: quote.nights, rate: quote.rate, source, payment, full,
+            room, guestName, phone, nights: quote.nights, rate: quote.rate, plan: activePlan, source, payment, full,
             idType, idLast4: idLastFour(idLast4), ageConfirmed, deposit: full ? quote.deposit : 0,
             keycards: full ? Number(keycards) || 0 : 0
         });
@@ -171,7 +194,7 @@ export default function CheckInModal({ isOpen, rooms, preselectRoomId = null, cu
                         <div className="space-y-3">
                             <div>
                                 <label htmlFor="ci-room" className={LABEL}>{t.suite}</label>
-                                <select id="ci-room" value={roomId} onChange={(e) => setRoomId(e.target.value)} className={`${FIELD} font-semibold`}>
+                                <select id="ci-room" value={roomId} onChange={(e) => chooseRoom(e.target.value)} className={`${FIELD} font-semibold`}>
                                     {readyRooms.map(r => (
                                         <option key={r.id} value={r.id}>{dict.suiteLabel} {r.id} · {r.type}</option>
                                     ))}
@@ -187,6 +210,33 @@ export default function CheckInModal({ isOpen, rooms, preselectRoomId = null, cu
                                     <input id="ci-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" className={FIELD} />
                                 </div>
                             </div>
+                            {isSage && (
+                                <div>
+                                    <p id="ci-plan-label" className={LABEL}>{es ? 'Plan de estancia (Suites Sage Rd)' : 'Stay plan (Sage Rd suites)'}</p>
+                                    <div role="radiogroup" aria-labelledby="ci-plan-label" className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                                        {SAGE_STAY_PLANS.map(p => {
+                                            const active = plan === p.id;
+                                            const price = p.total ? '$' + p.total : '$' + (Number(rate) || 0) + (es ? '/noche' : '/night');
+                                            const length = p.nights ? ' · ' + p.nights + (es ? ' noches' : ' nights') : '';
+                                            return (
+                                                <button key={p.id} type="button" role="radio" aria-checked={active} onClick={() => setPlan(p.id)}
+                                                    className={'min-h-11 cursor-pointer rounded-md border px-2 py-1.5 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 ' + (active ? 'border-brand-500 bg-brand-500/10 text-fg' : 'border-fg/[0.1] bg-fg/[0.03] text-fg-2 hover:bg-fg/[0.06]')}>
+                                                    <span className="block text-[12px] font-bold">{es ? p.es : p.label}</span>
+                                                    <span className="block text-[11px] tabular-nums text-fg-muted">{price}{length}</span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            )}
+                            {activePlan ? (
+                                <p className="rounded-md border border-fg/[0.08] bg-fg/[0.03] px-3 py-2 text-[12.5px] text-fg-3">
+                                    {es
+                                        ? quote.nights + ' noches por $' + quote.roomTotal + ' (≈ $' + quote.rate.toFixed(2) + ' por noche).'
+                                        : quote.nights + ' nights for $' + quote.roomTotal + ' (about $' + quote.rate.toFixed(2) + ' a night).'}
+                                    {quote.taxExempt && (es ? ' Sin impuesto hotelero (30+ noches).' : ' No hotel tax (30+ nights).')}
+                                </p>
+                            ) : (
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
                                     <label htmlFor="ci-nights" className={LABEL}>{t.nights}</label>
@@ -200,6 +250,7 @@ export default function CheckInModal({ isOpen, rooms, preselectRoomId = null, cu
                                     </div>
                                 </div>
                             </div>
+                            )}
                             <div className="grid gap-3 sm:grid-cols-2">
                                 <div>
                                     <label htmlFor="ci-source" className={LABEL}>{t.source}</label>
@@ -275,7 +326,7 @@ export default function CheckInModal({ isOpen, rooms, preselectRoomId = null, cu
                             <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-fg-subtle">{t.summary}</p>
                             <dl className="space-y-1.5 text-[13px]">
                                 <div className="flex justify-between gap-2"><dt className="text-fg-muted">{t.checkOut}</dt><dd className="font-semibold text-fg">{checkOutDate(quote.nights)} · {PROPERTY.checkOut}</dd></div>
-                                <div className="flex justify-between gap-2"><dt className="text-fg-muted">{t.room} ({quote.nights} × {money(quote.rate)})</dt><dd className="tabular-nums text-fg">{money(quote.roomTotal)}</dd></div>
+                                <div className="flex justify-between gap-2"><dt className="text-fg-muted">{t.room} ({quote.planLabel ? quote.planLabel + ', ' + quote.nights + (es ? ' noches' : ' nights') : quote.nights + ' × ' + money(quote.rate)})</dt><dd className="tabular-nums text-fg">{money(quote.roomTotal)}</dd></div>
                                 <div className="flex justify-between gap-2"><dt className="text-fg-muted">{quote.taxExempt ? t.taxExempt : t.tax}</dt><dd className="tabular-nums text-fg">{money(quote.tax)}</dd></div>
                                 <div className="flex justify-between gap-2 border-t border-fg/[0.08] pt-1.5 font-bold"><dt className="text-fg">{t.total}</dt><dd className="tabular-nums text-fg">{money(quote.total)}</dd></div>
                                 <div className="flex justify-between gap-2"><dt className="text-fg-muted">{t.due}</dt><dd className="tabular-nums font-semibold text-emerald-300">{money(quote.dueAtDesk)}</dd></div>

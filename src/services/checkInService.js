@@ -22,6 +22,23 @@ export const PAYMENT_METHODS = [
 
 const cents = (value) => Math.round(Number(value) * 100) / 100;
 
+// Sage Rd suite rate plans (owner's rates, 2026-12-06). Nightly is $70 and
+// can be changed at the desk; the longer plans are fixed prices for a fixed
+// number of nights. Monthly is 30 nights, so it is also exempt from the 17%
+// hotel tax. OYO garage rooms keep a plain nightly rate.
+export const SAGE_NIGHTLY_RATE = 70;
+export const SAGE_STAY_PLANS = [
+    { id: 'nightly', label: 'Nightly', es: 'Por noche', nights: null, total: null },
+    { id: 'weekly', label: 'Weekly', es: 'Semanal', nights: 7, total: 410 },
+    { id: 'biweekly', label: 'Bi-weekly', es: 'Quincenal', nights: 14, total: 775 },
+    { id: 'monthly', label: 'Monthly', es: 'Mensual', nights: 30, total: 1450 }
+];
+
+export function stayPlan(id) {
+    const plan = SAGE_STAY_PLANS.find(p => p.id === id);
+    return plan && plan.nights ? plan : null;
+}
+
 /** Local calendar date, YYYY-MM-DD. */
 export function isoDate(date = new Date()) {
     const y = date.getFullYear();
@@ -41,15 +58,18 @@ export function checkOutDate(nights, from = new Date()) {
  * Stays of 30+ nights are exempt from the tax; prepaid stays were already
  * charged by the booking site, so nothing is due at the desk.
  */
-export function quoteStay({ nights, rate, deposit = 0, payment = 'card' }) {
-    const n = Math.max(1, Math.floor(Number(nights) || 1));
-    const r = Math.max(0, cents(rate || 0));
-    const roomTotal = cents(n * r);
+export function quoteStay({ nights, rate, deposit = 0, payment = 'card', plan = null }) {
+    const fixed = stayPlan(plan);
+    const n = fixed ? fixed.nights : Math.max(1, Math.floor(Number(nights) || 1));
+    const roomTotal = fixed ? fixed.total : cents(n * Math.max(0, cents(rate || 0)));
+    const r = fixed ? cents(fixed.total / fixed.nights) : Math.max(0, cents(rate || 0));
     const taxExempt = n >= PERMANENT_RESIDENT_NIGHTS;
     const tax = taxExempt ? 0 : cents(roomTotal * HOT_TOTAL_RATE);
     const total = cents(roomTotal + tax);
     const prepaid = payment === 'prepaid';
     return {
+        plan: fixed ? fixed.id : null,
+        planLabel: fixed ? fixed.label : null,
         nights: n,
         rate: r,
         roomTotal,
@@ -88,8 +108,10 @@ export function checkInChecklist({ room, guestName, full = false, idType, idLast
 }
 
 /** The reservation fields for createReservation, before it is checked in. */
-export function walkInReservationFields({ room, guestName, phone = '', nights, rate, source = 'walk-in', payment = 'card', full = false, idType, idLast4, ageConfirmed, deposit = 0, keycards = 0 }, today = new Date()) {
+export function walkInReservationFields({ room, guestName, phone = '', nights, rate, source = 'walk-in', payment = 'card', full = false, idType, idLast4, ageConfirmed, deposit = 0, keycards = 0, plan = null }, today = new Date()) {
     const parts = [];
+    const fixed = stayPlan(plan);
+    if (fixed) parts.push(`Plan: ${fixed.label} $${fixed.total}`);
     if (full && idType) {
         const label = (ID_TYPES.find(t => t.id === idType) || {}).label || 'Photo ID';
         parts.push(`ID: ${label} ••${idLastFour(idLast4)}`);

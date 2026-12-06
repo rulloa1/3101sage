@@ -905,7 +905,9 @@ export default function App() {
         const quote = quoteStay(details);
         if (details.payment !== 'prepaid' && quote.total > 0) {
             let next = recordCharge(ledgerRef.current, target.id, {
-                label: `Room · ${quote.nights} night${quote.nights === 1 ? '' : 's'} × $${quote.rate.toFixed(2)}`,
+                label: quote.planLabel
+                    ? `Room · ${quote.planLabel} (${quote.nights} nights)`
+                    : `Room · ${quote.nights} night${quote.nights === 1 ? '' : 's'} × $${quote.rate.toFixed(2)}`,
                 amount: quote.roomTotal,
                 guest: fields.guestName
             });

@@ -76,3 +76,30 @@ test('a walk-in becomes a valid reservation that can be checked in', () => {
     const checkedIn = checkInReservation(created, created[0].id);
     assert.equal(checkedIn[0].status, 'checked-in');
 });
+
+test('Sage stay plans price a fixed number of nights; monthly is tax-exempt', async () => {
+    const { quoteStay, walkInReservationFields } = await import('../src/services/checkInService.js');
+    const weekly = quoteStay({ nights: 1, rate: 70, plan: 'weekly' });
+    assert.equal(weekly.nights, 7);
+    assert.equal(weekly.roomTotal, 410);
+    assert.equal(weekly.tax, 69.7);
+    assert.equal(weekly.total, 479.7);
+    assert.equal(weekly.planLabel, 'Weekly');
+
+    const biweekly = quoteStay({ nights: 3, rate: 70, plan: 'biweekly' });
+    assert.equal(biweekly.nights, 14);
+    assert.equal(biweekly.roomTotal, 775);
+
+    const monthly = quoteStay({ nights: 1, rate: 70, plan: 'monthly' });
+    assert.equal(monthly.nights, 30);
+    assert.equal(monthly.taxExempt, true);
+    assert.equal(monthly.total, 1450);
+
+    const nightly = quoteStay({ nights: 2, rate: 70, plan: 'nightly' });
+    assert.equal(nightly.plan, null);
+    assert.equal(nightly.roomTotal, 140);
+
+    const fields = walkInReservationFields({ room: { id: 9 }, guestName: 'Ana', nights: 30, rate: monthly.rate, plan: 'monthly' }, new Date(2026, 11, 6));
+    assert.equal(fields.checkOut, '2027-01-05');
+    assert.match(fields.notes, /^Plan: Monthly \$1450/);
+});
