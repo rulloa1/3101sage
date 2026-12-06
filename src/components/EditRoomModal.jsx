@@ -152,8 +152,6 @@ export default function EditRoomModal({
                 <div>
                     <label htmlFor="room-notes" className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
                         {spanish ? 'Notas / problema' : 'Room notes / issue'}
-                    <label className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-muted">
-                        Room Notes / Issue
                     </label>
                     <input
                         id="room-notes"
@@ -211,8 +209,7 @@ export default function EditRoomModal({
                     </details>
                     <p className="text-xs leading-relaxed text-slate-400">
                         {spanish ? 'Al abrir, la habitación pasa a mantenimiento. Revisa el mensaje y pulsa Enviar en WhatsApp o SMS.' : 'Opening either app marks the room Maintenance. Review the message and press Send in WhatsApp or SMS.'}
-                        <p className="text-xs text-fg-2">{spanish ? 'WhatsApp para' : 'WhatsApp recipient'}: <strong className="tabular-nums">+{handymanNumber}</strong></p>
-                    )}
+                    </p>
                     <p className="text-xs text-fg-3">
                         {spanish ? 'Verifica el número. Se marcará la habitación en mantenimiento; revisa el mensaje y pulsa Enviar en WhatsApp o SMS.' : 'Check the number. The room will be marked Maintenance; review the message and press Send in WhatsApp or SMS.'}
                     </p>
@@ -240,13 +237,6 @@ export default function EditRoomModal({
                         ) : (
                             <button type="button" disabled className="rounded-md border border-white/[0.12] bg-white/[0.06] px-2.5 py-2 text-xs font-bold text-slate-200 opacity-50">{spanish ? 'Abrir SMS' : 'Open SMS'}</button>
                         )}
-                        <button 
-                            type="button" 
-                            onClick={() => dispatchHandyman('sms')} 
-                            className="flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-fg/[0.12] bg-fg/[0.06] px-2.5 py-2 text-xs font-bold text-fg-2 transition hover:bg-fg/[0.1] active:scale-95"
-                        >
-                            <i className="fa-solid fa-comment-sms text-[11px] text-indigo-300"></i> <span>{spanish ? 'Abrir SMS' : 'Open SMS'}</span>
-                        </button>
                     </div>
                 </div>
 

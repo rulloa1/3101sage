@@ -9,8 +9,9 @@
 // falls back to the old public ntfy.sh topic so devices keep syncing. That
 // topic can be read and written by anyone who knows its name; once the Worker
 // URL is set it is not used at all.
-import { WORKER_BASE, isWorkerConfigured } from '../constants/integrations';
-import { getStaffKey, onStaffKeyChange } from './staffKey';
+// Extensions are explicit so `node --test` can load this module directly.
+import { WORKER_BASE, isWorkerConfigured } from '../constants/integrations.js';
+import { getStaffKey, onStaffKeyChange } from './staffKey.js';
 
 export const myClientId = 'client_' + Math.random().toString(36).substring(2, 9);
 
@@ -230,15 +231,15 @@ class SyncService {
             if (this.ws && this.ws.readyState === 1) {
                 try { this.ws.send(JSON.stringify(payload)); } catch (e) {}
             }
-            return;
+            // Nothing left to POST: the socket is the only channel here.
+            return false;
         }
 
-        fetch(LEGACY_POST_URL, {
-        // Publish to cloud WebSocket topic. Resolves true only when the relay
-        // accepted the message, so a caller with something to tell the guest
-        // (a sign-in) can word it from what happened rather than a guess.
-        // Fire-and-forget callers can keep ignoring the result.
-        return fetch(POST_URL, {
+        // Legacy relay. Resolves true only when it accepted the message, so a
+        // caller with something to tell the guest (a sign-in) can word it from
+        // what happened rather than a guess. Fire-and-forget callers can keep
+        // ignoring the result.
+        return fetch(LEGACY_POST_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)

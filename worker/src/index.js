@@ -227,12 +227,6 @@ export function buildGuestRequest(input, now = Date.now()) {
     };
 }
 
-export default {
-    async fetch(request, env) {
-        const response = await route(request, env);
-        // A WebSocket handshake response can't be modified (and CORS doesn't
-        // apply to it); everything else gets CORS headers for allowed origins.
-        if (response.status === 101) return response;
 // --- AI auto-reply booking agent ------------------------------------------
 // Runs on the same Workers AI binding as everything else here — no second
 // vendor. Active per-conversation until staff sends a message into that
@@ -459,6 +453,8 @@ async function route(request, env, ctx) {
         });
         if (res.status === 429) return json({ error: 'too many requests' }, 429);
         return json({ ok: true, id: message.id });
+    }
+
     // --- Meta WhatsApp Cloud API: one-time webhook verification handshake ---
     if (url.pathname === '/meta/webhook' && request.method === 'GET') {
         const mode = url.searchParams.get('hub.mode');
