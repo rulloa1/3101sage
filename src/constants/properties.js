@@ -4,6 +4,7 @@
 //     101–110, 201–210, 301–310, 401–410, 501–510
 // The room number alone says which side a room is on, so the split needs no
 // extra field in the synced inventory and older devices keep working.
+import { createInitialRooms } from './initialRooms.js';
 
 export const OYO_FLOORS = [1, 2, 3, 4, 5];
 export const OYO_ROOMS_PER_FLOOR = 10;
@@ -48,13 +49,27 @@ export function createOyoGarageRooms() {
     return rooms;
 }
 
+// The 32 Sage Rd suites in the three sections the desk works them
+// (9–16, 1–8, 17–32), with real suite numbers and floors (odd suites on the
+// ground floor, even upstairs). Bed types come from the model list; every
+// suite starts clean until the desk sets its real status.
+export function createSageSuites() {
+    return createInitialRooms().map(room => ({
+        ...room,
+        status: 'clean',
+        notes: '',
+        cleaningStartedAt: null
+    }));
+}
+
 // Adds rooms whose numbers are not on the list yet; existing rooms (and their
 // statuses) are never overwritten, and they keep their order (the desk works
 // the Sage suites 9–16, 1–8, 17–32), with the new rooms after them.
-export function addMissingRooms(existing, additions) {
+// `prepend` puts the new rooms first instead (Sage suites before OYO rooms).
+export function addMissingRooms(existing, additions, { prepend = false } = {}) {
     const have = new Set((existing || []).map(room => Number(room.id)));
     const added = additions.filter(room => !have.has(Number(room.id)));
-    const rooms = [...(existing || []), ...added];
+    const rooms = prepend ? [...added, ...(existing || [])] : [...(existing || []), ...added];
     return { rooms, added: added.length };
 }
 
