@@ -67,3 +67,41 @@ test('stored transfer records are cleaned on load', () => {
     assert.equal(t.note, '');
     assert.equal(t.from, 12);
 });
+
+test('an OYO → Sage Rd move is documented on the Sage suite and kept off the OYO folio', async () => {
+    const { sageMoveLog, SAGE_MOVE_PREFIX } = await import('../src/services/transferService.js');
+    const side = [
+        { id: 105, floor: 1, wing: 'OYO 100s', type: 'Standard Room', status: 'occupied', notes: '', cleaningStartedAt: null },
+        { id: 9, floor: 1, wing: 'Rooms 9–16', type: '1BR Queen Suite', status: 'clean', notes: '', cleaningStartedAt: null }
+    ];
+    const ledger = ledgerWith(105, 150, 50);
+    const out = transferGuest({ rooms: side, reservations: [], ledger, fromId: 105, toId: 9, reason: 'long-stay', note: 'weekly', now: 2000 });
+    assert.equal(out.error, undefined);
+
+    // OYO room keeps the nights it charged; its folio names no Sage suite.
+    const oyo = getFolio(out.ledger, 105);
+    assert.equal(oyo.charges.find(c => c.id === 'c1').amount, 150);
+    assert.ok(oyo.charges.every(c => !/\b9\b|Sage|weekly/.test(`${c.label} ${c.note}`)));
+    assert.equal(folioTotals(oyo).balance, 0);
+
+    // Sage suite has the full record and the carried balance.
+    const sage = getFolio(out.ledger, 9);
+    const doc = sage.charges.find(c => c.id.startsWith(SAGE_MOVE_PREFIX + '_'));
+    assert.equal(doc.label, 'Moved in from OYO room 105');
+    assert.equal(doc.amount, 0);
+    assert.match(doc.note, /Long stay · weekly · balance carried \$100\.00/);
+    assert.equal(folioTotals(sage).balance, 100);
+
+    const log = sageMoveLog(out.ledger, 3000);
+    assert.equal(log.length, 1);
+    assert.deepEqual({ room: log[0].roomId, from: log[0].from, guest: log[0].guest }, { room: 9, from: 105, guest: 'Ana Ruiz' });
+
+    // Survives a merge with an older copy from another device.
+    assert.equal(sageMoveLog(mergeLedger(ledger, out.ledger), 3000).length, 1);
+});
+
+test('Sage → OYO and same-side moves add nothing to the Sage move log', async () => {
+    const { sageMoveLog } = await import('../src/services/transferService.js');
+    const out = transferGuest({ rooms, reservations: [], ledger: ledgerWith(12, 300, 100), fromId: 12, toId: 204, reason: 'other', now: 10 });
+    assert.equal(sageMoveLog(out.ledger, 20).length, 0);
+});

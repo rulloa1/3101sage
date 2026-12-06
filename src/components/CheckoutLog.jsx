@@ -5,14 +5,13 @@ import { todayCheckouts, formatElapsed } from '../services/checkoutService';
 export default function CheckoutLog({ log, rooms, currentLang, onClear }) {
     const [open, setOpen] = useState(false);
     const [, setTick] = useState(0);
+    const spanish = currentLang === 'es';
+    const roomsById = new Map(rooms.map(room => [String(room.id), room]));
 
     // Refresh elapsed times every 60 seconds
     useEffect(() => {
         const id = setInterval(() => setTick(t => t + 1), 60000);
-        const spanish = currentLang === 'es';
-    const roomsById = new Map(rooms.map(room => [String(room.id), room]));
-
-    return () => clearInterval(id);
+        return () => clearInterval(id);
     }, []);
 
     const entries = todayCheckouts(log).slice().reverse(); // newest first
