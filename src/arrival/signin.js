@@ -3,8 +3,8 @@
 // A room card's code says SIGN IN, and the tap used to leave only a WhatsApp
 // draft on the guest's own phone — no trace at all unless they pressed Send. So
 // the tap also tells the desk: the suite is marked signed in on the front desk
-// board, over the same no-backend channel the suite flyers already use
-// (src/services/syncService.js → the operations topic the dashboard listens on).
+// board, through the same open guest route the suite flyers use
+// (src/services/syncService.js sendGuestEvent → the RoomSync Worker).
 //
 // What this file can observe is the relay accepting the message, and nothing
 // more: whether a dashboard was open to receive it is not knowable from the
@@ -12,7 +12,7 @@
 // seen it", and the page words it that way.
 
 import { ARRIVAL_WORKER_URL } from '../constants/arrival.js';
-import { syncService } from '../services/syncService.js';
+import { sendGuestEvent } from '../services/syncService.js';
 
 export const SIGNIN_TYPE = 'ARRIVAL_SIGNIN';
 
@@ -56,8 +56,7 @@ export async function sendSignIn(room, at = new Date()) {
 
   const time = at.getTime();
   const [relayed, stored] = await Promise.all([
-    syncService
-      .publish({ type: SIGNIN_TYPE, roomId: suite, signedInAt: time })
+    sendGuestEvent({ type: SIGNIN_TYPE, roomId: suite, signedInAt: time })
       .catch(() => false),
     storeSignIn(suite, time),
   ]);

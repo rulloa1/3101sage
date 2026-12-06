@@ -5,12 +5,13 @@
 // opened with the staff key, so only staff devices can read or send room,
 // cash and checkout changes.
 //
-// Until the Worker is deployed (WORKER_BASE still the placeholder) the app
-// falls back to the old public ntfy.sh topic so devices keep syncing. That
-// topic can be read and written by anyone who knows its name; once the Worker
-// URL is set it is not used at all.
-import { WORKER_BASE, isWorkerConfigured } from '../constants/integrations';
-import { getStaffKey, onStaffKeyChange } from './staffKey';
+// Until the Worker is deployed with the sync relay (WORKER_BASE still the
+// placeholder, or a Worker deployed before SyncHub existed) the app falls back
+// to the old public ntfy.sh topic so devices keep syncing. It checks the
+// Worker again every few minutes and moves over by itself once the relay is
+// there; from then on ntfy.sh is not used at all.
+import { WORKER_BASE, isWorkerConfigured } from '../constants/integrations.js';
+import { getStaffKey, onStaffKeyChange } from './staffKey.js';
 
 export const myClientId = 'client_' + Math.random().toString(36).substring(2, 9);
 
@@ -20,9 +21,30 @@ const LEGACY_POST_URL = 'https://ntfy.sh/' + LEGACY_TOPIC;
 
 const SYNC_PROTOCOL = 'roomsync';
 const PING_MS = 25000;
+const RECHECK_MS = 5 * 60 * 1000;
+
+// Does the deployed Worker have the sync relay? An invalid guest request is
+// answered 400 by a Worker that has it; an older Worker answers 401/404.
+// Needs no key, so it works the same on every device.
+let relaySupport = null; // null = not checked yet, true / false
+async function workerHasRelay() {
+    if (relaySupport === true) return true;
+    try {
+        const res = await fetch(WORKER_BASE + '/guest/request', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: '{}'
+        });
+        relaySupport = res.status === 400;
+    } catch (e) {
+        // Offline: don't decide yet.
+        return relaySupport === false ? false : null;
+    }
+    return relaySupport;
+}
 
 // Local BroadcastChannel for instant multi-tab sync on same machine
-export const localBroadcast = ('BroadcastChannel' in window)
+export const localBroadcast = (typeof window !== 'undefined' && 'BroadcastChannel' in window)
     ? new BroadcastChannel('roomsync_sage_local_v2')
     : null;
 
@@ -44,6 +66,7 @@ class SyncService {
         this.needsKey = false;
         this.isInitialized = false;
         this.reconnectTimer = null;
+        this.recheckTimer = null;
         this.pingTimer = null;
         this.retryDelay = 2000;
         this.attempt = 0;
@@ -53,7 +76,7 @@ class SyncService {
     }
 
     get mode() {
-        return isWorkerConfigured() ? 'worker' : 'legacy';
+        return isWorkerConfigured() && relaySupport !== false ? 'worker' : 'legacy';
     }
 
     init() {
@@ -79,6 +102,7 @@ class SyncService {
 
     closeSocket() {
         clearTimeout(this.reconnectTimer);
+        clearTimeout(this.recheckTimer);
         clearInterval(this.pingTimer);
         if (this.ws) {
             try {
@@ -96,15 +120,32 @@ class SyncService {
         this.reconnectTimer = setTimeout(() => this.connectCloud(), delay);
     }
 
-    connectCloud() {
+    async connectCloud() {
         this.closeSocket();
-        if (this.mode === 'worker') this.connectWorker();
+        const attempt = ++this.attempt;
+        if (isWorkerConfigured()) {
+            const has = await workerHasRelay();
+            if (attempt !== this.attempt) return;
+            if (has === null) {
+                this.notifyStatus(false, 'Offline / Retry');
+                this.scheduleReconnect(this.nextDelay());
+                return;
+            }
+            if (!has) {
+                // Old Worker: stay on the old channel and look again later.
+                clearTimeout(this.recheckTimer);
+                this.recheckTimer = setTimeout(() => {
+                    relaySupport = null;
+                    this.connectCloud();
+                }, RECHECK_MS);
+            }
+        }
+        if (this.mode === 'worker') this.connectWorker(attempt);
         else this.connectLegacy();
     }
 
     // ---- Worker relay -------------------------------------------------------
-    async connectWorker() {
-        const attempt = ++this.attempt;
+    async connectWorker(attempt) {
         const key = getStaffKey();
         if (!key) {
             this.notifyStatus(false, 'Staff key needed', true);
@@ -224,21 +265,23 @@ class SyncService {
             } catch (e) {}
         }
 
+        // Resolves true only when the message left this device for the other
+        // devices (the relay accepted it), so a caller with something to tell
+        // the guest (a sign-in) can word it from what happened rather than a
+        // guess. Fire-and-forget callers can keep ignoring the result.
         if (this.mode === 'worker') {
             // Offline changes are not lost: every reconnect sends this
             // device's whole state, and the others merge it.
             if (this.ws && this.ws.readyState === 1) {
-                try { this.ws.send(JSON.stringify(payload)); } catch (e) {}
+                try {
+                    this.ws.send(JSON.stringify(payload));
+                    return Promise.resolve(true);
+                } catch (e) {}
             }
-            return;
+            return Promise.resolve(false);
         }
 
-        fetch(LEGACY_POST_URL, {
-        // Publish to cloud WebSocket topic. Resolves true only when the relay
-        // accepted the message, so a caller with something to tell the guest
-        // (a sign-in) can word it from what happened rather than a guess.
-        // Fire-and-forget callers can keep ignoring the result.
-        return fetch(POST_URL, {
+        return fetch(LEGACY_POST_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
@@ -272,22 +315,30 @@ class SyncService {
 
 export const syncService = new SyncService();
 
-// A guest's request from a QR flyer. Guests have no staff key, so it goes to
-// the Worker's one open route, which checks it and passes it to the staff
-// dashboards. Resolves true once the Worker has accepted it.
-export async function sendGuestRequest(request) {
-    if (isWorkerConfigured()) {
+// Something a guest's phone sends: a request from a QR flyer, or a room-card
+// sign-in. Guests have no staff key, so it goes to the Worker's one open
+// route, which checks it and passes it to the staff dashboards. If the Worker
+// predates that route, it goes over the old channel instead. Resolves true
+// once the Worker (or the old relay) has accepted it.
+export async function sendGuestEvent(message) {
+    if (isWorkerConfigured() && relaySupport !== false) {
         try {
             const res = await fetch(WORKER_BASE + '/guest/request', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(request)
+                body: JSON.stringify(message)
             });
-            return res.ok;
+            if (res.ok) return true;
+            // A Worker deployed before the relay existed: use the old channel.
+            if (res.status !== 401 && res.status !== 404) return false;
+            relaySupport = false;
         } catch (e) {
             return false;
         }
     }
-    syncService.publish({ type: 'GUEST_REQUEST', ...request });
-    return true;
+    return syncService.publish({ ...message });
+}
+
+export function sendGuestRequest(request) {
+    return sendGuestEvent({ type: 'GUEST_REQUEST', ...request });
 }

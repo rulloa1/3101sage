@@ -146,7 +146,7 @@ async function recordIncoming(env, ctx, { from, body, id, profileName }) {
     conv.push(entry);
     await saveConversation(env, from, conv);
     await touchIndex(env, from, body, entry.timestamp, 'in');
-    await publishToNtfy(env, { type: 'WHATSAPP_MESSAGE', phone: from, message: entry, profileName });
+    await publishToSync(env, { type: 'WHATSAPP_MESSAGE', phone: from, message: entry, profileName });
     ctx.waitUntil(handleIncomingForBot(env, from).catch((e) => console.error('[bot]', e)));
 }
 
@@ -204,9 +204,9 @@ async function publishToSync(env, message) {
     }
 }
 
-// ---- Guest requests (QR flyers) ---------------------------------------------
+// ---- Guest requests (QR flyers) and room-card sign-ins ----------------------
 // Guests have no key, so this one route is open. It only accepts the fixed
-// request types from the flyer page, rebuilds the message itself (nothing the
+// request types from the flyer page and a room-card sign-in, rebuilds the message itself (nothing the
 // caller sends is relayed as-is), and SyncHub limits how often it can be used.
 const GUEST_REQUEST_TYPES = ['towels', 'pillows', 'clean_now', 'dnd', 'maintenance', 'other'];
 
@@ -214,6 +214,16 @@ export function buildGuestRequest(input, now = Date.now()) {
     if (!input || typeof input !== 'object') return null;
     const roomId = Number(input.roomId);
     if (!Number.isInteger(roomId) || roomId < 1 || roomId > 9999) return null;
+    // A room-card sign-in (src/arrival/signin.js): just the suite and when.
+    // A time more than 10 minutes off is replaced with the Worker's own clock.
+    if (input.type === 'ARRIVAL_SIGNIN') {
+        const at = Number(input.signedInAt);
+        return {
+            type: 'ARRIVAL_SIGNIN',
+            roomId,
+            signedInAt: Number.isFinite(at) && Math.abs(at - now) <= 10 * 60 * 1000 ? at : now
+        };
+    }
     if (!GUEST_REQUEST_TYPES.includes(input.requestType)) return null;
     const clean = (value, max) => (typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : '');
     return {
@@ -227,12 +237,6 @@ export function buildGuestRequest(input, now = Date.now()) {
     };
 }
 
-export default {
-    async fetch(request, env) {
-        const response = await route(request, env);
-        // A WebSocket handshake response can't be modified (and CORS doesn't
-        // apply to it); everything else gets CORS headers for allowed origins.
-        if (response.status === 101) return response;
 // --- AI auto-reply booking agent ------------------------------------------
 // Runs on the same Workers AI binding as everything else here — no second
 // vendor. Active per-conversation until staff sends a message into that
@@ -309,7 +313,7 @@ async function createAgentReservation(env, args, channel) {
     list.push(reservation);
     await env.WHATSAPP_KV.put('reservations:list', JSON.stringify(list.slice(-500)));
 
-    await publishToNtfy(env, { type: 'AGENT_RESERVATION_CREATED', reservation });
+    await publishToSync(env, { type: 'AGENT_RESERVATION_CREATED', reservation });
 
     return reservation;
 }
@@ -415,12 +419,15 @@ async function handleIncomingForBot(env, phone) {
     const updated = [...conv, entry];
     await saveConversation(env, phone, updated);
     await touchIndex(env, phone, reply, entry.timestamp, 'out');
-    await publishToNtfy(env, { type: 'WHATSAPP_MESSAGE', phone, message: entry });
+    await publishToSync(env, { type: 'WHATSAPP_MESSAGE', phone, message: entry });
 }
 
 export default {
     async fetch(request, env, ctx) {
         const response = await route(request, env, ctx);
+        // A WebSocket handshake response can't be modified (and CORS doesn't
+        // apply to it); everything else gets CORS headers for allowed origins.
+        if (response.status === 101) return response;
         return cors(response, request, env);
     }
 };
@@ -458,7 +465,9 @@ async function route(request, env, ctx) {
             body: JSON.stringify({ ...message, senderId: 'guest', timestamp: Date.now() })
         });
         if (res.status === 429) return json({ error: 'too many requests' }, 429);
-        return json({ ok: true, id: message.id });
+        return json({ ok: true, id: message.id || null });
+    }
+
     // --- Meta WhatsApp Cloud API: one-time webhook verification handshake ---
     if (url.pathname === '/meta/webhook' && request.method === 'GET') {
         const mode = url.searchParams.get('hub.mode');
@@ -512,18 +521,6 @@ async function route(request, env, ctx) {
         const profileName = formData.get('ProfileName') || '';
 
         if (from) {
-            const entry = {
-                id: formData.get('MessageSid') || `in_${Date.now()}`,
-                direction: 'in',
-                body,
-                timestamp: Date.now(),
-                profileName
-            };
-            const conv = await getConversation(env, from);
-            conv.push(entry);
-            await saveConversation(env, from, conv);
-            await touchIndex(env, from, body, entry.timestamp, 'in');
-            await publishToSync(env, { type: 'WHATSAPP_MESSAGE', phone: from, message: entry, profileName });
             // The bot's reply goes out over the send API (waitUntil), not this response.
             await recordIncoming(env, ctx, { from, body, id: formData.get('MessageSid'), profileName });
         }
@@ -596,7 +593,6 @@ async function route(request, env, ctx) {
         conv.push(entry);
         await saveConversation(env, phone, conv);
         await touchIndex(env, phone, body, entry.timestamp, 'out');
-        await publishToSync(env, { type: 'WHATSAPP_MESSAGE', phone, message: entry });
 
         const raw = await env.WHATSAPP_KV.get('conv:index');
         const index = raw ? JSON.parse(raw) : [];
@@ -606,7 +602,7 @@ async function route(request, env, ctx) {
             await env.WHATSAPP_KV.put('conv:index', JSON.stringify(index));
         }
 
-        await publishToNtfy(env, { type: 'WHATSAPP_MESSAGE', phone, message: entry });
+        await publishToSync(env, { type: 'WHATSAPP_MESSAGE', phone, message: entry });
 
         return json({ ok: true, message: entry });
     }
