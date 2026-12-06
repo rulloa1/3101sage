@@ -5,10 +5,14 @@ export function normalizeHandymanNumber(input) {
 }
 
 export function buildHandymanMessage(room, notes) {
-    const issue = notes.trim() || room.notes || 'Urgent maintenance issue reported';
+    const issue = notes.trim() || 'Maintenance issue reported';
     return `[URGENT REPAIR] 3101 Sage Rd\nRoom: ${room.id} (${room.type}, Floor ${room.floor})\nIssue: ${issue}\nPlease report to Front Desk upon arrival.`;
 }
 
 export function buildHandymanWhatsAppUrl(number, room, notes) {
     return `https://wa.me/${number}?text=${encodeURIComponent(buildHandymanMessage(room, notes))}`;
+}
+
+export function buildHandymanSmsUrl(number, room, notes) {
+    return `sms:+${number}?body=${encodeURIComponent(buildHandymanMessage(room, notes))}`;
 }
