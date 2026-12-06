@@ -117,7 +117,7 @@ export default function KeycardSleeveModal({
                                 {BRAND.fullName}
                             </h4>
                             <div className="mt-1 text-[10px] font-medium uppercase tracking-[0.12em] text-fg-subtle">
-                                {PROPERTY.address} at {PROPERTY.crossStreets} &middot; {PROPERTY.city}
+                                {PROPERTY.address} &middot; {PROPERTY.city}
                             </div>
                         </div>
                         <div className="flex-shrink-0 text-right">

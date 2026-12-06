@@ -70,6 +70,7 @@ export const BRAND = IS_OYO
         listingUrl: ENV.VITE_BOOKING_URL || null,
         listingLabel: 'Booking page'
     };
-// "3101 Sage Rd · at Sage & Richmond": the street address plus the corner,
-// which is how guests and drivers actually find the building.
-export const LOCATION_LINE = `${PROPERTY.address} · at ${PROPERTY.crossStreets}`;
+// The address line shown under the property name across the app. The cross
+// streets are left off on purpose (owner's call, 2026-12-06); they stay in
+// PROPERTY.crossStreets for the public stay page.
+export const LOCATION_LINE = `${PROPERTY.address} · Houston`;

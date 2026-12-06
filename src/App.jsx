@@ -23,6 +23,7 @@ import { quoteStay, walkInReservationFields } from './services/checkInService';
 import { propertyOf, createOyoGarageRooms, createSageSuites, addMissingRooms, countByProperty } from './constants/properties';
 import { transferGuest } from './services/transferService';
 import MoveGuestModal from './components/MoveGuestModal';
+import DeviceSetupModal from './components/DeviceSetupModal';
 import SageMoveLog from './components/SageMoveLog';
 import CheckoutLog from './components/CheckoutLog';
 import CashLedgerView from './components/CashLedgerView';
@@ -162,6 +163,8 @@ export default function App() {
 
     const [cloudStatus, setCloudStatus] = useState({ connected: false, label: 'Connecting...', needsKey: false });
     const [isStaffKeyOpen, setIsStaffKeyOpen] = useState(false);
+    const [isDeviceSetupOpen, setIsDeviceSetupOpen] = useState(false);
+    const closeDeviceSetup = useCallback(() => setIsDeviceSetupOpen(false), []);
     const [toast, setToast] = useState({ visible: false, message: '', icon: '' });
 
     // Modals
@@ -1419,6 +1422,7 @@ export default function App() {
                 onOpenShiftReport={() => setIsShiftReportOpen(true)}
                 onOpenRoomList={() => setIsRoomListOpen(true)}
                 onOpenFlyers={() => setIsFlyersOpen(true)}
+                onOpenDeviceSetup={whatsappConfigured ? () => setIsDeviceSetupOpen(true) : undefined}
                 unreadMessages={unreadMessages}
             />
 
@@ -1723,6 +1727,7 @@ export default function App() {
                             onOpenShiftReport={() => setIsShiftReportOpen(true)}
                             onOpenAddRoom={() => setIsAddRoomOpen(true)}
                             onOpenFlyers={() => setIsFlyersOpen(true)}
+                        onOpenDeviceSetup={whatsappConfigured ? () => setIsDeviceSetupOpen(true) : undefined}
                             onResolveGuestRequest={handleResolveGuestRequest}
                         />
                     )}
@@ -1750,6 +1755,14 @@ export default function App() {
                 todayEarlyFees={todayEarlyFees}
                 ledger={ledger}
                 onCopy={showToast}
+            />
+
+            <DeviceSetupModal
+                isOpen={isDeviceSetupOpen}
+                hasKey={Boolean(whatsappKey)}
+                currentLang={currentLang}
+                onClose={closeDeviceSetup}
+                onNeedKey={() => { setIsDeviceSetupOpen(false); setIsStaffKeyOpen(true); }}
             />
 
             <StaffKeyModal

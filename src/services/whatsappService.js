@@ -33,6 +33,33 @@ async function request(path, options = {}) {
     return res.json();
 }
 
+// Device setup QR (see worker/src/deviceSetup.js). Issuing needs the key;
+// redeeming uses the one-time code instead and returns the key.
+export function issueSetupCode() {
+    return request('/setup/issue', { method: 'POST' });
+}
+
+export async function redeemSetupCode(code) {
+    if (!isWhatsAppConfigured()) throw new Error('Sync is not configured on this build.');
+    let res;
+    try {
+        res = await fetch(`${WHATSAPP_API_BASE}/setup/redeem`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code })
+        });
+    } catch (e) {
+        throw new Error('No connection. Check the Wi-Fi and try again.');
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || typeof data.key !== 'string' || !data.key) {
+        throw new Error(res.status === 410 || res.status === 400
+            ? 'This setup code has expired or was already used. Ask for a new one.'
+            : 'Could not sign in. Ask for a new code.');
+    }
+    return data.key;
+}
+
 export function fetchConversations() {
     return request('/conversations');
 }

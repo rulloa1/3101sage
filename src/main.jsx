@@ -5,6 +5,7 @@ import OperationsPrototype from './components/OperationsPrototype';
 import PortfolioPage from './components/PortfolioPage';
 import { GuestPortal, GuestSignIn } from './components/GuestPortal';
 import TenantBalance from './components/TenantBalance';
+import DeviceSetupPage from './components/DeviceSetupPage';
 import GuestRequestPage from './components/GuestRequestPage';
 import { statementFromHash } from './services/folioService';
 import './index.css';
@@ -18,6 +19,8 @@ if (!IS_OYO) document.documentElement.classList.add('brand-independent');
 // dashboard and its sync socket.
 function renderRoot() {
   const hash = window.location.hash;
+  // A staff device-setup QR: sign in before the dashboard (and sync) start.
+  if (/^#device-setup=[A-Za-z0-9_-]{40,64}$/.test(hash)) return <DeviceSetupPage code={hash.slice('#device-setup='.length)} />;
   if (hash === '#prototype') return <OperationsPrototype />;
   if (hash === '#portfolio') return <PortfolioPage />;
   if (hash === '#guest-room' || /^#guest-room=\d{1,5}$/.test(hash)) {

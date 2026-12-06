@@ -1,4 +1,5 @@
 import { guestPortal } from './guestPortal.js';
+import { issueSetupCode, redeemSetupCode } from './deviceSetup.js';
 import { handleCopilot } from './copilot.js';
 
 // ROOMSYNC WHATSAPP BRIDGE
@@ -615,6 +616,11 @@ async function route(request, env, ctx) {
         });
     }
 
+    // --- Device setup QR: a one-time code stands in for the staff key ---
+    if (url.pathname === '/setup/redeem' && request.method === 'POST') {
+        return redeemSetupCode(request, env, json);
+    }
+
     // Guest dashboard: authorised by the guest's own expiring link token.
     const guestRoute = url.pathname.match(/^\/guest-portal\/(\d+)$/);
     if (guestRoute) return guestPortal(request, env, guestRoute[1], false, json);
@@ -632,6 +638,11 @@ async function route(request, env, ctx) {
     // opens the sync socket (a failed WebSocket handshake gives no status) ---
     if (url.pathname === '/sync/check' && request.method === 'GET') {
         return json({ ok: true });
+    }
+
+    // --- Device setup QR: issue a one-time code (staff only) ---
+    if (url.pathname === '/setup/issue' && request.method === 'POST') {
+        return issueSetupCode(env, json);
     }
 
     // --- Desk Copilot: staff questions answered by Workers AI ---

@@ -2,33 +2,11 @@ import React from 'react';
 
 export default function InventoryNotice({ inventory, onOpenImport, dict }) {
     const isImported = inventory?.source === 'imported';
-    const roomCount = inventory?.rooms?.length || 0;
-    const importedAt = inventory?.importedAt
-        ? new Date(inventory.importedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
-        : null;
 
-    if (isImported) {
-        return (
-            <section aria-label="Inventory source" className="hidden flex-wrap items-center gap-3 rounded-xl border border-emerald-500/25 sm:flex bg-emerald-500/[0.07] px-3 py-2.5">
-                <i className="fa-solid fa-circle-check text-[12px] text-emerald-400" aria-hidden="true"></i>
-                <p className="min-w-0 flex-1 text-[11px] font-medium text-fg-3">
-                    <strong className="font-bold text-emerald-300">{roomCount} suites from your room list</strong>
-                    <span className="text-fg-muted">
-                        {' '}· {inventory.fileName || 'Pasted list'}{importedAt ? ` · loaded ${importedAt}` : ''}
-                    </span>
-                </p>
-                <div className="flex items-center gap-1.5">
-                    <button
-                        type="button"
-                        onClick={onOpenImport}
-                        className="cursor-pointer rounded-md border border-fg/10 bg-fg/[0.04] px-2.5 py-1.5 text-[10.5px] font-semibold text-fg-2 transition hover:bg-fg/[0.09] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70"
-                    >
-                        {dict.replaceList}
-                    </button>
-                </div>
-            </section>
-        );
-    }
+    // Once a list is loaded the desk doesn't need a reminder; the room list
+    // stays one click away in the top bar and the sidebar. Only the "no list
+    // loaded" prompt shows.
+    if (isImported) return null;
 
     return (
         <section aria-label="Inventory source" className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] px-3 py-2.5">
