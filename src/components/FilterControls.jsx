@@ -11,6 +11,7 @@ export default function FilterControls({
     resetFilters,
     onWalkInMatch,
     onOpenAddRoom,
+    onOpenQuickCheckIn,
     rooms,
     searchQuery,
     onSearch,
@@ -127,6 +128,16 @@ export default function FilterControls({
                 </button>
 
                 <div className="ml-auto flex items-center gap-1.5">
+                    {onOpenQuickCheckIn && (
+                        <button
+                            type="button"
+                            onClick={onOpenQuickCheckIn}
+                            className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-2 text-[11.5px] font-bold text-white transition hover:bg-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+                        >
+                            <i className="fa-solid fa-id-card text-[11px]" aria-hidden="true"></i>
+                            {dict.quickCheckInBtn}
+                        </button>
+                    )}
                     <button
                         type="button"
                         onClick={onOpenAddRoom}

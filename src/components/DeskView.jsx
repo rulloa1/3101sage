@@ -78,6 +78,7 @@ export default function DeskView({
     onOpenQc,
     onOpenEdit,
     onCheckout,
+    onQuickCheckIn,
     reservations = []
 }) {
     const [confirmingCheckoutId, setConfirmingCheckoutId] = useState(null);
@@ -188,11 +189,27 @@ export default function DeskView({
                                 </button>
                             )}
 
-                            {room.status === 'clean' && (
+                            {room.status === 'clean' && onQuickCheckIn && (
+                                <button type="button" onClick={() => onQuickCheckIn(room.id)} className={GREEN}>
+                                    <i className="fa-solid fa-key text-[10px]" aria-hidden="true"></i> {dict.quickActionCheckIn}
+                                </button>
+                            )}
+
+                            {room.status === 'clean' && (onQuickCheckIn ? (
+                                <button
+                                    type="button"
+                                    onClick={() => onChangeStatus(room.id, 'dirty')}
+                                    aria-label={`${dict.quickActionMarkDirty} ${room.id}`}
+                                    title={dict.quickActionMarkDirty}
+                                    className={`${ICON_BUTTON} hover:border-rose-400/50 hover:text-rose-300`}
+                                >
+                                    <i className="fa-solid fa-broom text-[11px]" aria-hidden="true"></i>
+                                </button>
+                            ) : (
                                 <button type="button" onClick={() => onChangeStatus(room.id, 'dirty')} className={ROSE}>
                                     <i className="fa-solid fa-broom text-[10px]" aria-hidden="true"></i> {dict.quickActionMarkDirty}
                                 </button>
-                            )}
+                            ))}
 
                             <button
                                 type="button"

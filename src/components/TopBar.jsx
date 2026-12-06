@@ -11,6 +11,7 @@ const NAV = [
     { id: 'ledger', icon: 'fa-solid fa-cash-register', key: 'ledgerTab' },
     { id: 'maintenance', icon: 'fa-solid fa-screwdriver-wrench', key: 'maintenanceTab' },
     { id: 'reports', icon: 'fa-solid fa-file-invoice-dollar', key: 'reportsTab' },
+    { id: 'copilot', icon: 'fa-solid fa-wand-magic-sparkles', key: 'copilotTab' },
     { id: 'audit', icon: 'fa-solid fa-file-shield', key: 'auditTab' }
 ];
 

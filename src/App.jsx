@@ -17,6 +17,9 @@ import EditRoomModal from './components/EditRoomModal';
 import RoomListModal from './components/RoomListModal';
 import ExecutiveMemoModal from './components/ExecutiveMemoModal';
 import AddRoomModal from './components/AddRoomModal';
+import CheckInModal from './components/CheckInModal';
+import DeskCopilotView from './components/DeskCopilotView';
+import { quoteStay, walkInReservationFields } from './services/checkInService';
 import CheckoutLog from './components/CheckoutLog';
 import CashLedgerView from './components/CashLedgerView';
 import DeskBoard from './components/DeskBoard';
@@ -150,6 +153,7 @@ export default function App() {
     const [isRoomListOpen, setIsRoomListOpen] = useState(false);
     const [isMemoModalOpen, setIsMemoModalOpen] = useState(false);
     const [isAddRoomOpen, setIsAddRoomOpen] = useState(false);
+    const [checkInDraft, setCheckInDraft] = useState({ open: false, roomId: null });
     const [isFlyersOpen, setIsFlyersOpen] = useState(false);
     const [qcModalRoomId, setQcModalRoomId] = useState(null);
     const [editModalRoomId, setEditModalRoomId] = useState(null);
@@ -813,6 +817,8 @@ export default function App() {
         applyReservations(updateKeyRequest(reservationsRef.current, id, etaMinutes));
     };
 
+    const closeCheckIn = useCallback(() => setCheckInDraft({ open: false, roomId: null }), []);
+
     const handleNewReservation = () => setReservationDraft({ open: true, reservation: null });
     const handleEditReservation = (reservation) => setReservationDraft({ open: true, reservation });
     const closeReservationModal = () => setReservationDraft({ open: false, reservation: null });
@@ -858,6 +864,46 @@ export default function App() {
         persistRooms(updated, true);
         playChime(659.25, 0.3);
         showToast(`${reservation.guestName} ${dict.resCheckedIn} — ${dict.suiteLabel} ${reservation.roomId}`, 'fa-key text-emerald-400');
+    };
+
+    // QUICK CHECK-IN: a walk-in (or an arrival with no reservation on file)
+    // becomes a checked-in reservation, the suite turns occupied, and the stay
+    // is posted to the suite's folio so the desk knows what to collect.
+    const handleQuickCheckIn = (details) => {
+        const target = roomsRef.current.find(r => r.id === details.room.id);
+        if (!target || target.status !== 'clean' || findOpenReservationForRoom(reservationsRef.current, target.id)) {
+            return dict.resRoomNotReady;
+        }
+        const fields = walkInReservationFields(details);
+        const error = validateReservation(reservationsRef.current, fields, roomsRef.current, null);
+        if (error) return dict[error] || error;
+
+        const created = createReservation(reservationsRef.current, fields);
+        const newest = created.find(r => !reservationsRef.current.some(old => old.id === r.id));
+        applyReservations(newest ? checkInReservation(created, newest.id) : created);
+
+        const quote = quoteStay(details);
+        if (details.payment !== 'prepaid' && quote.total > 0) {
+            let next = recordCharge(ledgerRef.current, target.id, {
+                label: `Room · ${quote.nights} night${quote.nights === 1 ? '' : 's'} × $${quote.rate.toFixed(2)}`,
+                amount: quote.roomTotal,
+                guest: fields.guestName
+            });
+            if (quote.tax > 0) {
+                next = recordCharge(next, target.id, { label: 'Hotel occupancy tax (17%)', amount: quote.tax, guest: fields.guestName });
+            }
+            applyLedger(next);
+        }
+
+        persistRooms(roomsRef.current.map(r => (
+            r.id === target.id ? { ...r, status: 'occupied', cleaningStartedAt: null, signedInAt: null } : r
+        )), true);
+        playChime(659.25, 0.3);
+        showToast(
+            `${fields.guestName} ${dict.resCheckedIn} — ${dict.suiteLabel} ${target.id}${quote.dueAtDesk > 0 ? ` · $${quote.dueAtDesk.toFixed(2)} due` : ''}`,
+            'fa-key text-emerald-400'
+        );
+        return null;
     };
 
     const handleCheckOutReservation = (reservation) => {
@@ -1354,6 +1400,7 @@ export default function App() {
                                 resetFilters={handleResetFilters}
                                 onWalkInMatch={handleWalkInMatch}
                                 onOpenAddRoom={() => setIsAddRoomOpen(true)}
+                                onOpenQuickCheckIn={() => setCheckInDraft({ open: true, roomId: null })}
                                 rooms={rooms}
                                 searchQuery={searchQuery}
                                 onSearch={setSearchQuery}
@@ -1395,6 +1442,7 @@ export default function App() {
                                             onOpenQc={(id) => setQcModalRoomId(id)}
                                             onOpenEdit={(id) => setEditModalRoomId(id)}
                                             onCheckout={handleCheckout}
+                                            onQuickCheckIn={(roomId) => setCheckInDraft({ open: true, roomId })}
                                             reservations={reservations}
                                         />
                                         )}
@@ -1544,6 +1592,25 @@ export default function App() {
                                 showToast={showToast}
                             />
 
+                            {activeView === 'copilot' && (
+                                <DeskCopilotView
+                                    rooms={rooms}
+                                    reservations={reservations}
+                                    currentLang={currentLang}
+                                    onOpenStaffKey={() => setIsStaffKeyOpen(true)}
+                                />
+                            )}
+
+                            <CheckInModal
+                                isOpen={checkInDraft.open}
+                                rooms={rooms}
+                                preselectRoomId={checkInDraft.roomId}
+                                currentLang={currentLang}
+                                dict={dict}
+                                onClose={closeCheckIn}
+                                onSubmit={handleQuickCheckIn}
+                            />
+
                             <ReservationModal
                                 isOpen={reservationDraft.open}
                                 reservation={reservationDraft.reservation}
@@ -1555,7 +1622,7 @@ export default function App() {
                         </main>
                     </div>
 
-                    {!['audit', 'housekeeping', 'messages', 'maintenance', 'reports'].includes(activeView) && (
+                    {!['audit', 'housekeeping', 'messages', 'maintenance', 'reports', 'copilot'].includes(activeView) && (
                         <RightRail
                             dict={dict}
                             rooms={rooms}
