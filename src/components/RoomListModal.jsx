@@ -168,7 +168,7 @@ export default function RoomListModal({
                         onChange={(e) => { setText(e.target.value); setFileName(''); }}
                         rows={5}
                         spellCheck={false}
-                        placeholder={'suite,floor,wing,type,status,notes\n101,1,North Wing,1BR Queen Suite,clean,\n102,1,North Wing,2-Queen Suite,dirty,Check-in 3 PM'}
+                        placeholder={'suite,floor,wing,type,status,notes\n1,1,Rooms 1–8,2-Queen Suite,clean,\n2,2,Rooms 1–8,1BR Queen Suite,dirty,Check-in 3 PM'}
                         className="w-full rounded-md border border-fg/[0.1] bg-fg/[0.04] p-3 font-mono text-[11px] leading-relaxed text-fg-2 placeholder:text-slate-600 outline-none transition focus:border-brand-500/40 focus:bg-fg/[0.06] focus:ring-2 focus:ring-brand-500/20"
                     />
                 </div>

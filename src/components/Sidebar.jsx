@@ -122,10 +122,6 @@ export default function Sidebar({
                             {BRAND.listingLabel}
                         </a>
                     )}
-                    <a href="./owner/" className={TOOL_BUTTON}>
-                        <i className="fa-solid fa-chart-line w-4 text-center text-[12px] text-brass-400" aria-hidden="true"></i>
-                        Owner showcase
-                    </a>
                 </div>
             </div>
 

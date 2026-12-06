@@ -64,7 +64,7 @@ const ACTION_BASE =
     'flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg min-h-10 px-3 py-2 text-xs font-bold transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2';
 const AMBER = `${ACTION_BASE} bg-amber-500 text-[#231500] hover:bg-amber-400 focus-visible:ring-amber-300`;
 const BLUE = `${ACTION_BASE} bg-blue-600 text-white hover:bg-blue-500 focus-visible:ring-blue-300`;
-const GREEN = `${ACTION_BASE} bg-emerald-600 text-white hover:bg-emerald-500 focus-visible:ring-emerald-300`;
+const GREEN = `${ACTION_BASE} bg-emerald-700 text-white hover:bg-emerald-600 focus-visible:ring-emerald-300`;
 const ROSE = `${ACTION_BASE} border border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 focus-visible:ring-rose-400`;
 const ICON_BUTTON =
     'flex cursor-pointer items-center justify-center min-h-10 min-w-10 rounded-lg border border-fg/10 bg-fg/[0.04] px-2.5 py-2 text-fg-muted transition hover:border-fg/25 hover:text-fg active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70';

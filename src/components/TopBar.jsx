@@ -15,7 +15,7 @@ const NAV = [
 ];
 
 const ICON_BUTTON =
-    'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-fg/[0.08] bg-fg/[0.03] px-2.5 py-2 text-[11px] font-semibold text-fg-3 transition hover:border-fg/20 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70';
+    'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-fg/[0.08] bg-fg/[0.03] min-h-[44px] min-w-[44px] px-2.5 py-2 text-xs font-semibold lg:min-h-0 lg:min-w-0 lg:text-[11px] text-fg-3 transition hover:border-fg/20 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70';
 
 export default function TopBar({
     activeView,
@@ -40,7 +40,7 @@ export default function TopBar({
                 <button
                     type="button"
                     onClick={onOpenRoomList}
-                    className="flex min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left transition hover:bg-fg/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70"
+                    className="flex min-h-[44px] min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left lg:min-h-0 transition hover:bg-fg/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70"
                     title="Open suite inventory"
                 >
                     <i className="fa-solid fa-location-dot text-[12px] text-brand-400" aria-hidden="true"></i>
@@ -111,7 +111,7 @@ export default function TopBar({
                             role="tab"
                             aria-selected={isActive}
                             onClick={() => setActiveView(item.id)}
-                            className={`flex shrink-0 cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-[11.5px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70 ${
+                            className={`flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 rounded-lg px-3.5 py-2 text-[13px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70 ${
                                 isActive ? 'bg-fg/[0.09] text-fg ring-1 ring-inset ring-fg/10' : 'text-fg-muted hover:bg-fg/[0.06] hover:text-fg'
                             }`}
                         >

@@ -9,7 +9,7 @@ export default function InventoryNotice({ inventory, onOpenImport, dict }) {
 
     if (isImported) {
         return (
-            <section aria-label="Inventory source" className="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.07] px-3 py-2.5">
+            <section aria-label="Inventory source" className="hidden flex-wrap items-center gap-3 rounded-xl border border-emerald-500/25 sm:flex bg-emerald-500/[0.07] px-3 py-2.5">
                 <i className="fa-solid fa-circle-check text-[12px] text-emerald-400" aria-hidden="true"></i>
                 <p className="min-w-0 flex-1 text-[11px] font-medium text-fg-3">
                     <strong className="font-bold text-emerald-300">{roomCount} suites from your room list</strong>
