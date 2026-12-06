@@ -89,3 +89,38 @@ test('the two called-out contradictions stay audited', () => {
     assert.equal(check(expedia, 'afterhours').status, 'wrong');
     assert.equal(tile(expedia, 'Front desk').value, '8:00 AM – 2:00 AM');
 });
+
+test('the Booking review check claims only a matching count, never a shared set', () => {
+    const rating = check(byId('booking'), 'rating');
+    const copy = `${rating.listingSays} ${rating.onSite}`;
+
+    // 4.3 / 10 still contradicts the 3.7 / 5 OYO shows, so the check stays red.
+    assert.equal(rating.status, 'wrong');
+
+    // What the card is allowed to say: both pages print 17, and nothing more.
+    assert.match(copy, /Booking\.com shows 17 reviews/);
+    assert.match(copy, /both counts are 17/);
+
+    // The hedge has to survive: neither page proves the reviews are the same stays.
+    assert.match(copy, /neither page says the reviews are the same stays/);
+    assert.match(copy, /not a shared review pool/);
+
+    // The phrases that drifted before — one review set shown on two channels.
+    for (const claim of [
+        'the same 17',
+        'same 17 ratings',
+        'these 17 reviews',
+        'those same reviews',
+        'the same reviews',
+        'identical reviews',
+        'one set of reviews'
+    ]) {
+        assert.ok(
+            !copy.toLowerCase().includes(claim),
+            `Booking review copy drifted back to "${claim}"`
+        );
+    }
+
+    // "shared review" may appear once, inside the denial and nowhere else.
+    assert.equal((copy.match(/shared review/gi) || []).length, 1);
+});
