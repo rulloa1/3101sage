@@ -173,15 +173,15 @@ export default function AuditView({ onOpenMemo }) {
                     </div>
                     <div className="rounded-xl border border-fg/5 bg-[#171c2b] p-3">
                         <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-fg-muted">Suite Mix</div>
-                        <ul className="text-[11px] font-bold text-fg-2 mt-1 space-y-0.5 list-disc list-inside">
+                        <div className="mt-1.5 space-y-1.5">
                             {OTA_LISTING.roomTypes.map(roomType => (
-                                <li key={roomType.name}>
+                                <div key={roomType.name} className="text-[11px] font-bold text-fg-2">
                                     {roomType.name}
                                     <span className="block text-[10px] font-medium text-fg-muted">{roomType.size}</span>
-                                </li>
+                                </div>
                             ))}
-                        </ul>
-                        <div className="mt-1 text-[10px] text-fg-muted">As named on the listing</div>
+                        </div>
+                        <div className="mt-1.5 text-[10px] text-fg-muted">As named on the listing</div>
                     </div>
                 </div>
 
