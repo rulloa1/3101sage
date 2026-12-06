@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { OYO_LOGO } from '../constants/brand';
+import { OTA_LISTING, LISTING_CHECKS, LISTING_STATUS_LABEL } from '../constants/otaListing';
 import hotelHeroBg from '../assets/hotel-hero-bg.jpg';
 import hotelSuite from '../assets/hotel-suite.jpg';
 import hotelPool from '../assets/hotel-pool.jpg';
@@ -17,6 +18,10 @@ export default function AuditView({ onOpenMemo }) {
     const annualOtaSaved = Math.round(directPerMonth * 12 * 144 * 0.18);
     const annualHoursSaved = Math.round((minsSavedPerRoom * 30 * 365) / 60);
     const annualTotal = annualEarly + annualOtaSaved;
+    const listingTotal = OTA_LISTING.price.from + OTA_LISTING.price.taxes;
+    const capturedOn = new Date(`${OTA_LISTING.capturedAt}T12:00:00`).toLocaleDateString('en-US', {
+        year: 'numeric', month: 'short', day: 'numeric'
+    });
 
     return (
         // The owner audit report is designed as a dark, photo-led document, so
@@ -112,10 +117,12 @@ export default function AuditView({ onOpenMemo }) {
                         </div>
                         <div>
                             <div className="flex items-center gap-2">
-                                <h3 className="font-display text-[22px] leading-tight text-fg">Live OTA Channel Data (Property #90631)</h3>
-                                <span className="rounded-sm border border-emerald-400/40 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-300">Verified</span>
+                                <h3 className="font-display text-[22px] leading-tight text-fg">OTA Channel Data (Property #90631)</h3>
+                                <span className="rounded-sm border border-emerald-400/40 bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-300">
+                                    Snapshot · {capturedOn}
+                                </span>
                             </div>
-                            <p className="text-[11px] text-fg-muted">3101 Sage Rd, Houston, TX 77056 • Galleria • 30 suites • 2 floors</p>
+                            <p className="text-[11px] text-fg-muted">3101 Sage Rd, Houston, TX 77056 • Galleria • 32 suites • 2 floors</p>
                         </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -146,29 +153,81 @@ export default function AuditView({ onOpenMemo }) {
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                     <div className="rounded-xl border border-fg/5 bg-[#171c2b] p-3">
                         <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-fg-muted">OTA Price</div>
-                        <div className="text-base font-black text-rose-400 mt-0.5">$132 <span className="text-[11px] font-medium text-fg-muted">/ night</span></div>
-                        <div className="text-[10px] text-fg-muted mt-0.5">$154 after taxes ($188 base)</div>
+                        <div className="text-base font-black text-rose-400 mt-0.5">${OTA_LISTING.price.from} <span className="text-[11px] font-medium text-fg-muted">/ night</span></div>
+                        <div className="text-[10px] text-fg-muted mt-0.5">${listingTotal} after taxes ($${OTA_LISTING.price.was} base)</div>
+                        {OTA_LISTING.soldOutOnCapture && (
+                            <div className="mt-1 text-[10px] font-semibold text-amber-300">Sold out on capture date</div>
+                        )}
                     </div>
                     <div className="rounded-xl border border-fg/5 bg-[#171c2b] p-3">
                         <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-fg-muted">Guest Rating</div>
                         <div className="text-base font-black text-amber-400 mt-0.5 flex items-center gap-1">
-                            <i className="fa-solid fa-star text-amber-400 text-xs"></i> 3.7 <span className="text-[11px] font-medium text-fg-muted">/ 5.0</span>
+                            <i className="fa-solid fa-star text-amber-400 text-xs"></i> {OTA_LISTING.rating} <span className="text-[11px] font-medium text-fg-muted">/ 5.0</span>
                         </div>
-                        <div className="text-[10px] text-fg-muted mt-0.5">17 verified reviews</div>
+                        <div className="text-[10px] text-fg-muted mt-0.5">{OTA_LISTING.ratingCount} ratings · {OTA_LISTING.ratingLabel}</div>
                     </div>
                     <div className="rounded-xl border border-fg/5 bg-[#171c2b] p-3">
                         <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-fg-muted">Hours Policy</div>
-                        <div className="text-xs font-black text-fg mt-1">Check-in: 3:00 PM</div>
-                        <div className="text-[11px] font-bold text-fg-3">Checkout: 11:00 AM</div>
+                        <div className="text-xs font-black text-fg mt-1">Check-in: {OTA_LISTING.policy.checkIn}</div>
+                        <div className="text-[11px] font-bold text-fg-3">Checkout: {OTA_LISTING.policy.checkOut}</div>
                     </div>
                     <div className="rounded-xl border border-fg/5 bg-[#171c2b] p-3">
                         <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-fg-muted">Suite Mix</div>
                         <ul className="text-[11px] font-bold text-fg-2 mt-1 space-y-0.5 list-disc list-inside">
-                            <li>1BR Queen Suite</li>
-                            <li>2-Queen Suite</li>
-                            <li>2BR 2-Queen Suite</li>
+                            {OTA_LISTING.roomTypes.map(roomType => (
+                                <li key={roomType.name}>{roomType.name} <span className="font-medium text-fg-muted">{roomType.size}</span></li>
+                            ))}
                         </ul>
+                        <div className="mt-1 text-[10px] text-fg-muted">As named on the listing</div>
                     </div>
+                </div>
+
+                {/* What the listing claims, checked against the building */}
+                <div className="space-y-3 border-t border-fg/10 pt-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h4 className="flex items-center gap-2 font-display text-[18px] leading-tight text-fg">
+                            <i className="fa-solid fa-clipboard-check text-[14px] text-amber-400"></i>
+                            <span>Listing audit — what the page says vs. the building</span>
+                        </h4>
+                        <a
+                            href={OTA_LISTING.sourceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[10.5px] font-semibold text-fg-muted underline decoration-fg/30 underline-offset-2 transition hover:text-fg"
+                        >
+                            Read the listing yourself
+                        </a>
+                    </div>
+                    <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
+                        {LISTING_CHECKS.map(check => {
+                            const tone = check.status === 'match'
+                                ? 'border-emerald-400/30 bg-emerald-500/10 text-emerald-300'
+                                : check.status === 'wrong'
+                                    ? 'border-rose-400/30 bg-rose-500/10 text-rose-300'
+                                    : 'border-amber-400/30 bg-amber-500/10 text-amber-300';
+                            return (
+                                <div key={check.id} className="rounded-xl border border-fg/5 bg-[#171c2b] p-3.5">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-fg-2">{check.label}</span>
+                                        <span className={`rounded-sm border px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.1em] ${tone}`}>
+                                            {LISTING_STATUS_LABEL[check.status]}
+                                        </span>
+                                    </div>
+                                    <p className="mt-1.5 text-[11px] leading-snug text-fg-3">
+                                        <span className="font-semibold text-fg-muted">OYO lists: </span>{check.listingSays}
+                                    </p>
+                                    <p className="mt-1 text-[11px] leading-snug text-fg-3">
+                                        <span className="font-semibold text-fg-muted">On site: </span>{check.onSite}
+                                    </p>
+                                </div>
+                            );
+                        })}
+                    </div>
+                    <p className="text-[10px] leading-relaxed text-fg-muted">
+                        Read from <span className="text-fg-3">{OTA_LISTING.sourceUrl.replace('https://www.', '')}</span> on {capturedOn}.
+                        Rate, rating and sold-out state move daily, so treat this as a dated snapshot, not a live feed.
+                        The fix list is in the remediation plan below.
+                    </p>
                 </div>
             </div>
 
@@ -310,7 +369,7 @@ export default function AuditView({ onOpenMemo }) {
             {/* Action Plan to Hand to Owner */}
             <div className="space-y-4 rounded-2xl border border-fg/10 bg-[#141924] p-6 shadow-xl">
                 <h3 className="flex items-center gap-2 font-display text-[22px] leading-tight text-fg">
-                    <i className="fa-solid fa-list-check text-[16px] text-emerald-400"></i> 3-Step Remediation Plan for Ownership
+                    <i className="fa-solid fa-list-check text-[16px] text-emerald-400"></i> Remediation Plan for Ownership
                 </h3>
                 <div className="space-y-3 text-xs sm:text-sm">
                     <div className="flex items-start gap-3 rounded-xl bg-[#171c2b] border border-fg/5 p-3.5">
@@ -332,6 +391,18 @@ export default function AuditView({ onOpenMemo }) {
                         <div>
                             <strong className="text-fg">Deploy RoomSync for Turnover:</strong>
                             <p className="text-fg-3 text-xs mt-0.5">Give housekeepers 1-tap English/Spanish status buttons to eliminate 20+ daily phone calls to the desk.</p>
+                        </div>
+                    </div>
+                    <div className="flex items-start gap-3 rounded-xl bg-[#171c2b] border border-fg/5 p-3.5">
+                        <span className="mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-amber-400 text-[11px] font-bold text-slate-950">4</span>
+                        <div>
+                            <strong className="text-fg">Correct the OYO listing copy:</strong>
+                            <p className="text-fg-3 text-xs mt-0.5">
+                                Ask the OYO account manager for four edits: add the desk line +1 (844) 266-5696 to the listing,
+                                replace “a 10-minute drive from the Galleria” with the real half-mile, rename the room types to the
+                                suites the desk actually sells, and drop the “King Sized Bed” tag from every 150 sq ft room.
+                                These cost nothing and are the only fixes on this page that reach the guest before they arrive.
+                            </p>
                         </div>
                     </div>
                 </div>

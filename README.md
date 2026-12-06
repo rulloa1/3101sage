@@ -51,7 +51,7 @@ A lightweight, enterprise-grade hotel operations management dashboard built spec
   - `Header.jsx`: OYO brand badge, live clock, language toggle, view selector & tool launchers
   - `DeskView.jsx`: Responsive room turnover grid with active cleaning stopwatches
   - `HousekeepingView.jsx`: Mobile-first large touch-target cards for floor rounds
-  - `AuditView.jsx`: Property brand audit, live OYO OTA data & interactive ROI calculator
+  - `AuditView.jsx`: Property brand audit, a dated OYO #90631 listing snapshot checked line-by-line against the building ([`src/constants/otaListing.js`](src/constants/otaListing.js)) & interactive ROI calculator
   - `EarlyCheckinModal.jsx`: Monetization tool collecting $25–$35 early fees
   - `HousekeepingQcModal.jsx`: 3-Point quality check checklist defending review ratings
   - `KeycardSleeveModal.jsx`: Printable direct booking Wi-Fi card slip
