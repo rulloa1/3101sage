@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import OperationsPrototype from './components/OperationsPrototype';
+import PortfolioPage from './components/PortfolioPage';
 import { GuestPortal, GuestSignIn } from './components/GuestPortal';
 import TenantBalance from './components/TenantBalance';
 import GuestRequestPage from './components/GuestRequestPage';
@@ -14,6 +15,7 @@ import './index.css';
 function renderRoot() {
   const hash = window.location.hash;
   if (hash === '#prototype') return <OperationsPrototype />;
+  if (hash === '#portfolio') return <PortfolioPage />;
   if (hash === '#guest-room' || /^#guest-room=\d{1,5}$/.test(hash)) {
     return <GuestSignIn key={hash} initialRoom={hash.split('=')[1]} />;
   }

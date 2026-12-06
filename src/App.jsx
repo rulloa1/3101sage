@@ -27,6 +27,7 @@ import ReservationModal from './components/ReservationModal';
 import HousekeepingRequestFlyers from './components/HousekeepingRequestFlyers';
 import WhatsAppView from './components/WhatsAppView';
 import MaintenanceView from './components/MaintenanceView';
+import BuiltForSageCard from './components/BuiltForSageCard';
 import ReportsView from './components/ReportsView';
 import { loadTickets, saveTickets, openTicket, openOrDispatchForRoom, markDispatched, resolveTicket } from './services/maintenanceService';
 import { loadDeposits, saveDeposits, recordDeposit } from './services/depositService';
@@ -1164,6 +1165,8 @@ export default function App() {
                         {activeView === 'desk' && (
                             <HeroBanner dict={dict} currentLang={currentLang} />
                         )}
+
+                        {activeView === 'desk' && <BuiltForSageCard />}
 
                         {activeView === 'desk' && (
                             <StatsBar
