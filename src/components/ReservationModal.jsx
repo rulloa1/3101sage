@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { SOURCES, SOURCE_LABELS } from '../services/reservationService';
 
 const FIELD = 'w-full rounded-md border border-fg/[0.1] bg-fg/[0.04] p-2.5 text-xs font-medium text-fg-2 placeholder:text-fg-subtle outline-none transition focus:border-brand-500/50 focus:bg-fg/[0.06] focus:ring-2 focus:ring-brand-500/20 [&_option]:bg-shell-850 [&_option]:text-fg-2';
 const LABEL = 'mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-muted';
@@ -152,26 +153,16 @@ export default function ReservationModal({
                         </div>
                         <div>
                             <span className={LABEL}>{dict.resSource}</span>
-                            <div className="grid grid-cols-2 gap-1.5">
-                                <button
-                                    type="button" aria-pressed={source === 'direct'}
-                                    onClick={() => setSource('direct')}
-                                    className={`cursor-pointer rounded-md border px-2 py-2.5 text-[11px] font-bold transition ${
-                                        source === 'direct' ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-200' : 'border-fg/[0.08] bg-fg/[0.04] text-fg-3 hover:bg-fg/[0.07]'
-                                    }`}
-                                >
-                                    {dict.resSourceDirect}
-                                </button>
-                                <button
-                                    type="button" aria-pressed={source === 'oyo'}
-                                    onClick={() => setSource('oyo')}
-                                    className={`cursor-pointer rounded-md border px-2 py-2.5 text-[11px] font-bold transition ${
-                                        source === 'oyo' ? 'border-brand-400/60 bg-brand-500/15 text-brand-200' : 'border-fg/[0.08] bg-fg/[0.04] text-fg-3 hover:bg-fg/[0.07]'
-                                    }`}
-                                >
-                                    OYO
-                                </button>
-                            </div>
+                            <select
+                                aria-label={dict.resSource}
+                                value={source}
+                                onChange={(e) => setSource(e.target.value)}
+                                className={FIELD}
+                            >
+                                {SOURCES.map(key => (
+                                    <option key={key} value={key}>{SOURCE_LABELS[key]}</option>
+                                ))}
+                            </select>
                         </div>
                     </div>
 

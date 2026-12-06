@@ -1,37 +1,22 @@
-import { createInitialRooms } from './initialRooms.js';
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Inventory provenance & persistence
-//
-// The app ships with a WORKING MODEL of the property (30 suites, 2 floors,
-// real suite numbers 1–32, placeholder floors/bed mix). It must never be mistaken for the
-// owner's real key list, so the inventory is stored as one record that carries
-// its own provenance:
-//
-//   { schema, source: 'model' | 'imported', importedAt, fileName, rooms[] }
-//
-// A single storage key keeps rooms and provenance from drifting apart.
-// ─────────────────────────────────────────────────────────────────────────────
-
 export const INVENTORY_SCHEMA = 2;
 export const INVENTORY_STORAGE_KEY = 'sage_inventory_v2';
 export const LEGACY_ROOMS_STORAGE_KEY = 'sage_rooms_v3';
 
 export const STATUS_VALUES = ['clean', 'cleaning', 'dirty', 'occupied', 'dnd', 'maintenance'];
 
-export function createModelInventory() {
+export function createEmptyInventory() {
     return {
         schema: INVENTORY_SCHEMA,
-        source: 'model',
+        source: 'empty',
         importedAt: null,
         fileName: null,
-        rooms: createInitialRooms()
+        rooms: []
     };
 }
 
 export function inventoryMeta(record) {
     return {
-        source: record?.source === 'imported' ? 'imported' : 'model',
+        source: record?.source === 'imported' ? 'imported' : 'empty',
         importedAt: record?.importedAt || null,
         fileName: record?.fileName || null,
         // Bumped by an import or a reset; a newer generation replaces the
@@ -99,7 +84,7 @@ function sanitizeInventoryRecord(value) {
     const importedAt = Number(value.importedAt);
     return {
         schema: INVENTORY_SCHEMA,
-        source: value.source === 'imported' ? 'imported' : 'model',
+        source: value.source === 'imported' ? 'imported' : 'empty',
         importedAt: value.importedAt != null && Number.isFinite(importedAt) && importedAt > 0 ? importedAt : null,
         fileName: typeof value.fileName === 'string' ? value.fileName.slice(0, 120) : null,
         generation: Number(value.generation) > 0 ? Number(value.generation) : 0,
@@ -107,61 +92,19 @@ function sanitizeInventoryRecord(value) {
     };
 }
 
-// A device that saved the working model before the real suite numbers were
-// known still holds the old invented numbers (101, 102 …). Replace that saved
-// model with the current one; an imported room list is always kept.
-export function isStaleModel(record) {
-    if (!record || record.source === 'imported') return false;
-    const current = new Set(createInitialRooms().map(room => room.id));
-    return !record.rooms.every(room => current.has(Number(room.id)));
-}
-
-// A saved working model from an earlier build may lack suites added to the
-// model since (31 and 32) or carry old section labels. Add the missing suites
-// and refresh the labels, keeping every status and note already on the board.
-// An imported room list is never touched.
-export function upgradeModel(record) {
-    if (!record || record.source === 'imported') return record;
-    const model = createInitialRooms();
-    const modelById = new Map(model.map(room => [room.id, room]));
-    const have = new Set(record.rooms.map(room => room.id));
-    const missing = model.filter(room => !have.has(room.id));
-    const relabelled = record.rooms.map((room) => {
-        const fresh = modelById.get(room.id);
-        return fresh && fresh.wing !== room.wing ? { ...room, wing: fresh.wing } : room;
-    });
-    const changed = missing.length > 0 || relabelled.some((room, i) => room !== record.rooms[i]);
-    if (!changed) return record;
-    const rooms = [...relabelled, ...missing];
-    const order = new Map(model.map((room, i) => [room.id, i]));
-    rooms.sort((a, b) => (order.get(a.id) ?? Infinity) - (order.get(b.id) ?? Infinity));
-    return { ...record, rooms };
-}
-
 export function readInventory() {
     try {
-        const saved = localStorage.getItem(INVENTORY_STORAGE_KEY);
-        if (saved) {
-            const record = sanitizeInventoryRecord(JSON.parse(saved));
-            if (record && !isStaleModel(record)) return upgradeModel(record);
+        const value = JSON.parse(localStorage.getItem(INVENTORY_STORAGE_KEY));
+        if (value?.source === 'imported') {
+            const record = sanitizeInventoryRecord(value);
+            if (record) return record;
         }
     } catch (e) {}
-
-    // Migrate the earlier rooms-only cache (which held the working model).
-    try {
-        const legacy = localStorage.getItem(LEGACY_ROOMS_STORAGE_KEY);
-        if (legacy) {
-            const rooms = JSON.parse(legacy);
-            if (isRoomArray(rooms) && !isStaleModel({ source: 'model', rooms })) {
-                return { ...createModelInventory(), rooms };
-            }
-        }
-    } catch (e) {}
-
-    return createModelInventory();
+    return createEmptyInventory();
 }
 
 export function writeInventory(record) {
+    if (record.source !== 'imported') return false;
     try {
         const serialized = JSON.stringify(record);
         // Skip identical writes: avoids redundant disk churn and rules out a
@@ -179,7 +122,7 @@ export function writeInventory(record) {
 
 export function describeInventorySource(record) {
     if (!record || record.source !== 'imported') {
-        return 'Working model — real suite numbers; floors, bed types and statuses are placeholders';
+        return 'No room list loaded';
     }
     const when = record.importedAt ? new Date(record.importedAt).toLocaleString() : 'unknown time';
     return `Imported list — ${record.fileName || 'pasted list'} · ${when}`;
@@ -402,8 +345,8 @@ function validateRows(rows) {
         const rawStatus = String(data.status ?? '').trim();
         let status = normalizeStatus(rawStatus);
         if (!status && !rawStatus) {
-            status = 'dirty';
-            warnings.push(`Line ${line}: no status given — defaulted to Dirty so it can't be sold as ready.`);
+            errors.push(`Line ${line}: enter the suite's current status.`);
+            return;
         } else if (!status) {
             errors.push(`Line ${line}: status "${rawStatus}" is not recognised. Use clean, cleaning, dirty, occupied, dnd or maintenance.`);
             return;
@@ -456,11 +399,5 @@ export function toRoomCsv(rooms) {
 }
 
 export function buildRoomListTemplate() {
-    return [
-        ROOM_CSV_HEADERS.join(','),
-        '9,1,Rooms 9–16,1BR Queen Suite,clean,',
-        '10,1,Rooms 9–16,1BR Queen Suite,dirty,Check-in 3 PM',
-        '1,1,Rooms 1–8,2-Queen Suite,occupied,',
-        '17,1,Rooms 17–32,2BR 2-Queen Suite,maintenance,AC leak reported'
-    ].join('\n');
+    return ROOM_CSV_HEADERS.join(',');
 }

@@ -290,7 +290,7 @@ export function lastDropBatch(ledger) {
 // (and its QR code) instead of needing a server session. A short checksum keeps
 // a mistyped or truncated link from rendering garbage.
 
-export function buildStatement({ roomId, room, folio, envelopeId = null }) {
+export function buildStatement({ roomId, room, folio, envelopeId = null, itemLimit = STATEMENT_ITEMS }) {
     const totals = folioTotals(folio);
 
     // Only the newest items ride in the link (and its QR), but the totals cover
@@ -299,8 +299,8 @@ export function buildStatement({ roomId, room, folio, envelopeId = null }) {
     const byNewest = (a, b) => b.at - a.at;
     const allCharges = [...folio.charges].sort(byNewest);
     const allPayments = [...folio.payments].sort(byNewest);
-    const olderCharges = allCharges.slice(STATEMENT_ITEMS);
-    const olderPayments = allPayments.slice(STATEMENT_ITEMS);
+    const olderCharges = allCharges.slice(itemLimit);
+    const olderPayments = allPayments.slice(itemLimit);
     const sum = (items) => money(items.reduce((total, item) => total + money(item.amount), 0));
 
     return {
@@ -313,10 +313,10 @@ export function buildStatement({ roomId, room, folio, envelopeId = null }) {
         balance: totals.balance,
         issued: Date.now(),
         charges: allCharges
-            .slice(0, STATEMENT_ITEMS)
+            .slice(0, itemLimit)
             .map(charge => ({ l: charge.label, a: money(charge.amount), t: charge.at })),
         payments: allPayments
-            .slice(0, STATEMENT_ITEMS)
+            .slice(0, itemLimit)
             .map(payment => ({ a: money(payment.amount), m: payment.method, t: payment.at })),
         moreCharges: olderCharges.length ? { n: olderCharges.length, a: sum(olderCharges) } : null,
         morePayments: olderPayments.length ? { n: olderPayments.length, a: sum(olderPayments) } : null,
@@ -375,3 +375,4 @@ export function statementUrl(statement) {
     const base = `${window.location.origin}${window.location.pathname}`;
     return `${base}#balance=${encodeStatement(statement)}`;
 }
+

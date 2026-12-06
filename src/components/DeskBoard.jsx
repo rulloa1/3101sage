@@ -127,13 +127,14 @@ export default function DeskBoard({ rooms, ledger, onOpenEdit }) {
                                         type="button"
                                         onClick={() => onOpenEdit(room.id)}
                                         title={`Suite ${room.id} · ${room.type}${room.wing ? ` · ${room.wing}` : ''}${room.notes ? ` · ${room.notes}` : ''}${owedByRoom[room.id] ? ` · owes $${owedByRoom[room.id].toFixed(2)}` : ''}`}
-                                        className="flex cursor-pointer flex-col gap-0.5 rounded-md border border-fg/[0.08] bg-fg/[0.025] px-2 py-1.5 text-left transition hover:bg-fg/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50"
+                                        aria-label={`Suite ${room.id}, ${theme.label}${owedByRoom[room.id] ? `, owes $${owedByRoom[room.id].toFixed(2)}` : ''}`}
+                                        className={`flex min-h-[48px] cursor-pointer flex-col gap-0.5 rounded-md border px-2 py-1.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50 ${theme.tile}`}
                                     >
                                         <span className="flex items-baseline justify-between gap-1">
                                             <span className="font-display text-[16px] leading-none tabular-nums text-fg">{room.id}</span>
                                             {owedByRoom[room.id] ? (
                                                 <span
-                                                    className="flex-shrink-0 rounded bg-rose-500/25 px-1 text-[8.5px] font-bold leading-[13px] tabular-nums text-rose-100 ring-1 ring-inset ring-rose-400/40"
+                                                    className="flex-shrink-0 rounded bg-rose-600 px-1 text-[8.5px] font-bold leading-[13px] tabular-nums text-white"
                                                     title={`Suite ${room.id} owes $${owedByRoom[room.id].toFixed(2)}`}
                                                 >
                                                     {badgeAmount(owedByRoom[room.id])}

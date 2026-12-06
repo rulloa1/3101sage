@@ -20,3 +20,48 @@ export const PROPERTY = {
     wifiPassword: 'galleria3101',
     deskPhone: '+1 (844) 266-5696'
 };
+
+// ---- Brand switch -----------------------------------------------------------
+// The property is leaving OYO. Until the franchise agreement is ended, every
+// guest-facing screen keeps the OYO identity (switching early can breach the
+// agreement). On cut-over day, set in the build environment:
+//   VITE_BRAND_MODE=independent
+//   VITE_PROPERTY_NAME="Thirty-One Sage Hotel & Suites"   (the confirmed name)
+//   VITE_CARD_DESCRIPTOR="THIRTYONE SAGE HOUSTON"          (exactly as the processor shows it)
+//   VITE_BOOKING_URL=https://...                           (the new direct booking engine)
+// and rebuild. Nothing else in the app needs to change.
+const ENV = (typeof import.meta !== 'undefined' && import.meta.env) || {};
+
+export const BRAND_MODE = ENV.VITE_BRAND_MODE === 'independent' ? 'independent' : 'oyo';
+export const IS_OYO = BRAND_MODE === 'oyo';
+
+const INDEPENDENT_NAME = (ENV.VITE_PROPERTY_NAME || '3101 Sage Hotel & Suites').trim();
+
+function initialsOf(name) {
+    const words = name.replace(/[^A-Za-z0-9 ]/g, ' ').split(/\s+/).filter(w => w && !['and', 'the', 'of'].includes(w.toLowerCase()));
+    return words.slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'S';
+}
+
+export const BRAND = IS_OYO
+    ? {
+        mode: 'oyo',
+        name: 'OYO',
+        fullName: 'OYO Hotel & Apartments Houston Galleria',
+        tag: `OYO #${PROPERTY.oyoId}`,
+        logo: oyoLogo,
+        initials: 'OYO',
+        cardDescriptor: ENV.VITE_CARD_DESCRIPTOR || 'PARC HOTEL / STELLAR STAY / OYO 90631',
+        listingUrl: OYO_LISTING_URL,
+        listingLabel: 'OYO listing'
+    }
+    : {
+        mode: 'independent',
+        name: INDEPENDENT_NAME,
+        fullName: INDEPENDENT_NAME,
+        tag: `${PROPERTY.address} · Houston`,
+        logo: ENV.VITE_LOGO_URL || null,
+        initials: initialsOf(INDEPENDENT_NAME),
+        cardDescriptor: ENV.VITE_CARD_DESCRIPTOR || INDEPENDENT_NAME.toUpperCase(),
+        listingUrl: ENV.VITE_BOOKING_URL || null,
+        listingLabel: 'Booking page'
+    };

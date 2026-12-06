@@ -1,6 +1,8 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import OperationsPrototype from './components/OperationsPrototype';
+import { GuestPortal, GuestSignIn } from './components/GuestPortal';
 import TenantBalance from './components/TenantBalance';
 import GuestRequestPage from './components/GuestRequestPage';
 import { statementFromHash } from './services/folioService';
@@ -11,6 +13,15 @@ import './index.css';
 // dashboard and its sync socket.
 function renderRoot() {
   const hash = window.location.hash;
+  if (hash === '#prototype') return <OperationsPrototype />;
+  if (hash === '#guest-room' || /^#guest-room=\d{1,5}$/.test(hash)) {
+    return <GuestSignIn key={hash} initialRoom={hash.split('=')[1]} />;
+  }
+  if (hash.startsWith('#guest=')) {
+    const [room, token] = hash.slice('#guest='.length).split('.');
+    if (!/^\d{1,5}$/.test(room) || !/^[a-f0-9-]{36}$/.test(token || '')) return <TenantBalance />;
+    return <GuestPortal key={hash} room={room} token={token} />;
+  }
   if (hash.startsWith('#balance=')) return <TenantBalance statement={statementFromHash(hash)} />;
   if (hash.startsWith('#request=')) return <GuestRequestPage roomId={Number(hash.slice('#request='.length))} />;
   return <App />;
@@ -22,3 +33,5 @@ render();
 // Lets a guest page opened in the same window (demo build, embedded previews)
 // render without a full reload, and the browser Back button return to the desk.
 window.addEventListener('hashchange', render);
+
+

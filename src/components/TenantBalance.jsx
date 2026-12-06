@@ -1,5 +1,6 @@
 import React from 'react';
-import { OYO_LOGO, PROPERTY } from '../constants/brand';
+import BrandMark from './BrandMark';
+import { PROPERTY, BRAND } from '../constants/brand';
 
 function dollars(value) {
     const amount = Number(value) || 0;
@@ -9,13 +10,13 @@ function dollars(value) {
 function when(timestamp) {
     const date = new Date(timestamp);
     if (Number.isNaN(date.getTime())) return '';
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 // The page a guest opens from the QR code or the texted link. It is a snapshot
 // taken when the desk shared it, not a live account, and it never exposes other
 // suites or the property's wider cash position.
-export default function TenantBalance({ statement }) {
+export default function TenantBalance({ statement, children, portal = false }) {
     if (!statement) {
         return (
             <main className="flex min-h-screen items-center justify-center bg-shell-950 px-4 py-10">
@@ -50,12 +51,12 @@ export default function TenantBalance({ statement }) {
                 )}
                 <header className="flex items-center gap-3">
                     <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white p-1.5">
-                        <img src={OYO_LOGO} alt="OYO" className="h-full w-full object-contain" />
+                        <BrandMark className="h-full w-full" />
                     </span>
                     <div className="min-w-0">
                         <p className="truncate text-[12.5px] font-extrabold text-fg">{PROPERTY.address} · Houston</p>
                         <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-subtle">
-                            Balance statement · OYO #{PROPERTY.oyoId}
+                            Balance statement · {BRAND.name}
                         </p>
                     </div>
                 </header>
@@ -140,10 +141,12 @@ export default function TenantBalance({ statement }) {
                     </div>
                 </section>
 
+                {children}
+
                 <footer className="rounded-2xl border border-fg/[0.06] bg-shell-900 p-4">
                     <p className="text-[10.5px] leading-relaxed text-fg-subtle">
                         Statement taken {new Date(statement.issued).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.
-                        Balances can change after checkout, damages or extra nights — ask the desk for an updated copy.
+                        {portal ? 'The front office publishes updates to this balance.' : 'Ask the front desk for an updated copy.'}
                     </p>
                     <a
                         href={`tel:${PROPERTY.deskPhone.replace(/[^\d+]/g, '')}`}
@@ -157,3 +160,4 @@ export default function TenantBalance({ statement }) {
         </main>
     );
 }
+

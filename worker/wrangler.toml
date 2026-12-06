@@ -2,23 +2,35 @@ name = "roomsync-whatsapp"
 main = "src/index.js"
 compatibility_date = "2024-11-01"
 
-# Not a secret — must match CLOUD_SYNC_TOPIC in src/services/syncService.js
-# so an incoming/outgoing WhatsApp message reaches every open dashboard tab
-# over the same ntfy.sh channel the rest of the app already uses.
+# Powers the WhatsApp auto-reply booking agent (runBookingAgent in
+# src/index.js) — same Workers AI used by voice-worker, no separate vendor.
+[ai]
+binding = "AI"
+
+# Not a secret, and readable by anyone: must match PUBLIC_TOPIC in
+# src/services/syncCrypto.js. The Worker only ever posts a content-free
+# { type } ping here (WHATSAPP_UPDATED / RESERVATIONS_UPDATED); dashboards
+# then refetch over the staff-key API. Never publish guest data to it.
 [vars]
 NTFY_TOPIC = "roomsync_3101_sage_operations_v2"
 # Comma-separated origins the dashboard is served from. Browsers on any other
 # site get no CORS headers. (The staff key is the real lock; this is a second one.)
 # Add http://localhost:5173 while developing locally.
-ALLOWED_ORIGINS = "https://oyo.theroyeffect.com"
+ALLOWED_ORIGINS = "https://oyo.theroyeffect.com,http://localhost:5173"
 
 # Run `wrangler kv namespace create WHATSAPP_KV` and paste the returned id
 # below before the first `wrangler deploy`.
 [[kv_namespaces]]
 binding = "WHATSAPP_KV"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "3f0e6e230f0e4374ac68ee147618e46f"
 
 # Secrets (never put these here — set with `wrangler secret put <NAME>`):
+# Meta WhatsApp Cloud API (used for sending whenever the first two are set):
+#   META_ACCESS_TOKEN      token from Meta app → WhatsApp → API Setup (or a System User token)
+#   META_PHONE_NUMBER_ID   "Phone number ID" from the same page (not the phone number itself)
+#   META_APP_SECRET        Meta app → App settings → Basic → App secret (checks webhook signatures)
+#   META_VERIFY_TOKEN      any random string; type the same value into Meta's webhook setup
+# Twilio (fallback when the META_* send secrets are not set):
 #   TWILIO_ACCOUNT_SID
 #   TWILIO_AUTH_TOKEN
 #   TWILIO_WHATSAPP_FROM   e.g. +14155238886 (no "whatsapp:" prefix, no quotes needed by wrangler)
