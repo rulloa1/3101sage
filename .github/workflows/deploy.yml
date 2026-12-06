@@ -33,6 +33,10 @@ jobs:
 
       - name: Build React App
         run: npm run build
+        env:
+          # The RoomSync Worker URL (Settings → Secrets and variables → Actions →
+          # Variables). Unset, the app keeps using the old public sync channel.
+          VITE_WORKER_URL: ${{ vars.VITE_WORKER_URL }}
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
