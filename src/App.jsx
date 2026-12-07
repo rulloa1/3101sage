@@ -914,8 +914,13 @@ export default function App() {
             applyLedger(next);
         }
 
+        // The suite itself carries the guest, so the front desk card names them
+        // the moment they are checked in — no room editor, no waiting on the
+        // reservation list to arrive from another device.
         persistRooms(roomsRef.current.map(r => (
-            r.id === target.id ? { ...r, status: 'occupied', cleaningStartedAt: null, signedInAt: null } : r
+            r.id === target.id
+                ? { ...r, status: 'occupied', guestName: fields.guestName, cleaningStartedAt: null, signedInAt: null }
+                : r
         )), true);
         playChime(659.25, 0.3);
         showToast(

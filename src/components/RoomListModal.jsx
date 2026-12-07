@@ -261,12 +261,12 @@ export default function RoomListModal({
                             <table className="w-full text-left text-[11px]">
                                 <thead className="border-b border-fg/[0.08] bg-shell-900 text-[10px] uppercase tracking-[0.12em] text-fg-subtle">
                                     <tr>
-                                        <th className="px-2.5 py-2 font-semibold">Suite</th>
-                                        <th className="px-2.5 py-2 font-semibold">Floor</th>
-                                        <th className="px-2.5 py-2 font-semibold">Wing</th>
-                                        <th className="px-2.5 py-2 font-semibold">Type</th>
-                                        <th className="px-2.5 py-2 font-semibold">Status</th>
-                                        <th className="px-2.5 py-2 font-semibold">Guest</th>
+                                        <th className="px-2 py-2 font-semibold sm:px-2.5">Suite</th>
+                                        <th className="hidden px-2.5 py-2 font-semibold sm:table-cell">Floor</th>
+                                        <th className="hidden px-2.5 py-2 font-semibold sm:table-cell">Wing</th>
+                                        <th className="hidden px-2.5 py-2 font-semibold sm:table-cell">Type</th>
+                                        <th className="px-2 py-2 font-semibold sm:px-2.5">Status</th>
+                                        <th className="px-2 py-2 font-semibold sm:px-2.5">Guest</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-fg/[0.05]">
@@ -274,17 +274,17 @@ export default function RoomListModal({
                                         const cfg = getStatusConfig(room.status, 'en');
                                         return (
                                             <tr key={room.id} className="text-fg-3">
-                                                <td className="px-2.5 py-1.5 font-semibold tabular-nums text-fg">{room.id}</td>
-                                                <td className="px-2.5 py-1.5 tabular-nums">{room.floor}</td>
-                                                <td className="px-2.5 py-1.5">{room.wing || '—'}</td>
-                                                <td className="px-2.5 py-1.5">{room.type}</td>
-                                                <td className="px-2.5 py-1.5">
-                                                    <span className="inline-flex items-center gap-1.5 rounded-full border border-fg/10 bg-fg/[0.05] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-fg-3">
+                                                <td className="px-2 py-1.5 font-semibold tabular-nums text-fg sm:px-2.5">{room.id}</td>
+                                                <td className="hidden px-2.5 py-1.5 tabular-nums sm:table-cell">{room.floor}</td>
+                                                <td className="hidden px-2.5 py-1.5 sm:table-cell">{room.wing || '—'}</td>
+                                                <td className="hidden px-2.5 py-1.5 sm:table-cell">{room.type}</td>
+                                                <td className="px-2 py-1.5 sm:px-2.5">
+                                                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-fg/10 bg-fg/[0.05] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-fg-3">
                                                         <span className={`h-1.5 w-1.5 rounded-full ${cfg.dot}`}></span>
                                                         {cfg.label}
                                                     </span>
                                                 </td>
-                                                <td className="px-2.5 py-1.5">{room.guestName || '—'}</td>
+                                                <td className="max-w-[7rem] truncate px-2 py-1.5 sm:max-w-none sm:px-2.5">{room.guestName || '—'}</td>
                                             </tr>
                                         );
                                     })}
