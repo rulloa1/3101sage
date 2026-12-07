@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { OYO_LOGO, PROPERTY } from '../constants/brand';
-import hotelHeroBg from '../assets/hotel-hero-bg.jpg';
+import BrandMark from './BrandMark';
+import { OYO_LOGO, PROPERTY, BRAND } from '../constants/brand';
+import hotelHeroBg from '../assets/sage-entrance.jpg';
 
 export default function KeycardSleeveModal({
     isOpen,
@@ -106,17 +107,17 @@ export default function KeycardSleeveModal({
                         <div className="min-w-0">
                             <div className="mb-2 flex items-center gap-2">
                                 <span className="inline-flex items-center rounded-sm border border-ink-900/10 bg-white px-1.5 py-0.5">
-                                    <img src={OYO_LOGO} alt="OYO" className="h-3.5 w-auto object-contain" />
+                                    <BrandMark className="h-3.5 w-auto" />
                                 </span>
                                 <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-brass-700">
                                     Houston Galleria
                                 </span>
                             </div>
                             <h4 className="font-display text-[19px] leading-tight text-ink-900">
-                                {PROPERTY.name}
+                                {BRAND.fullName}
                             </h4>
                             <div className="mt-1 text-[10px] font-medium uppercase tracking-[0.12em] text-fg-subtle">
-                                {PROPERTY.address} at {PROPERTY.crossStreets} &middot; {PROPERTY.city}
+                                {PROPERTY.address} &middot; {PROPERTY.city}
                             </div>
                         </div>
                         <div className="flex-shrink-0 text-right">
@@ -166,7 +167,7 @@ export default function KeycardSleeveModal({
 
                     {/* Chargeback Shield Disclaimer */}
                     <div className="relative border-t border-ink-900/10 pt-2 font-mono text-[10px] leading-snug text-fg-subtle">
-                        *BILLING NOTICE: Credit card charges for your stay at 3101 Sage Rd will appear as <strong className="font-semibold text-ink-900">"PARC HOTEL / STELLAR STAY / OYO 90631"</strong>. Verified by guest signature at check-in.
+                        *BILLING NOTICE: Credit card charges for your stay at 3101 Sage Rd will appear as <strong className="font-semibold text-ink-900">"{BRAND.cardDescriptor}"</strong>. Verified by guest signature at check-in.
                     </div>
                 </div>
 

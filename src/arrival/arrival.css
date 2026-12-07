@@ -1,26 +1,33 @@
 /* OYO 90631 · 3101 Sage Rd — after-hours arrivals.
-   Mobile-first, single column. One accent (#7d6035), cream ground, white cards. */
+   Mobile-first, single column. Brand: OYO red from the wordmark (#ee2e24),
+   a deeper red for white-on-red buttons (AA contrast), sage for supporting
+   icons, and a dark address plate that mirrors the number sign on the building. */
 
 :root {
-  --cream: #f6f2ec;
+  --ground: #f5f4f1;
   --paper: #ffffff;
-  --line: #e2dad0;
-  --ink: #171410;
-  --muted: #6b6156;
-  --accent: #7d6035;
-  --radius: 10px;
-  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --serif: "Instrument Serif", "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --line: #e3e0da;
+  --ink: #1f1d1b;
+  --muted: #67625c;
+  --oyo: #ee2e24;
+  --accent: #d3241b;
+  --accent-dark: #b51d15;
+  --sage: #5b6b55;
+  --radius: 12px;
+  --sans: "Figtree", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  /* kept so any older selector that asks for the serif still resolves */
+  --serif: var(--sans);
+  --cream: var(--ground);
 }
 
 * { box-sizing: border-box; }
 
-html { background: var(--cream); }
+html { background: var(--ground); }
 
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--cream);
+  background: var(--ground);
   color: var(--ink);
   font-family: var(--sans);
   font-size: 16px;
@@ -58,40 +65,62 @@ body {
    mark sits on the cream instead of inside a white box. */
 .brand-logo {
   display: block;
-  height: 17px;
+  height: 20px;
   width: auto;
 }
 
 .bar-note {
   color: var(--muted);
-  font-size: 11px;
-  letter-spacing: 0.01em;
+  font-size: 12px;
+  font-weight: 600;
 }
+
+/* Address plate: the one bold element. Reads like the number sign on the
+   building, with OYO red as the edge. */
+.plate {
+  background: var(--ink);
+  border-left: 6px solid var(--oyo);
+  border-radius: 4px 14px 14px 4px;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  margin-top: 18px;
+  padding: 14px 18px 15px;
+}
+
+.plate-number {
+  font-size: clamp(56px, 18vw, 76px);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.9;
+}
+
+.plate-street {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin-top: 6px;
+}
+
+.plate-cross { color: #b9b3ab; font-weight: 400; }
 
 /* Intro */
-.intro { padding-top: 28px; }
+.intro { padding-top: 26px; }
 
-.eyebrow {
-  color: var(--accent);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.2em;
-  margin: 0 0 12px;
-  text-transform: uppercase;
-}
 
 h1 {
-  font-family: var(--serif);
-  font-size: clamp(31px, 8.8vw, 39px);
-  font-weight: 400;
-  letter-spacing: -0.02em;
-  line-height: 1.04;
+  font-family: var(--sans);
+  font-size: clamp(30px, 8.6vw, 38px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
   margin: 0 0 13px;
 }
 
 .lede {
   color: var(--muted);
-  font-size: 14.5px;
+  font-size: 15px;
   line-height: 1.62;
   margin: 0;
   max-width: 34ch;
@@ -107,28 +136,31 @@ h1 {
   cursor: pointer;
   display: inline-flex;
   font-family: inherit;
-  font-size: 14.5px;
+  font-size: 15.5px;
   font-weight: 600;
   gap: 9px;
   justify-content: center;
   letter-spacing: -0.005em;
-  min-height: 52px;
+  min-height: 54px;
   padding: 15px 18px;
   text-align: center;
   text-decoration: none;
   transition: background-color 0.15s ease, border-color 0.15s ease;
   width: 100%;
-  -webkit-tap-highlight-color: rgba(125, 96, 53, 0.12);
+  -webkit-tap-highlight-color: rgba(211, 36, 27, 0.14);
 }
 
 .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn-secondary { background: var(--paper); border-color: var(--line); color: var(--ink); }
+.btn-primary { font-weight: 800; box-shadow: 0 1px 0 var(--accent-dark); }
+.btn-split { justify-content: space-between; }
+.btn-num { color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 400; }
 .btn[disabled] { cursor: progress; opacity: 0.82; }
 .btn .icon { flex: none; }
 
 @media (hover: hover) {
-  .btn-primary:hover { background: #6d5330; border-color: #6d5330; }
-  .btn-secondary:hover { border-color: #d3c8ba; }
+  .btn-primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+  .btn-secondary:hover { border-color: #c9c4bc; }
 }
 
 .btn:focus-visible,
@@ -139,8 +171,8 @@ h1 {
 
 .reassure {
   color: var(--muted);
-  font-size: 11.5px;
-  margin: 3px 0 0;
+  font-size: 12px;
+  margin: -2px 0 6px;
   text-align: center;
 }
 
@@ -167,10 +199,10 @@ h1 {
 }
 
 .panel h2 {
-  font-family: var(--serif);
-  font-size: 27px;
-  font-weight: 400;
-  letter-spacing: -0.02em;
+  font-family: var(--sans);
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
   line-height: 1.1;
   margin: 0 0 8px;
 }
@@ -186,7 +218,7 @@ h1 {
 
 .check {
   align-items: center;
-  background: rgba(125, 96, 53, 0.1);
+  background: rgba(211, 36, 27, 0.1);
   border-radius: 50%;
   color: var(--accent);
   display: flex;
@@ -215,7 +247,7 @@ h1 {
 }
 
 .row-label { font-weight: 600; }
-.row-sep { color: #c3b7a6; }
+.row-sep { color: #bdb7ae; }
 .row-value { color: var(--muted); }
 
 .escalate {
@@ -232,28 +264,29 @@ h1 {
 .fallback-actions { display: grid; gap: 10px; margin-top: 16px; }
 
 /* Cards */
+/* Arrival notes: one list, not three boxes */
 .cards {
-  display: grid;
-  gap: 10px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   list-style: none;
   margin: 26px 0 0;
-  padding: 0;
+  padding: 0 16px;
 }
 
 .card {
   align-items: flex-start;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
   display: flex;
-  gap: 12px;
-  padding: 14px 15px;
+  gap: 13px;
+  padding: 15px 0;
 }
 
-.card-icon { color: var(--accent); flex: none; margin-top: 1px; }
+.card + .card { border-top: 1px solid var(--line); }
+
+.card-icon { color: var(--sage); flex: none; margin-top: 1px; }
 
 .card-title {
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 600;
   letter-spacing: -0.01em;
   margin: 0 0 2px;
@@ -261,7 +294,7 @@ h1 {
 
 .card-copy {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13.5px;
   line-height: 1.5;
   margin: 0;
 }
@@ -277,24 +310,21 @@ h1 {
 
 .foot-label {
   color: var(--muted);
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
+  font-size: 12.5px;
   margin: 0;
-  text-transform: uppercase;
 }
 
 .foot-call {
   color: var(--ink);
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 800;
   justify-self: start;
   text-decoration: none;
-  border-bottom: 1px solid rgba(125, 96, 53, 0.4);
+  border-bottom: 2px solid var(--oyo);
   padding-bottom: 1px;
 }
 
-.foot-note { color: var(--muted); font-size: 11px; margin: 2px 0 0; }
+.foot-note { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 6px 0 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .spinner { animation-duration: 2.4s; }

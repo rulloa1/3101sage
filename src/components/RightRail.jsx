@@ -36,6 +36,7 @@ export default function RightRail({
     onOpenShiftReport,
     onOpenAddRoom,
     onOpenFlyers,
+    onOpenDeviceSetup,
     onResolveGuestRequest
 }) {
     const total = rooms.length || 1;
@@ -53,7 +54,8 @@ export default function RightRail({
         { label: dict.keycardBtn, icon: 'fa-qrcode', tone: 'text-sky-300 bg-sky-500/10', onClick: onOpenKeycardSleeve },
         { label: dict.shiftReportBtn, icon: 'fa-clipboard-list', tone: 'text-amber-300 bg-amber-500/10', onClick: onOpenShiftReport },
         { label: dict.addRoomBtn, icon: 'fa-plus', tone: 'text-violet-300 bg-violet-500/10', onClick: onOpenAddRoom },
-        { label: dict.flyersTitle, icon: 'fa-qrcode', tone: 'text-rose-300 bg-rose-500/10', onClick: onOpenFlyers }
+        { label: dict.flyersTitle, icon: 'fa-qrcode', tone: 'text-rose-300 bg-rose-500/10', onClick: onOpenFlyers },
+        ...(onOpenDeviceSetup ? [{ label: 'Set up a device', icon: 'fa-mobile-screen-button', tone: 'text-emerald-300 bg-emerald-500/10', onClick: onOpenDeviceSetup }] : [])
     ];
 
     const activity = [

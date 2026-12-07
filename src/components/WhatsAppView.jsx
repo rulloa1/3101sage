@@ -25,7 +25,7 @@ function ConversationRow({ conv, rooms, active, dict, onSelect }) {
             <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                     <span className="truncate text-[12px] font-bold text-fg">
-                        {conv.guestName || room ? `${dict.suiteLabel} ${room?.id}` : conv.phone}
+                        {conv.guestName || (room ? `${dict.suiteLabel} ${room.id}` : conv.phone)}
                     </span>
                     <span className="flex-shrink-0 text-[10px] font-medium text-fg-subtle">{timeLabel(conv.lastAt)}</span>
                 </div>
@@ -218,7 +218,9 @@ export default function WhatsAppView({
                     <>
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-fg/[0.07] pb-2.5">
                             <div className="min-w-0">
-                                <p className="truncate text-[13px] font-bold text-fg">{activeConversation?.phone}</p>
+                                <p className="truncate text-[13px] font-bold text-fg">
+                                    {activeConversation?.guestName || activeConversation?.phone}
+                                </p>
                                 <p className="truncate text-[10.5px] text-fg-subtle">
                                     {activeConversation?.roomId
                                         ? `${dict.waLinkedRoom}: ${dict.suiteLabel} ${activeConversation.roomId}`

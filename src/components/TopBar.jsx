@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
+import BrandMark from './BrandMark';
 import { getTheme, applyTheme } from '../services/themeService';
-import { OYO_LOGO, PROPERTY } from '../constants/brand';
+import { PROPERTY, BRAND } from '../constants/brand';
 
 const NAV = [
     { id: 'desk', icon: 'fa-solid fa-desktop', key: 'frontDeskTab' },
@@ -8,11 +9,14 @@ const NAV = [
     { id: 'reservations', icon: 'fa-solid fa-calendar-check', key: 'reservationsTab' },
     { id: 'messages', icon: 'fa-brands fa-whatsapp', key: 'messagesTab' },
     { id: 'ledger', icon: 'fa-solid fa-cash-register', key: 'ledgerTab' },
+    { id: 'maintenance', icon: 'fa-solid fa-screwdriver-wrench', key: 'maintenanceTab' },
+    { id: 'reports', icon: 'fa-solid fa-file-invoice-dollar', key: 'reportsTab' },
+    { id: 'copilot', icon: 'fa-solid fa-wand-magic-sparkles', key: 'copilotTab' },
     { id: 'audit', icon: 'fa-solid fa-file-shield', key: 'auditTab' }
 ];
 
 const ICON_BUTTON =
-    'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-fg/[0.08] bg-fg/[0.03] px-2.5 py-2 text-[11px] font-semibold text-fg-3 transition hover:border-fg/20 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70';
+    'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-fg/[0.08] bg-fg/[0.03] min-h-[44px] min-w-[44px] px-2.5 py-2 text-xs font-semibold lg:min-h-0 lg:min-w-0 lg:text-[11px] text-fg-3 transition hover:border-fg/20 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70';
 
 export default function TopBar({
     activeView,
@@ -20,8 +24,6 @@ export default function TopBar({
     dict,
     currentLang,
     toggleLanguage,
-    searchQuery,
-    setSearchQuery,
     cloudStatus,
     forceCloudResync,
     onOpenRoomList,
@@ -33,48 +35,24 @@ export default function TopBar({
         <header className="sticky top-0 z-30 border-b border-fg/[0.06] bg-shell-900/95 backdrop-blur-md">
             <div className="flex items-center gap-3 px-4 py-3 sm:px-5">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white p-1.5 lg:hidden">
-                    <img src={OYO_LOGO} alt="OYO" className="h-full w-full object-contain" />
+                    <BrandMark className="h-full w-full" />
                 </span>
 
                 <button
                     type="button"
                     onClick={onOpenRoomList}
-                    className="flex min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left transition hover:bg-fg/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70"
+                    className="flex min-h-[44px] min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left lg:min-h-0 transition hover:bg-fg/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70"
                     title="Open suite inventory"
                 >
                     <i className="fa-solid fa-location-dot text-[12px] text-brand-400" aria-hidden="true"></i>
                     <span className="min-w-0">
-                        <span className="block truncate text-[12.5px] font-bold text-fg">{PROPERTY.shortName} · {PROPERTY.crossStreets}</span>
-                        <span className="hidden text-[10px] font-medium uppercase tracking-[0.14em] text-fg-subtle sm:block">OYO #{PROPERTY.oyoId}</span>
+                        <span className="block truncate text-[12.5px] font-bold text-fg">{PROPERTY.shortName}</span>
+                        <span className="hidden text-[10px] font-medium uppercase tracking-[0.14em] text-fg-subtle sm:block">{BRAND.tag}</span>
                     </span>
                     <i className="fa-solid fa-chevron-down text-[9px] text-fg-subtle" aria-hidden="true"></i>
                 </button>
 
-                {activeView === 'desk' && (
-                    <div className="relative ml-auto hidden max-w-md flex-1 md:block">
-                        <i className="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[11px] text-fg-subtle" aria-hidden="true"></i>
-                        <input
-                            type="search"
-                            value={searchQuery}
-                            onChange={(event) => setSearchQuery(event.target.value)}
-                            placeholder={dict.searchPlaceholder}
-                            aria-label={dict.searchPlaceholder}
-                            className="w-full rounded-lg border border-fg/[0.08] bg-shell-850 py-2 pl-8 pr-3 text-[12px] font-medium text-fg-2 placeholder:text-fg-subtle focus:border-brand-500/60 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
-                        />
-                        {searchQuery && (
-                            <button
-                                type="button"
-                                onClick={() => setSearchQuery('')}
-                                aria-label={dict.clearFilters}
-                                className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded p-1 text-fg-subtle transition hover:text-fg"
-                            >
-                                <i className="fa-solid fa-xmark text-[10px]" aria-hidden="true"></i>
-                            </button>
-                        )}
-                    </div>
-                )}
-
-                <div className="ml-auto flex items-center gap-2 md:ml-0">
+                <div className="ml-auto flex shrink-0 items-center gap-2">
                     <button
                         type="button"
                         onClick={forceCloudResync}
@@ -84,6 +62,9 @@ export default function TopBar({
                     >
                         <i className="fa-solid fa-tower-broadcast text-[12px]" aria-hidden="true"></i>
                         <span className={`h-1.5 w-1.5 rounded-full ${cloudStatus.connected ? 'bg-emerald-400' : (cloudStatus.needsKey ? 'bg-rose-400' : 'animate-pulse bg-amber-400')}`} aria-hidden="true"></span>
+                        <span aria-hidden="true">
+                            {cloudStatus.connected ? (currentLang === 'es' ? 'En línea' : 'Live') : cloudStatus.label}
+                        </span>
                         {maintenanceCount > 0 && (
                             <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-600 px-1 text-[9px] font-bold text-white">{maintenanceCount}</span>
                         )}
@@ -131,7 +112,7 @@ export default function TopBar({
                             role="tab"
                             aria-selected={isActive}
                             onClick={() => setActiveView(item.id)}
-                            className={`flex shrink-0 cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-[11.5px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70 ${
+                            className={`flex min-h-[44px] shrink-0 cursor-pointer items-center gap-2 rounded-lg px-3.5 py-2 text-[13px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/70 ${
                                 isActive ? 'bg-fg/[0.09] text-fg ring-1 ring-inset ring-fg/10' : 'text-fg-muted hover:bg-fg/[0.06] hover:text-fg'
                             }`}
                         >

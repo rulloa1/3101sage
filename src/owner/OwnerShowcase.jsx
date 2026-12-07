@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { OYO_LISTING_URL, OYO_LOGO, PROPERTY } from '../constants/brand';
-import exterior from '../assets/hotel-hero-bg.jpg';
-import frontDesk from '../assets/hotel-front-desk-parc.jpg';
-import suite from '../assets/hotel-suite.jpg';
+import exterior from '../assets/sage-entrance.jpg';
+import frontDesk from '../assets/garage-office-parc.jpg';
+import suite from '../assets/sage-entrance-corner.jpg';
 
 const FLOW = [
   {
@@ -101,7 +101,7 @@ export default function OwnerShowcase() {
 
       <section className="owner-arrival-band" style={{ '--owner-arrival': `url(${frontDesk})` }}>
         <div><p className="owner-eyebrow">For a guest, the handoff feels simple.</p><h2>Clear directions.<br /><em>A smoother welcome.</em></h2><p>The companion guest page makes the booking handoff, property photos, and arrival information easy to find on a phone.</p><a className="owner-button owner-button-light" href="../stay/">Explore the guest page <i className="fa-solid fa-arrow-right" /></a></div>
-        <img className="owner-arrival-detail" src={suite} alt="Guest suite photo" loading="lazy" />
+        <img className="owner-arrival-detail" src={suite} alt="Gated entrance on Sage Road" loading="lazy" />
       </section>
 
       <footer className="owner-footer"><a className="owner-logo" href="#top"><span className="owner-logo-mark"><img src={OYO_LOGO} alt="OYO" /></span><span><b>RoomSync Pro</b><small>3101 SAGE · OPERATIONS</small></span></a><p>Operational clarity for 3101 Sage Road.</p><div><a href="../stay/">Guest page</a><a href={OYO_LISTING_URL} target="_blank" rel="noreferrer">OYO property</a><a href={`tel:${PROPERTY.deskPhone.replace(/[^\d+]/g, '')}`}>Front desk</a></div></footer>

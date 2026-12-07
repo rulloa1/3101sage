@@ -31,7 +31,10 @@ export default function RoomListModal({
     onClose,
     inventory,
     onImport,
-    onResetModel
+    oyoRoomsMissing = 0,
+    onAddOyoRooms,
+    sageRoomsMissing = 0,
+    onAddSageRooms
 }) {
     const [text, setText] = useState('');
     const [fileName, setFileName] = useState('');
@@ -55,7 +58,6 @@ export default function RoomListModal({
     const hasInput = text.trim().length > 0;
     const canImport = hasInput && parsed.rooms.length > 0 && parsed.errors.length === 0;
     const floorCount = new Set(parsed.rooms.map(room => room.floor)).size;
-    const isImported = inventory?.source === 'imported';
 
     const handleFile = async (event) => {
         const file = event.target.files && event.target.files[0];
@@ -96,7 +98,7 @@ export default function RoomListModal({
                                 Load the property's real room list
                             </h3>
                             <p className="mt-1.5 text-[11px] font-medium text-fg-muted">
-                                Replaces the working model for every device synced to this property
+                                Updates room inventory for every device synced to this property
                             </p>
                         </div>
                     </div>
@@ -110,10 +112,40 @@ export default function RoomListModal({
                     </button>
                 </div>
 
+                {onAddSageRooms && sageRoomsMissing > 0 && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-fg/[0.1] bg-fg/[0.04] p-3.5">
+                        <div className="min-w-0">
+                            <p className="text-[12px] font-bold text-fg">Sage Rd suites</p>
+                            <p className="mt-0.5 text-[11px] leading-relaxed text-fg-muted">
+                                Adds {sageRoomsMissing} suites, numbered 1–32, in three sections (9–16, 1–8, 17–32), ahead of the OYO rooms. Rooms already on the list are left as they are.
+                            </p>
+                        </div>
+                        <button type="button" onClick={onAddSageRooms}
+                            className="flex min-h-10 cursor-pointer items-center gap-1.5 rounded-md bg-brand-600 px-3.5 py-2 text-[11.5px] font-bold text-white transition hover:bg-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400">
+                            <i className="fa-solid fa-circle-plus" aria-hidden="true"></i>
+                            Add {sageRoomsMissing} suites
+                        </button>
+                    </div>
+                )}
+
+                {onAddOyoRooms && oyoRoomsMissing > 0 && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-fg/[0.1] bg-fg/[0.04] p-3.5">
+                        <div className="min-w-0">
+                            <p className="text-[12px] font-bold text-fg">OYO garage rooms</p>
+                            <p className="mt-0.5 text-[11px] leading-relaxed text-fg-muted">
+                                Adds {oyoRoomsMissing} rooms, numbered 101–110 through 501–510, next to the Sage Rd suites. Rooms already on the list are left as they are.
+                            </p>
+                        </div>
+                        <button type="button" onClick={onAddOyoRooms}
+                            className="flex min-h-10 cursor-pointer items-center gap-1.5 rounded-md bg-brand-600 px-3.5 py-2 text-[11.5px] font-bold text-white transition hover:bg-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400">
+                            <i className="fa-solid fa-circle-plus" aria-hidden="true"></i>
+                            Add {oyoRoomsMissing} rooms
+                        </button>
+                    </div>
+                )}
+
                 <div className="rounded-md border border-brass-400/30 border-l-2 border-l-brass-400 bg-brass-500/[0.08] p-3.5 text-[11px] leading-relaxed text-brass-200">
-                    <strong className="font-semibold text-fg">The app currently shows a working model:</strong> the real suite numbers 1–32 in
-                    their three groups (9–16, 1–8, 17–32), with placeholder floors, bed types and statuses. Loading a list replaces all of that and
-                    marks the inventory as <em>imported</em> everywhere (header, banner and shift report).
+                    Include the current status of each suite. Loading the list replaces the current room inventory.
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -172,7 +204,7 @@ export default function RoomListModal({
                         onChange={(e) => { setText(e.target.value); setFileName(''); }}
                         rows={5}
                         spellCheck={false}
-                        placeholder={'suite,floor,wing,type,status,notes\n101,1,North Wing,1BR Queen Suite,clean,\n102,1,North Wing,2-Queen Suite,dirty,Check-in 3 PM'}
+                        placeholder={'suite,floor,wing,type,status,notes\n1,1,Rooms 1–8,2-Queen Suite,clean,\n2,2,Rooms 1–8,1BR Queen Suite,dirty,Check-in 3 PM'}
                         className="w-full rounded-md border border-fg/[0.1] bg-fg/[0.04] p-3 font-mono text-[11px] leading-relaxed text-fg-2 placeholder:text-slate-600 outline-none transition focus:border-brand-500/40 focus:bg-fg/[0.06] focus:ring-2 focus:ring-brand-500/20"
                     />
                 </div>
@@ -266,17 +298,6 @@ export default function RoomListModal({
                 )}
 
                 <div className="sticky bottom-0 z-10 -mx-6 -mb-6 mt-2 flex flex-wrap items-center justify-between gap-2 rounded-b-xl border-t border-fg/[0.07] bg-shell-850/95 px-6 pb-4 pt-3 backdrop-blur">
-                    <div>
-                        {isImported && (
-                            <button
-                                type="button"
-                                onClick={onResetModel}
-                                className="cursor-pointer rounded-md px-1 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-fg-subtle underline-offset-4 transition hover:text-rose-300 hover:underline"
-                            >
-                                Reset to working model
-                            </button>
-                        )}
-                    </div>
                     <div className="flex gap-2">
                         <button
                             type="button"

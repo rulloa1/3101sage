@@ -17,6 +17,14 @@ import EditRoomModal from './components/EditRoomModal';
 import RoomListModal from './components/RoomListModal';
 import ExecutiveMemoModal from './components/ExecutiveMemoModal';
 import AddRoomModal from './components/AddRoomModal';
+import CheckInModal from './components/CheckInModal';
+import DeskCopilotView from './components/DeskCopilotView';
+import { quoteStay, walkInReservationFields } from './services/checkInService';
+import { propertyOf, createOyoGarageRooms, createSageSuites, addMissingRooms, countByProperty } from './constants/properties';
+import { transferGuest } from './services/transferService';
+import MoveGuestModal from './components/MoveGuestModal';
+import DeviceSetupModal from './components/DeviceSetupModal';
+import SageMoveLog from './components/SageMoveLog';
 import CheckoutLog from './components/CheckoutLog';
 import CashLedgerView from './components/CashLedgerView';
 import DeskBoard from './components/DeskBoard';
@@ -26,6 +34,11 @@ import ReservationsView from './components/ReservationsView';
 import ReservationModal from './components/ReservationModal';
 import HousekeepingRequestFlyers from './components/HousekeepingRequestFlyers';
 import WhatsAppView from './components/WhatsAppView';
+import MaintenanceView from './components/MaintenanceView';
+import BuiltForSageCard from './components/BuiltForSageCard';
+import ReportsView from './components/ReportsView';
+import { loadTickets, saveTickets, openTicket, openOrDispatchForRoom, markDispatched, resolveTicket } from './services/maintenanceService';
+import { loadDeposits, saveDeposits, recordDeposit } from './services/depositService';
 import StaffKeyModal from './components/StaffKeyModal';
 import {
     fetchConversations as fetchWhatsAppConversations,
@@ -68,10 +81,8 @@ import { getStatusConfig, i18n } from './constants/i18n';
 import {
     INVENTORY_SCHEMA,
     INVENTORY_STORAGE_KEY,
-    createModelInventory,
     inventoryMeta,
     isRoomArray,
-    isStaleModel,
     readInventory,
     writeInventory
 } from './constants/inventory';
@@ -80,6 +91,7 @@ import { onStaffKeyChange } from './services/staffKey';
 import { fetchSignIns } from './services/arrivalSignInService';
 import { ARRIVAL_WORKER_URL } from './constants/arrival';
 import { playChime } from './services/soundService';
+import backdropPhoto from './assets/sage-entrance.jpg';
 import { loadCheckoutLog, appendCheckout, saveCheckoutLog, loadCheckoutClearedAt, saveCheckoutClearedAt } from './services/checkoutService';
 import {
     mergeInventory,
@@ -108,34 +120,51 @@ function readEarlyFees() {
     }
 }
 
-// Sample folios for the demo build: suite 11 has a balance due, suite 14 is paid up.
-function demoLedger() {
-    let l = loadLedger();
-    l = recordCharge(l, 11, { label: 'Weekly rate (Nov 28 – Dec 5)', amount: 595, guest: 'Sample Guest A' });
-    l = recordCharge(l, 11, { label: 'Early check-in fee', amount: 30 });
-    l = recordPayment(l, 11, { method: 'cash', amount: 300, note: 'Deposit at check-in' });
-    l = recordPayment(l, 11, { method: 'card', amount: 150, note: 'Mid-week payment' });
-    l = recordCharge(l, 14, { label: 'Nightly rate x3', amount: 267, guest: 'Sample Guest B' });
-    l = recordPayment(l, 14, { method: 'cash', amount: 267, note: 'Paid in full' });
-    return l;
-}
-
 export default function App() {
     // 1. STATE INITIALIZATION
-    // One record carries the rooms plus their provenance ('model' | 'imported'),
+    // One record carries the rooms plus their provenance ('empty' | 'imported'),
     // so the UI can never show invented suite numbers as if they were the owner's.
     const [inventory, setInventory] = useState(readInventory);
     const rooms = inventory.rooms;
 
     const [currentFloor, setCurrentFloor] = useState('ALL');
     const [currentWing, setCurrentWing] = useState('ALL');
+    // Which property the desk is looking at: ALL, 'sage' (suites 1–32) or
+    // 'oyo' (garage rooms 101–510). Kept per device; it is a view, not data.
+    const [currentProperty, setCurrentPropertyState] = useState(() => {
+        try {
+            const saved = localStorage.getItem('sage_property_view');
+            return saved === 'sage' || saved === 'oyo' ? saved : 'ALL';
+        } catch (e) { return 'ALL'; }
+    });
+    const setCurrentProperty = useCallback((value) => {
+        setCurrentPropertyState(value);
+        setCurrentFloor('ALL');
+        setCurrentWing('ALL');
+        try { localStorage.setItem('sage_property_view', value); } catch (e) {}
+    }, []);
     const [currentStatusFilter, setCurrentStatusFilter] = useState('ALL');
     const [searchQuery, setSearchQuery] = useState('');
     const [activeView, setActiveView] = useState('desk');
+    // Remember the desk's preferred view (table / cards / board) per browser.
+    const [roomLayout, setRoomLayoutState] = useState(() => {
+        try {
+            const saved = localStorage.getItem('sage_room_layout');
+            return ['table', 'cards', 'board'].includes(saved) ? saved : 'table';
+        } catch {
+            return 'table';
+        }
+    });
+    const setRoomLayout = (value) => {
+        setRoomLayoutState(value);
+        try { localStorage.setItem('sage_room_layout', value); } catch { /* storage blocked */ }
+    };
     const [currentLang, setCurrentLang] = useState('en');
 
     const [cloudStatus, setCloudStatus] = useState({ connected: false, label: 'Connecting...', needsKey: false });
     const [isStaffKeyOpen, setIsStaffKeyOpen] = useState(false);
+    const [isDeviceSetupOpen, setIsDeviceSetupOpen] = useState(false);
+    const closeDeviceSetup = useCallback(() => setIsDeviceSetupOpen(false), []);
     const [toast, setToast] = useState({ visible: false, message: '', icon: '' });
 
     // Modals
@@ -145,8 +174,8 @@ export default function App() {
     const [isRoomListOpen, setIsRoomListOpen] = useState(false);
     const [isMemoModalOpen, setIsMemoModalOpen] = useState(false);
     const [isAddRoomOpen, setIsAddRoomOpen] = useState(false);
+    const [checkInDraft, setCheckInDraft] = useState({ open: false, roomId: null });
     const [isFlyersOpen, setIsFlyersOpen] = useState(false);
-    const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
     const [qcModalRoomId, setQcModalRoomId] = useState(null);
     const [editModalRoomId, setEditModalRoomId] = useState(null);
     const [folioDraft, setFolioDraft] = useState({ open: false, mode: 'charge', roomId: null });
@@ -200,13 +229,7 @@ export default function App() {
     publishSnapshotRef.current = publishSnapshot;
 
     // Cash folios: dues, payments and the envelope holding each suite's cash.
-    const [ledger, setLedger] = useState(() => {
-        const saved = loadLedger();
-        // Demo build only (VITE_DEMO=1): start with sample folios so a walkthrough
-        // has balances and payments to show. Real builds never seed data.
-        if (import.meta.env.VITE_DEMO && Object.keys(saved.folios).length === 0) return demoLedger();
-        return saved;
-    });
+    const [ledger, setLedger] = useState(loadLedger);
     ledgerRef.current = ledger;
 
     useEffect(() => {
@@ -225,6 +248,12 @@ export default function App() {
         saveReservations(reservations);
     }, [reservations]);
 
+    // Maintenance tickets (reported -> dispatched -> fixed) and the bookkeeper's
+    // bank deposits for reconciliation. Both stay on this device.
+    const [tickets, setTickets] = useState(() => loadTickets());
+    useEffect(() => { saveTickets(tickets); }, [tickets]);
+    const [deposits, setDeposits] = useState(() => loadDeposits());
+    useEffect(() => { saveDeposits(deposits); }, [deposits]);
     // Backfill bookings an AI agent (phone or WhatsApp) took while this
     // device wasn't open — live ones already arrive via the
     // AGENT_RESERVATION_CREATED sync event above, this just catches up a
@@ -252,7 +281,9 @@ export default function App() {
     // WhatsApp (real two-way, via the Cloudflare Worker + Twilio bridge —
     // see worker/README.md). The Worker is the source of truth; this is a
     // thin client-side cache so the active thread doesn't re-fetch on every
-    // keystroke, plus whatever a live WHATSAPP_MESSAGE sync event appends.
+    // keystroke. A live WHATSAPP_UPDATED ping (content-free: keep phones, names
+    // and text off the sync relay) triggers a refetch of
+    // the conversation list and the open thread over the staff-key API.
     const whatsappConfigured = isWhatsAppConfigured();
     const [whatsappConversations, setWhatsappConversations] = useState([]);
     const [whatsappThreads, setWhatsappThreads] = useState({});
@@ -277,10 +308,65 @@ export default function App() {
             .finally(() => setWhatsappLoading(false));
     }, [whatsappConfigured, whatsappKey]);
 
+    // Newest incoming message this device has already announced, so a
+    // refetch only toasts what is actually new.
+    const whatsappLastInAtRef = useRef(0);
+    const whatsappRefreshTimerRef = useRef(null);
+    const refreshWhatsAppFromPing = useCallback(() => {
+        if (!whatsappConfigured || !getWhatsAppStaffKey()) return;
+        // Pings can arrive in bursts (guest message, then the bot's reply);
+        // one refetch covers them all.
+        clearTimeout(whatsappRefreshTimerRef.current);
+        whatsappRefreshTimerRef.current = setTimeout(async () => {
+            let conversations;
+            try {
+                conversations = await fetchWhatsAppConversations();
+            } catch (err) {
+                setWhatsappError(whatsappErrorKind(err, 'load'));
+                return;
+            }
+            if (!Array.isArray(conversations)) return;
+            const active = whatsappActivePhoneRef.current;
+            setWhatsappConversations(conversations.map(c => (c.phone === active ? { ...c, unread: false } : c)));
+
+            const prevLastIn = whatsappLastInAtRef.current;
+            const freshIn = conversations
+                .filter(c => c.lastDirection === 'in' && Number(c.lastAt) > prevLastIn)
+                .sort((a, b) => b.lastAt - a.lastAt);
+            const newestIn = conversations.reduce((m, c) => (c.lastDirection === 'in' ? Math.max(m, Number(c.lastAt) || 0) : m), prevLastIn);
+            whatsappLastInAtRef.current = newestIn;
+            if (prevLastIn > 0 && freshIn.length) {
+                const activeDict = i18n[langRef.current] || i18n.en;
+                showToast(`${activeDict.waNewMessageToast}: ${freshIn[0].lastBody || ''}`.slice(0, 90), 'fa-brands fa-whatsapp text-emerald-400');
+                playChime(698.46, 0.22);
+            }
+
+            if (active) {
+                fetchWhatsAppMessages(active)
+                    .then((messages) => setWhatsappThreads(prev => ({ ...prev, [active]: messages })))
+                    .catch((err) => setWhatsappError(whatsappErrorKind(err, 'thread')));
+            }
+        }, 400);
+        // showToast is declared further down but is stable ([] deps); it is only
+        // read inside the timer, after this render has finished.
+    }, [whatsappConfigured]);
+    const refreshWhatsAppFromPingRef = useRef(refreshWhatsAppFromPing);
+    refreshWhatsAppFromPingRef.current = refreshWhatsAppFromPing;
+
+    // Seed the "already announced" mark from the first load, so opening the
+    // dashboard doesn't toast old messages.
+    useEffect(() => {
+        if (whatsappLastInAtRef.current) return;
+        whatsappLastInAtRef.current = whatsappConversations.reduce(
+            (m, c) => (c.lastDirection === 'in' ? Math.max(m, Number(c.lastAt) || 0) : m), 0);
+    }, [whatsappConversations]);
+
     const handleSaveWhatsAppKey = useCallback((key) => {
         setWhatsAppStaffKey(key);
         setWhatsappKey(key.trim());
         setWhatsappError(null);
+        // The staff key also unlocks the room/ledger sync channel; the sync
+        // service reconnects by itself when the key changes (onStaffKeyChange).
     }, []);
 
     const handleForgetWhatsAppKey = useCallback(() => {
@@ -468,22 +554,16 @@ export default function App() {
                 return;
             }
 
-            if (data.type === 'FULL_SYNC' && isRoomArray(data.rooms)) {
-                // A device still on an older build can answer with the old
-                // invented sample numbers (101, 102 …); don't let it overwrite
-                // the current working model. Imported room lists always apply.
-                const incomingSource = data.meta && data.meta.source === 'imported' ? 'imported' : 'model';
-                if (isStaleModel({ source: incomingSource, rooms: data.rooms })) return;
-
+            if (data.type === 'FULL_SYNC' && data.meta?.source === 'imported' && isRoomArray(data.rooms)) {
                 // Room by room, the newer change wins; an import or reset from
                 // another device (newer generation) replaces the list.
                 const current = inventoryRef.current;
-                const meta = data.meta && typeof data.meta === 'object' ? {
-                    source: incomingSource,
+                const meta = {
+                    source: 'imported',
                     importedAt: Number.isFinite(Number(data.meta.importedAt)) ? Number(data.meta.importedAt) : null,
                     fileName: typeof data.meta.fileName === 'string' ? data.meta.fileName.slice(0, 120) : null,
                     generation: Number(data.meta.generation) || 0
-                } : { source: incomingSource };
+                };
                 const next = mergeInventory(current, data.rooms, meta);
                 if (next === current) return;
                 inventoryRef.current = next;
@@ -653,7 +733,6 @@ export default function App() {
                 setIsEarlyCheckinOpen(false);
                 setIsKeycardSleeveOpen(false);
                 setIsRoomListOpen(false);
-                setIsResetConfirmOpen(false);
                 setIsMemoModalOpen(false);
                 setIsAddRoomOpen(false);
                 setQcModalRoomId(null);
@@ -758,6 +837,8 @@ export default function App() {
         applyReservations(updateKeyRequest(reservationsRef.current, id, etaMinutes));
     };
 
+    const closeCheckIn = useCallback(() => setCheckInDraft({ open: false, roomId: null }), []);
+
     const handleNewReservation = () => setReservationDraft({ open: true, reservation: null });
     const handleEditReservation = (reservation) => setReservationDraft({ open: true, reservation });
     const closeReservationModal = () => setReservationDraft({ open: false, reservation: null });
@@ -805,13 +886,55 @@ export default function App() {
         showToast(`${reservation.guestName} ${dict.resCheckedIn} — ${dict.suiteLabel} ${reservation.roomId}`, 'fa-key text-emerald-400');
     };
 
+    // QUICK CHECK-IN: a walk-in (or an arrival with no reservation on file)
+    // becomes a checked-in reservation, the suite turns occupied, and the stay
+    // is posted to the suite's folio so the desk knows what to collect.
+    const handleQuickCheckIn = (details) => {
+        const target = roomsRef.current.find(r => r.id === details.room.id);
+        if (!target || target.status !== 'clean' || findOpenReservationForRoom(reservationsRef.current, target.id)) {
+            return dict.resRoomNotReady;
+        }
+        const fields = walkInReservationFields(details);
+        const error = validateReservation(reservationsRef.current, fields, roomsRef.current, null);
+        if (error) return dict[error] || error;
+
+        const created = createReservation(reservationsRef.current, fields);
+        const newest = created.find(r => !reservationsRef.current.some(old => old.id === r.id));
+        applyReservations(newest ? checkInReservation(created, newest.id) : created);
+
+        const quote = quoteStay(details);
+        if (details.payment !== 'prepaid' && quote.total > 0) {
+            let next = recordCharge(ledgerRef.current, target.id, {
+                label: quote.planLabel
+                    ? `Room · ${quote.planLabel} (${quote.nights} nights)`
+                    : `Room · ${quote.nights} night${quote.nights === 1 ? '' : 's'} × $${quote.rate.toFixed(2)}`,
+                amount: quote.roomTotal,
+                guest: fields.guestName
+            });
+            if (quote.tax > 0) {
+                next = recordCharge(next, target.id, { label: 'Hotel occupancy tax (17%)', amount: quote.tax, guest: fields.guestName });
+            }
+            applyLedger(next);
+        }
+
+        persistRooms(roomsRef.current.map(r => (
+            r.id === target.id ? { ...r, status: 'occupied', cleaningStartedAt: null, signedInAt: null } : r
+        )), true);
+        playChime(659.25, 0.3);
+        showToast(
+            `${fields.guestName} ${dict.resCheckedIn} — ${dict.suiteLabel} ${target.id}${quote.dueAtDesk > 0 ? ` · $${quote.dueAtDesk.toFixed(2)} due` : ''}`,
+            'fa-key text-emerald-400'
+        );
+        return null;
+    };
+
     const handleCheckOutReservation = (reservation) => {
         reservation = reservationsRef.current.find(entry => entry.id === reservation.id);
         if (!reservation || reservation.status !== 'checked-in') return;
-        applyReservations(checkOutReservation(reservationsRef.current, reservation.id));
-        if (reservation.roomId && rooms.some(r => r.id === reservation.roomId)) {
+        if (reservation.roomId && roomsRef.current.some(room => room.id === reservation.roomId)) {
             handleCheckout(reservation.roomId, reservation.guestName);
         } else {
+            applyReservations(checkOutReservation(reservationsRef.current, reservation.id));
             showToast(`${reservation.guestName} ${dict.resCheckedOut}`, 'fa-right-from-bracket text-blue-400');
         }
     };
@@ -897,11 +1020,7 @@ export default function App() {
 
     const handleWalkInMatch = () => {
         setActiveView('desk');
-        setCurrentFloor('ALL');
-        setCurrentWing('ALL');
-        setSearchQuery('');
         setCurrentStatusFilter('clean');
-        showToast("Showing all rooms ready for immediate check-in!", "fa-key text-emerald-400");
     };
 
     const handleResetFilters = () => {
@@ -945,22 +1064,70 @@ export default function App() {
         showToast(`Loaded ${importedRooms.length} suites from ${sourceName}`, 'fa-file-import text-emerald-400');
     };
 
-    // Native window.confirm is blocked in some embedded and kiosk browsers, and
-    // it is the one destructive action here, so it gets a real dialog.
-    const openResetConfirm = () => setIsResetConfirmOpen(true);
-
-    const handleConfirmResetModel = () => {
-        applyInventory(createModelInventory());
-        setIsRoomListOpen(false);
-        setIsResetConfirmOpen(false);
-        showToast(dict.toastModelRestored, 'fa-rotate-left text-amber-400');
-    };
-
     const handleAddRoom = (newRoom) => {
         const updated = [...rooms, newRoom].sort((a, b) => a.id - b.id);
-        persistRooms(updated, true);
+        if (inventory.source === 'imported') {
+            persistRooms(updated, true);
+        } else {
+            handleImportRoomList(updated, 'Front desk entry');
+        }
         playChime(659.25, 0.25);
         showToast(`Room ${newRoom.id} added to inventory!`, 'fa-circle-plus text-amber-500');
+    };
+
+    // Adds the 50 OYO garage rooms (101–510) next to the Sage Rd suites without
+    // touching any room already on the list. Safe to run twice.
+    const oyoRoomsMissing = useMemo(() => addMissingRooms(rooms, createOyoGarageRooms()).added, [rooms]);
+    const handleAddOyoRooms = () => {
+        const { rooms: updated, added } = addMissingRooms(rooms, createOyoGarageRooms());
+        if (!added) return;
+        if (inventory.source === 'imported') {
+            persistRooms(updated, true);
+        } else {
+            handleImportRoomList(updated, 'OYO garage rooms');
+        }
+        setIsRoomListOpen(false);
+        playChime(659.25, 0.25);
+        showToast(`Added ${added} OYO garage rooms (101–510)`, 'fa-circle-plus text-amber-500');
+    };
+
+    // Adds the 32 Sage Rd suites (1–32, in the desk's three sections 9–16,
+    // 1–8, 17–32) ahead of the OYO rooms. Rooms already on the list are left
+    // as they are. Safe to run twice.
+    const sageRoomsMissing = useMemo(() => addMissingRooms(rooms, createSageSuites()).added, [rooms]);
+    const handleAddSageRooms = () => {
+        const { rooms: updated, added } = addMissingRooms(rooms, createSageSuites(), { prepend: true });
+        if (!added) return;
+        if (inventory.source === 'imported') {
+            persistRooms(updated, true);
+        } else {
+            handleImportRoomList(updated, 'Sage Rd suites');
+        }
+        setIsRoomListOpen(false);
+        playChime(659.25, 0.25);
+        showToast(`Added ${added} Sage Rd suites (1–32)`, 'fa-circle-plus text-amber-500');
+    };
+
+    // Room moves (either property, or across). Kept in 3101's own records:
+    // the reservation's transfer history and both folios. Nothing goes to OYO.
+    const [moveRoomId, setMoveRoomId] = useState(null);
+    const closeMove = useCallback(() => setMoveRoomId(null), []);
+    const handleMoveGuest = ({ fromId, toId, reason, note }) => {
+        const out = transferGuest({
+            rooms: roomsRef.current,
+            reservations: reservationsRef.current,
+            ledger: ledgerRef.current,
+            fromId, toId, reason, note
+        });
+        if (out.error) return out;
+        persistRooms(out.rooms, true);
+        applyReservations(out.reservations);
+        applyLedger(out.ledger);
+        setMoveRoomId(null);
+        setEditModalRoomId(null);
+        playChime(659.25, 0.25);
+        showToast(`${out.guest || 'Guest'} moved — room ${fromId} → ${toId}`, 'fa-right-left text-emerald-400');
+        return out;
     };
 
     const handleChangeStatusDirect = (roomId, newStatus) => {
@@ -1024,6 +1191,7 @@ export default function App() {
         });
 
         if (contactChannel) {
+            setTickets(prev => openOrDispatchForRoom(prev, { roomId, issue: newNotes, channel: contactChannel }));
             const message = currentLang === 'es'
                 ? `Habitación ${roomId} en mantenimiento. Revisa y envía el mensaje.`
                 : `Room ${roomId} marked Maintenance. Review and send the message.`;
@@ -1112,8 +1280,11 @@ export default function App() {
     };
 
     const handleCheckout = (roomId, guestName) => {
-        const target = rooms.find(r => r.id === roomId);
-        if (!target) return;
+        const target = roomsRef.current.find(r => r.id === roomId);
+        if (target?.status !== 'occupied') {
+            showToast(currentLang === 'es' ? 'La habitación ya no está ocupada.' : 'This room is no longer occupied.', 'fa-circle-info text-amber-400');
+            return;
+        }
 
         // A direct reservation checking out here IS that reservation ending —
         // close it too so staff never have to repeat the action in Reservations.
@@ -1128,16 +1299,16 @@ export default function App() {
             roomId: target.id,
             roomType: target.type,
             floor: target.floor,
-            guestName: guestName || '',
+            guestName: guestName || openReservation?.guestName || '',
             timestamp: Date.now()
         };
         const updatedLog = appendCheckout(entry);
         setCheckoutLog([...updatedLog]);
 
-        // Flip room to dirty and clear notes
-        const updated = rooms.map(r => {
+        // Keep room notes available for the housekeeping handoff.
+        const updated = roomsRef.current.map(r => {
             if (r.id === roomId) {
-                return { ...r, status: 'dirty', notes: '', cleaningStartedAt: null, signedInAt: null };
+                return { ...r, status: 'dirty', cleaningStartedAt: null, signedInAt: null };
             }
             return r;
         });
@@ -1148,7 +1319,7 @@ export default function App() {
             type: 'ROOM_UPDATE',
             roomId: target.id,
             status: 'dirty',
-            notes: '',
+            notes: target.notes,
             cleaningStartedAt: null,
             updatedAt: stampOf(stamped, target.id)
         });
@@ -1160,7 +1331,7 @@ export default function App() {
 
         playChime(523.25, 0.2);
         showToast(
-            `Room ${roomId} checked out${guestName ? ` — ${guestName}` : ''}. Queued for housekeeping.`,
+            `Room ${roomId} checked out${entry.guestName ? ` — ${entry.guestName}` : ''}. Queued for housekeeping.`,
             'fa-right-from-bracket text-blue-400'
         );
     };
@@ -1178,17 +1349,25 @@ export default function App() {
     };
 
     // 6. FILTER LOGIC
+    const propertyCounts = useMemo(() => countByProperty(rooms), [rooms]);
+    const activeProperty = currentProperty !== 'ALL' && propertyCounts[currentProperty] > 0 ? currentProperty : 'ALL';
+
+    const propertyRooms = useMemo(
+        () => (activeProperty === 'ALL' ? rooms : rooms.filter(r => propertyOf(r) === activeProperty)),
+        [rooms, activeProperty]
+    );
+
     const floors = useMemo(() => {
-        const unique = [...new Set(rooms.map(r => String(r.floor)))];
+        const unique = [...new Set(propertyRooms.map(r => String(r.floor)))];
         return unique.sort((a, b) => Number(a) - Number(b));
-    }, [rooms]);
+    }, [propertyRooms]);
 
     const wings = useMemo(() => {
-        return [...new Set(rooms.map(r => r.wing).filter(Boolean))].sort();
-    }, [rooms]);
+        return [...new Set(propertyRooms.map(r => r.wing).filter(Boolean))].sort();
+    }, [propertyRooms]);
 
     const filteredRooms = useMemo(() => {
-        return rooms.filter(r => {
+        return propertyRooms.filter(r => {
             const matchFloor = currentFloor === 'ALL' || String(r.floor) === String(currentFloor);
             const matchWing = currentWing === 'ALL' || r.wing === currentWing;
             const matchStatus = currentStatusFilter === 'ALL' ||
@@ -1197,11 +1376,12 @@ export default function App() {
             const matchSearch = !query ||
                 String(r.id).includes(query) ||
                 (r.notes && r.notes.toLowerCase().includes(query)) ||
+                (r.wing && r.wing.toLowerCase().includes(query)) ||
                 r.type.toLowerCase().includes(query);
 
             return matchFloor && matchWing && matchStatus && matchSearch;
         });
-    }, [rooms, currentFloor, currentWing, currentStatusFilter, searchQuery]);
+    }, [propertyRooms, currentFloor, currentWing, currentStatusFilter, searchQuery]);
 
     const activeQcRoom = useMemo(() => rooms.find(r => r.id === qcModalRoomId), [rooms, qcModalRoomId]);
     const activeEditRoom = useMemo(() => rooms.find(r => r.id === editModalRoomId), [rooms, editModalRoomId]);
@@ -1217,7 +1397,12 @@ export default function App() {
     );
 
     return (
-        <div className="app-shell flex min-h-screen bg-shell-950 font-sans text-fg-2 antialiased">
+        <div className="app-shell relative isolate flex min-h-screen bg-shell-950 font-sans text-fg-2 antialiased">
+            {/* Faint, blurred photo of the property behind the whole shell. Panels
+                stay opaque, so it only shows in the gaps and never under text. */}
+            <div aria-hidden="true" className="app-backdrop pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+                <img src={backdropPhoto} alt="" decoding="async" className="h-full w-full scale-110 object-cover blur-md" />
+            </div>
             {/* Keyboard users skip the shell chrome */}
             <a
                 href="#main-content"
@@ -1239,6 +1424,7 @@ export default function App() {
                 onOpenShiftReport={() => setIsShiftReportOpen(true)}
                 onOpenRoomList={() => setIsRoomListOpen(true)}
                 onOpenFlyers={() => setIsFlyersOpen(true)}
+                onOpenDeviceSetup={whatsappConfigured ? () => setIsDeviceSetupOpen(true) : undefined}
                 unreadMessages={unreadMessages}
             />
 
@@ -1249,8 +1435,6 @@ export default function App() {
                     dict={dict}
                     currentLang={currentLang}
                     toggleLanguage={handleToggleLanguage}
-                    searchQuery={searchQuery}
-                    setSearchQuery={setSearchQuery}
                     cloudStatus={cloudStatus}
                     forceCloudResync={handleForceResync}
                     onOpenRoomList={() => setIsRoomListOpen(true)}
@@ -1261,13 +1445,10 @@ export default function App() {
                 <div className="mx-auto flex w-full max-w-[1600px] flex-1 items-start gap-4 px-3 py-3.5 sm:px-4 xl:px-5">
                     <div className="min-w-0 flex-1 space-y-3.5">
                         {activeView === 'desk' && (
-                            <HeroBanner
-                                dict={dict}
-                                activeView={activeView}
-                                roomCount={rooms.length}
-                                cloudStatus={cloudStatus}
-                            />
+                            <HeroBanner dict={dict} currentLang={currentLang} />
                         )}
+
+                        {activeView === 'desk' && <BuiltForSageCard />}
 
                         {activeView === 'desk' && (
                             <StatsBar
@@ -1289,7 +1470,6 @@ export default function App() {
                             <InventoryNotice
                                 inventory={inventory}
                                 onOpenImport={() => setIsRoomListOpen(true)}
-                                onResetModel={openResetConfirm}
                                 dict={dict}
                             />
                         )}
@@ -1302,14 +1482,31 @@ export default function App() {
                                 currentWing={currentWing}
                                 setWing={setCurrentWing}
                                 wings={wings}
+                                currentProperty={activeProperty}
+                                setProperty={setCurrentProperty}
+                                propertyCounts={propertyCounts}
                                 currentStatusFilter={currentStatusFilter}
                                 resetFilters={handleResetFilters}
                                 onWalkInMatch={handleWalkInMatch}
                                 onOpenAddRoom={() => setIsAddRoomOpen(true)}
-                                onResetDemo={openResetConfirm}
-                                rooms={rooms}
+                                onOpenQuickCheckIn={() => setCheckInDraft({ open: true, roomId: null })}
+                                rooms={propertyRooms}
+                                searchQuery={searchQuery}
+                                onSearch={setSearchQuery}
+                                roomLayout={roomLayout}
+                                onRoomLayout={setRoomLayout}
+                                currentLang={currentLang}
                                 dict={dict}
                             />
+                        )}
+
+                        {activeView === 'desk' && (
+                            <CheckoutLog log={checkoutLog} rooms={rooms} currentLang={currentLang} onClear={handleClearCheckoutLog} />
+                        )}
+
+                        {/* OYO → Sage Rd moves: documented on the Sage side, not shown in the OYO view */}
+                        {activeView === 'desk' && activeProperty !== 'oyo' && (
+                            <SageMoveLog ledger={ledger} currentLang={currentLang} />
                         )}
 
                         {/* MAIN CONTENT AREA */}
@@ -1317,20 +1514,21 @@ export default function App() {
                             {activeView === 'desk' && (
                                 filteredRooms.length > 0 ? (
                                     <>
-                                        <div className="mb-3">
+                                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                                            <h2 className="text-xl font-extrabold tracking-tight text-fg">{currentLang === 'es' ? 'Inventario de habitaciones' : 'Room inventory'}</h2>
+                                            <span role="status" className="text-[11.5px] font-semibold text-fg-muted">
+                                                {filteredRooms.length} / {propertyRooms.length} {currentLang === 'es' ? 'habitaciones' : 'rooms shown'}
+                                            </span>
+                                        </div>
+                                        {roomLayout === 'board' ? (
                                             <DeskBoard
                                                 rooms={filteredRooms}
                                                 ledger={ledger}
                                                 onOpenEdit={(id) => setEditModalRoomId(id)}
                                             />
-                                        </div>
-                                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                                            <h2 className="text-[15px] font-bold text-fg">Room inventory</h2>
-                                            <span role="status" className="text-[11.5px] font-semibold text-fg-muted">
-                                                {filteredRooms.length} / {rooms.length} {currentLang === 'es' ? 'habitaciones' : 'rooms shown'}
-                                            </span>
-                                        </div>
+                                        ) : (
                                         <DeskView
+                                            layout={roomLayout}
                                             rooms={filteredRooms}
                                             currentLang={currentLang}
                                             dict={dict}
@@ -1338,13 +1536,10 @@ export default function App() {
                                             onOpenQc={(id) => setQcModalRoomId(id)}
                                             onOpenEdit={(id) => setEditModalRoomId(id)}
                                             onCheckout={handleCheckout}
+                                            onQuickCheckIn={(roomId) => setCheckInDraft({ open: true, roomId })}
+                                            reservations={reservations}
                                         />
-                                        <div className="mt-4">
-                                            <CheckoutLog
-                                                log={checkoutLog}
-                                                onClear={handleClearCheckoutLog}
-                                            />
-                                        </div>
+                                        )}
                                     </>
                                 ) : (
                                     <div className="rounded-xl border border-dashed border-fg/15 bg-shell-850 px-6 py-14 text-center">
@@ -1357,10 +1552,17 @@ export default function App() {
                                         </p>
                                         <button
                                             type="button"
-                                            onClick={handleResetFilters}
+                                            onClick={() => {
+                                                handleResetFilters();
+                                                if (currentStatusFilter === 'clean' && (currentFloor !== 'ALL' || currentWing !== 'ALL' || searchQuery)) {
+                                                    setCurrentStatusFilter('clean');
+                                                }
+                                            }}
                                             className="mt-4 cursor-pointer rounded-lg bg-brand-600 px-4 py-2 text-[11.5px] font-bold text-white transition hover:bg-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
                                         >
-                                            {dict.showAllSuites}
+                                            {currentStatusFilter === 'clean' && (currentFloor !== 'ALL' || currentWing !== 'ALL' || searchQuery)
+                                                ? (currentLang === 'es' ? 'Buscar en todos los pisos' : 'Search all floors')
+                                                : dict.showAllSuites}
                                         </button>
                                     </div>
                                 )
@@ -1418,6 +1620,34 @@ export default function App() {
                                 />
                             )}
 
+                            {activeView === 'maintenance' && (
+                                <MaintenanceView
+                                    rooms={rooms}
+                                    tickets={tickets}
+                                    onOpen={(fields) => {
+                                        setTickets(prev => openTicket(prev, fields));
+                                        showToast('Repair logged', 'fa-screwdriver-wrench text-amber-400');
+                                    }}
+                                    onDispatch={(id) => setTickets(prev => markDispatched(prev, id))}
+                                    onResolve={(id, fields) => {
+                                        setTickets(prev => resolveTicket(prev, id, fields));
+                                        showToast('Repair marked fixed');
+                                    }}
+                                />
+                            )}
+
+                            {activeView === 'reports' && (
+                                <ReportsView
+                                    reservations={reservations}
+                                    ledger={ledger}
+                                    deposits={deposits}
+                                    onRecordDeposit={(kind, key, amount, ref) => {
+                                        setDeposits(prev => recordDeposit(prev, kind, key, { amount, ref }));
+                                        showToast('Deposit saved');
+                                    }}
+                                />
+                            )}
+
                             {activeView === 'ledger' && (
                                 <CashLedgerView
                                     rooms={rooms}
@@ -1445,9 +1675,34 @@ export default function App() {
                             <TenantStatementModal
                                 isOpen={Boolean(statementRoomId)}
                                 statement={guestStatement}
+                                portalStatement={statementRoom ? buildStatement({
+                                    roomId: statementRoom.id,
+                                    room: statementRoom,
+                                    folio: getFolio(ledger, statementRoom.id),
+                                    itemLimit: Infinity
+                                }) : null}
                                 room={statementRoom}
                                 onClose={() => setStatementRoomId(null)}
                                 showToast={showToast}
+                            />
+
+                            {activeView === 'copilot' && (
+                                <DeskCopilotView
+                                    rooms={rooms}
+                                    reservations={reservations}
+                                    currentLang={currentLang}
+                                    onOpenStaffKey={() => setIsStaffKeyOpen(true)}
+                                />
+                            )}
+
+                            <CheckInModal
+                                isOpen={checkInDraft.open}
+                                rooms={rooms}
+                                preselectRoomId={checkInDraft.roomId}
+                                currentLang={currentLang}
+                                dict={dict}
+                                onClose={closeCheckIn}
+                                onSubmit={handleQuickCheckIn}
                             />
 
                             <ReservationModal
@@ -1461,7 +1716,7 @@ export default function App() {
                         </main>
                     </div>
 
-                    {activeView !== 'audit' && activeView !== 'housekeeping' && activeView !== 'messages' && (
+                    {!['audit', 'housekeeping', 'messages', 'maintenance', 'reports', 'copilot'].includes(activeView) && (
                         <RightRail
                             dict={dict}
                             rooms={rooms}
@@ -1474,6 +1729,7 @@ export default function App() {
                             onOpenShiftReport={() => setIsShiftReportOpen(true)}
                             onOpenAddRoom={() => setIsAddRoomOpen(true)}
                             onOpenFlyers={() => setIsFlyersOpen(true)}
+                        onOpenDeviceSetup={whatsappConfigured ? () => setIsDeviceSetupOpen(true) : undefined}
                             onResolveGuestRequest={handleResolveGuestRequest}
                         />
                     )}
@@ -1501,6 +1757,14 @@ export default function App() {
                 todayEarlyFees={todayEarlyFees}
                 ledger={ledger}
                 onCopy={showToast}
+            />
+
+            <DeviceSetupModal
+                isOpen={isDeviceSetupOpen}
+                hasKey={Boolean(whatsappKey)}
+                currentLang={currentLang}
+                onClose={closeDeviceSetup}
+                onNeedKey={() => { setIsDeviceSetupOpen(false); setIsStaffKeyOpen(true); }}
             />
 
             <StaffKeyModal
@@ -1545,7 +1809,19 @@ export default function App() {
                 room={activeEditRoom}
                 onClose={() => setEditModalRoomId(null)}
                 onSave={handleSaveEdit}
+                onMoveGuest={(id) => setMoveRoomId(id)}
                 currentLang={currentLang}
+            />
+
+            <MoveGuestModal
+                isOpen={moveRoomId != null}
+                fromRoom={rooms.find(r => r.id === moveRoomId)}
+                rooms={rooms}
+                ledger={ledger}
+                guestName={(reservations.find(r => r.roomId === moveRoomId && r.status === 'checked-in')?.guestName) || getFolio(ledger, moveRoomId).guest}
+                currentLang={currentLang}
+                onClose={closeMove}
+                onMove={handleMoveGuest}
             />
 
             <RoomListModal
@@ -1553,7 +1829,10 @@ export default function App() {
                 onClose={() => setIsRoomListOpen(false)}
                 inventory={inventory}
                 onImport={handleImportRoomList}
-                onResetModel={openResetConfirm}
+                oyoRoomsMissing={oyoRoomsMissing}
+                onAddOyoRooms={handleAddOyoRooms}
+                sageRoomsMissing={sageRoomsMissing}
+                onAddSageRooms={handleAddSageRooms}
             />
 
             <HousekeepingRequestFlyers
@@ -1570,69 +1849,6 @@ export default function App() {
                 existingRoomIds={rooms.map(r => r.id)}
                 existingFloors={rooms.map(r => r.floor)}
             />
-
-            {isResetConfirmOpen && (
-                <div
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="reset-confirm-title"
-                    aria-describedby="reset-confirm-description"
-                    className="animate-fadeIn fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
-                    onClick={(e) => { if (e.target === e.currentTarget) setIsResetConfirmOpen(false); }}
-                >
-                    <div className="animate-scaleIn w-full max-w-md overflow-hidden rounded-xl border border-ink-900/[0.08] bg-white shadow-panel">
-                        <div className="flex items-start justify-between gap-3 border-b border-ink-900/[0.07] px-6 pb-4 pt-5">
-                            <div className="flex items-start gap-3">
-                                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-bone-100 text-lg text-brass-600">
-                                    <i className="fa-solid fa-rotate-left"></i>
-                                </div>
-                                <div>
-                                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-fg-subtle">
-                                        {dict.resetDialogEyebrow}
-                                    </p>
-                                    <h3 id="reset-confirm-title" className="mt-1 font-display text-[21px] leading-none text-ink-900">
-                                        {dict.resetDialogTitle}
-                                    </h3>
-                                </div>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setIsResetConfirmOpen(false)}
-                                aria-label={dict.resetDialogClose}
-                                className="flex-shrink-0 cursor-pointer rounded-md p-1.5 text-fg-subtle transition hover:bg-ink-900/[0.04] hover:text-ink-900 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brass-500/60"
-                            >
-                                <i className="fa-solid fa-xmark text-[13px]"></i>
-                            </button>
-                        </div>
-
-                        <div className="px-6 py-4">
-                            <p id="reset-confirm-description" className="text-[12px] leading-relaxed text-stone-600">
-                                {inventory.source === 'imported'
-                                    ? dict.resetDialogDescImported
-                                    : dict.resetDialogDescModel}
-                            </p>
-                        </div>
-
-                        <div className="flex items-center justify-end gap-2 border-t border-ink-900/[0.07] bg-bone-50 px-6 py-3">
-                            <button
-                                type="button"
-                                autoFocus
-                                onClick={() => setIsResetConfirmOpen(false)}
-                                className="cursor-pointer rounded-md border border-ink-900/[0.1] bg-white px-4 py-2 text-[11px] font-semibold text-stone-600 transition hover:border-ink-900/[0.18] hover:bg-bone-100 hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass-400/60"
-                            >
-                                {dict.resetDialogCancel}
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleConfirmResetModel}
-                                className="cursor-pointer rounded-md bg-ink-900 px-4 py-2 text-[11px] font-semibold text-white transition hover:bg-ink-950 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brass-400/60"
-                            >
-                                {dict.resetDialogConfirm}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
 
             {/* FLOATING TOAST NOTIFICATION */}
             <Toast toast={toast} />

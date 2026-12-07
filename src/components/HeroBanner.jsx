@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { PROPERTY, LOCATION_LINE } from '../constants/brand';
-import hotelFrontDeskParc from '../assets/hotel-front-desk-parc.jpg';
-
-export default function HeroBanner({ dict, activeView, roomCount, cloudStatus }) {
+import frontDesk from '../assets/front-desk-interior.jpg';
+import { LOCATION_LINE } from '../constants/brand';
+export default function HeroBanner({ dict, currentLang }) {
     const [now, setNow] = useState(() => new Date());
 
     // Minute resolution is all the banner shows, so tick on the minute boundary
@@ -19,54 +18,37 @@ export default function HeroBanner({ dict, activeView, roomCount, cloudStatus })
         return () => clearTimeout(timer);
     }, []);
 
-    const title =
-        activeView === 'housekeeping' ? dict.housekeepingTab
-            : activeView === 'audit' ? dict.auditTab
-                : dict.frontDeskTab;
+    const clock = {
+        timeZone: 'America/Chicago',
+        hour: 'numeric',
+        minute: '2-digit'
+    };
+    const locale = currentLang === 'es' ? 'es-US' : 'en-US';
 
     return (
-        // A photo, so it stays dark in both themes — same convention as the
-        // Housekeeping and Audit hero banners.
-        <section className="theme-dark-scope relative overflow-hidden rounded-xl border border-fg/10 shadow-xl">
-            <div
-                className="absolute inset-0 bg-cover bg-center filter brightness-[0.55] contrast-[1.05]"
-                style={{ backgroundImage: `url(${hotelFrontDeskParc})` }}
+        // The reception desk itself (counter and OYO sign); the scrim keeps it
+        // dark so the white heading reads.
+        <section className="theme-dark-scope relative overflow-hidden rounded-xl border border-fg/10 shadow-lg">
+            <img
+                src={frontDesk}
+                alt=""
                 aria-hidden="true"
-            ></div>
-            <div className="absolute inset-0 bg-gradient-to-r from-shell-950 via-shell-950/80 to-shell-950/35" aria-hidden="true"></div>
-
-            <div className="relative z-10 flex flex-wrap items-end justify-between gap-4 p-5 sm:p-6">
+                decoding="async"
+                className="absolute inset-0 h-full w-full object-cover object-[center_62%]"
+            />
+            <div className="hero-scrim absolute inset-0" aria-hidden="true"></div>
+            <div className="relative flex min-h-[132px] flex-wrap items-end justify-between gap-3 px-5 pb-4 pt-10 sm:min-h-[150px] sm:px-6">
                 <div>
-                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-300">3101 Sage &middot; Operations</p>
-                    <h1 className="mt-1.5 font-display text-[28px] leading-none text-fg sm:text-[32px]">{title}</h1>
-                    <p className="mt-2 text-xs font-medium text-fg-3">
-                        {roomCount} suites <span aria-hidden="true">&middot;</span>{' '}
-                        <span className={cloudStatus.connected ? 'text-emerald-400' : 'text-amber-300'}>
-                            {cloudStatus.connected ? 'Live status' : 'Reconnecting'}
-                        </span>
+                    <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-fg-3">
+                        <i className="fa-solid fa-location-dot text-[10px]" aria-hidden="true"></i>
+                        {LOCATION_LINE}
                     </p>
+                    <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-fg sm:text-4xl">{dict.frontDeskTab}</h1>
                 </div>
-
-                <div className="flex items-center gap-3">
-                    <div className="text-right">
-                        <p className="font-display text-xl leading-none tabular-nums text-fg">
-                            {now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                        </p>
-                        <p className="mt-1.5 text-[11px] font-medium text-fg-3">
-                            {now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
-                        </p>
-                    </div>
-                    <div className="hidden items-center gap-2.5 rounded-xl border border-fg/15 bg-black/40 px-3.5 py-2.5 backdrop-blur-md sm:flex">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-600 shadow-lg shadow-brand-600/30">
-                            <span className="font-black text-[11px] tracking-wider text-fg">OYO</span>
-                        </div>
-                        <div>
-                            <div className="text-[9.5px] font-semibold uppercase tracking-wider text-fg-muted">Property #{PROPERTY.oyoId}</div>
-                            <div className="text-[11.5px] font-bold text-fg">{PROPERTY.shortName}</div>
-                            <div className="text-[10.5px] font-medium text-fg-muted">{LOCATION_LINE}</div>
-                        </div>
-                    </div>
-                </div>
+                <time dateTime={now.toISOString()} className="rounded-lg border border-white/15 bg-black/35 px-3 py-1.5 text-sm font-medium text-fg-3 backdrop-blur-sm">
+                    {now.toLocaleDateString(locale, { timeZone: clock.timeZone, weekday: 'short', month: 'short', day: 'numeric' })}
+                    <span className="ml-2 font-bold tabular-nums text-fg">{now.toLocaleTimeString(locale, clock)}</span>
+                </time>
             </div>
         </section>
     );

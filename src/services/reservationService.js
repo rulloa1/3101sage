@@ -1,3 +1,5 @@
+import { normaliseTransfers } from './transferService.js';
+
 // DIRECT RESERVATIONS
 // Bookings the property controls itself, independent of OYO. Every entry
 // carries a `source` so that when real OYO extranet sync exists, synced
@@ -7,7 +9,25 @@
 
 const STORAGE_KEY = 'sage_reservations_v1';
 
-export const SOURCES = ['direct', 'oyo'];
+// Where a booking came from. Direct-type sources pay no commission; the rest
+// are booking sites (OTAs) whose bookings staff copy in from the channel
+// manager or extranet until a channel-manager sync exists.
+export const SOURCES = ['direct', 'phone', 'walk-in', 'corporate', 'booking', 'expedia', 'airbnb', 'google', 'oyo'];
+export const SOURCE_LABELS = {
+    direct: 'Direct (website)',
+    phone: 'Phone',
+    'walk-in': 'Walk-in',
+    corporate: 'Corporate account',
+    booking: 'Booking.com',
+    expedia: 'Expedia',
+    airbnb: 'Airbnb',
+    google: 'Google',
+    oyo: 'OYO'
+};
+export const DIRECT_SOURCES = ['direct', 'phone', 'walk-in', 'corporate'];
+export function isDirectSource(source) {
+    return DIRECT_SOURCES.includes(source);
+}
 export const STATUSES = ['upcoming', 'checked-in', 'checked-out', 'cancelled'];
 export const CHANNELS = ['staff', 'voice', 'whatsapp'];
 
@@ -33,7 +53,9 @@ export function emptyReservation() {
         waitingForKeyAt: null,
         keyEtaMinutes: null,
         checkedInAt: null,
-        checkedOutAt: null
+        checkedOutAt: null,
+        // Room moves, kept for 3101's own records only (see transferService).
+        transfers: []
     };
 }
 
@@ -58,7 +80,8 @@ function normalise(raw) {
         keyEtaMinutes: Number.isInteger(raw.keyEtaMinutes) && raw.keyEtaMinutes >= 0 && raw.keyEtaMinutes <= 1440
             ? raw.keyEtaMinutes : null,
         checkedInAt: raw.checkedInAt ? Number(raw.checkedInAt) : null,
-        checkedOutAt: raw.checkedOutAt ? Number(raw.checkedOutAt) : null
+        checkedOutAt: raw.checkedOutAt ? Number(raw.checkedOutAt) : null,
+        transfers: normaliseTransfers(raw.transfers)
     };
 }
 
@@ -151,7 +174,7 @@ export function isToday(dateStr) {
 
 // Merges reservations an AI agent (voice or WhatsApp) booked, fetched from
 // its Worker, into the local list without duplicating ones already synced
-// in via ntfy.
+// in over the live sync relay.
 export function mergeAgentReservations(list, agentReservations) {
     const known = new Set(list.map(r => r.id));
     const toAdd = agentReservations.map(normalise).filter(r => r && !known.has(r.id));
@@ -171,4 +194,34 @@ export function groupReservations(list) {
         checkedOut: list.filter(r => r.status === 'checked-out'),
         cancelled: list.filter(r => r.status === 'cancelled')
     };
+}
+
+// ---- Availability ------------------------------------------------------------
+
+function addDaysISO(iso, days) {
+    const date = new Date(`${iso}T00:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+}
+
+export function nightsBetween(checkIn, checkOut) {
+    const a = Date.parse(`${checkIn}T00:00:00Z`);
+    const b = Date.parse(`${checkOut}T00:00:00Z`);
+    if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a) return 0;
+    return Math.round((b - a) / 86400000);
+}
+
+// A rooms x nights grid of who holds each room each night, so the desk can see
+// open nights before taking a phone booking or copying one in from a booking
+// site. Unassigned bookings are counted per night so they are not forgotten.
+export function availabilityGrid(list, rooms, startISO = todayISO(), days = 14) {
+    const dates = Array.from({ length: days }, (_, i) => addDaysISO(startISO, i));
+    const live = list.filter(r => ['upcoming', 'checked-in'].includes(r.status));
+    const rows = rooms.map(room => ({
+        room,
+        nights: dates.map(date => live.find(r => r.roomId === room.id && r.checkIn <= date && date < r.checkOut) || null)
+    }));
+    const unassigned = dates.map(date => live.filter(r => r.roomId == null && r.checkIn <= date && date < r.checkOut).length);
+    const free = dates.map((_, i) => rows.filter(row => !row.nights[i] && !['maintenance'].includes(row.room.status)).length - unassigned[i]);
+    return { dates, rows, unassigned, free };
 }

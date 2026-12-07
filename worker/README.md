@@ -157,3 +157,17 @@ Runs the Worker locally with `wrangler dev`. Put local-only values in `worker/.d
 (git-ignored), e.g. `STAFF_API_KEY=anything` and
 `ALLOWED_ORIGINS=http://localhost:5173`, and build the app with
 `VITE_WORKER_URL=http://127.0.0.1:8787` to point it there.
+
+## Guest dashboard
+
+Deploy the Worker with the KV binding and staff key described above, set
+`VITE_WORKER_URL` to the deployed Worker URL, and allow the dashboard origin in
+`ALLOWED_ORIGINS`.
+
+At the front desk, enter the staff key in Messages, then open the suite's guest
+statement. Create and privately share the guest dashboard link after checking
+the folio belongs to the current guest. The link expires after seven days.
+Creating a new link replaces the suite's current link and starts a new chat.
+Use Publish current balance after posting charges or payments. Open that same
+suite statement to read and reply to messages. Open pages poll for changes.
+KV is eventually consistent across locations, so updates can take time to appear.

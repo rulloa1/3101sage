@@ -30,12 +30,15 @@ export default {
           muted: 'rgb(var(--fg-muted) / <alpha-value>)',
           subtle: 'rgb(var(--fg-subtle) / <alpha-value>)',
         },
+        // Brand accent follows the brand mode (src/index.css): OYO red while
+        // the franchise is active, the warm Thirty-One Sage brown once
+        // VITE_BRAND_MODE=independent puts html.brand-independent on the page.
         brand: {
-          300: '#dbb3a5',
-          400: '#c69180',
-          500: '#ad7563',
-          600: '#895c4e',
-          700: '#714a40',
+          300: 'rgb(var(--brand-300) / <alpha-value>)',
+          400: 'rgb(var(--brand-400) / <alpha-value>)',
+          500: 'rgb(var(--brand-500) / <alpha-value>)',
+          600: 'rgb(var(--brand-600) / <alpha-value>)',
+          700: 'rgb(var(--brand-700) / <alpha-value>)',
         },
         navy: {
           800: '#1e293b',

@@ -9,4 +9,4 @@
 // and both the alert (/alert) and the durable sign-in (/signin) use it. The
 // dashboard then polls /signins, so a guest who scans while every board is
 // closed is still shown as signed in when one opens. See README.
-export const ARRIVAL_WORKER_URL = '';
+export const ARRIVAL_WORKER_URL = 'https://oyo-90631-arrival.royscompany.workers.dev';

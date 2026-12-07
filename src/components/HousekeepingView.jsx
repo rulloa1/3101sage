@@ -1,9 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { i18n } from '../constants/i18n';
-import { PROPERTY, LOCATION_LINE } from '../constants/brand';
+import { PROPERTY, LOCATION_LINE, BRAND } from '../constants/brand';
 import { todayCheckouts } from '../services/checkoutService';
-import hotelNightExterior from '../assets/hotel-night-exterior.jpg';
-import hotelSuite from '../assets/hotel-suite.jpg';
+import hotelNightExterior from '../assets/sage-entrance-night.jpg';
 
 const DEFAULT_STAFF = {
     101: 'Maria S.', 102: 'David K.', 103: 'John D.', 104: 'Unassigned', 105: 'Sarah P.',
@@ -49,7 +48,7 @@ export default function HousekeepingView({
 
     const [selectedFloor, setSelectedFloor] = useState('ALL');
     const [selectedWing, setSelectedWing] = useState('ALL');
-    const [priorityFilter, setPriorityFilter] = useState('ALL');
+    const [priorityFilter, setPriorityFilter] = useState('priority');
     const [viewMode, setViewMode] = useState('grid');
     const [feedbackToast, setFeedbackToast] = useState(null);
 
@@ -88,10 +87,19 @@ export default function HousekeepingView({
     const shiftProgressPct = totalCount > 0 ? Math.round((cleanCount / totalCount) * 100) : 0;
     const checkoutsToday = todayCheckouts(checkoutLog).length;
 
+    // Wings come from the room list itself, so the filter can never offer a
+    // section this property doesn't have.
+    const wings = useMemo(
+        () => [...new Set(rooms.map(r => r.wing).filter(Boolean))]
+            .sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
+        [rooms]
+    );
+    const activeWing = wings.includes(selectedWing) ? selectedWing : 'ALL';
+
     const filteredRooms = useMemo(() => {
         let list = rooms.filter(r => {
             const matchFloor = selectedFloor === 'ALL' || String(r.floor) === String(selectedFloor);
-            const matchWing = selectedWing === 'ALL' || r.wing === selectedWing;
+            const matchWing = activeWing === 'ALL' || r.wing === activeWing;
             const q = searchFilter.trim().toLowerCase();
             const staff = staffFor(r.id).toLowerCase();
             const matchSearch = !q ||
@@ -111,7 +119,7 @@ export default function HousekeepingView({
         }
 
         return list;
-    }, [rooms, selectedFloor, selectedWing, priorityFilter, searchFilter, staffMap]);
+    }, [rooms, selectedFloor, activeWing, priorityFilter, searchFilter, staffMap]);
 
     const persistStaffMap = (next) => {
         setStaffMap(next);
@@ -153,7 +161,7 @@ export default function HousekeepingView({
         const theme = STATUS_THEME[room.status] || STATUS_THEME.occupied;
         return (
             <div className="flex items-center gap-1.5">
-                <span className={`flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold ${theme.chip} ${theme.text}`}>
+                <span className={`flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold ${theme.chip} ${theme.text}`}>
                     <i className={`fa-solid ${BADGE_ICON[room.status] || 'fa-user'} text-[10px]`}></i>
                     {dict[BADGE_LABEL_KEY[room.status]] || dict[BADGE_LABEL_KEY.occupied]}
                 </span>
@@ -169,21 +177,7 @@ export default function HousekeepingView({
     // Purely status-driven — every room in the same status behaves the same
     // way, and "ready" only ever happens through the mandatory QC modal.
     const renderActionButton = (room) => {
-        const staff = staffFor(room.id);
-        const baseBtn = 'flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border py-2 text-center text-xs font-semibold transition active:scale-[0.98]';
-
-        if (staff === 'Unassigned') {
-            return (
-                <button
-                    type="button"
-                    onClick={(e) => handleCycleStaff(room.id, e)}
-                    className={`${baseBtn} border-amber-400/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20`}
-                >
-                    <i className="fa-solid fa-user-plus text-[11px]"></i>
-                    <span>{dict.hkActionAssignStaff}</span>
-                </button>
-            );
-        }
+        const baseBtn = 'flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border min-h-[44px] py-2.5 text-center text-sm font-semibold transition active:scale-[0.98]';
 
         if (room.status === 'dirty') {
             return (
@@ -249,7 +243,7 @@ export default function HousekeepingView({
             )}
 
             {/* HERO BANNER — a night photo, so it stays dark in both themes */}
-            <div className="theme-dark-scope relative overflow-hidden rounded-xl border border-fg/10 shadow-xl">
+            <div className="theme-dark-scope relative hidden overflow-hidden rounded-xl border border-fg/10 shadow-xl sm:block">
                 <div
                     className="absolute inset-0 bg-cover bg-center filter brightness-[0.7] contrast-[1.1]"
                     style={{ backgroundImage: `url(${hotelNightExterior})` }}
@@ -271,11 +265,11 @@ export default function HousekeepingView({
 
                     <div className="flex items-center gap-3 rounded-xl border border-fg/15 bg-black/40 px-4 py-3 backdrop-blur-md">
                         <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-600 shadow-lg shadow-brand-600/30">
-                            <span className="font-black text-sm tracking-wider text-fg">OYO</span>
+                            <span className="font-black text-sm tracking-wider text-fg">{BRAND.initials}</span>
                         </div>
                         <div>
                             <div className="text-[10px] font-semibold uppercase tracking-wider text-fg-muted">
-                                Property #{PROPERTY.oyoId}
+                                {BRAND.tag}
                             </div>
                             <div className="text-xs font-bold text-fg">{PROPERTY.shortName}</div>
                             <div className="text-[10.5px] font-medium text-fg-muted">{LOCATION_LINE}</div>
@@ -320,7 +314,7 @@ export default function HousekeepingView({
                             <i className={`fa-solid ${stat.icon} text-sm`}></i>
                             <div>
                                 <div className="font-display text-lg font-bold leading-none text-fg">{stat.value}</div>
-                                <div className="text-[10px] text-fg-muted">{stat.label}</div>
+                                <div className="text-xs text-fg-muted">{stat.label}</div>
                             </div>
                         </div>
                     ))}
@@ -339,7 +333,7 @@ export default function HousekeepingView({
                             key={f.key}
                             type="button"
                             onClick={() => setSelectedFloor(f.key)}
-                            className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+                            className={`min-h-[44px] cursor-pointer rounded-lg px-3.5 py-2 text-sm font-bold transition sm:min-h-0 sm:py-1.5 sm:text-xs ${
                                 selectedFloor === f.key ? 'bg-brand-600 text-white shadow-md' : 'text-fg-3 hover:text-fg'
                             }`}
                         >
@@ -349,33 +343,36 @@ export default function HousekeepingView({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5">
+                    {wings.length > 1 && (
                     <div className="relative">
                         <select
-                            value={selectedWing}
+                            value={activeWing}
                             onChange={(e) => setSelectedWing(e.target.value)}
-                            className="cursor-pointer appearance-none rounded-xl border border-fg/[0.08] bg-shell-900 py-2 pl-3.5 pr-8 text-xs font-semibold text-fg-2 outline-none transition hover:border-fg/20 focus:ring-2 focus:ring-brand-500/30"
+                            className="min-h-[44px] cursor-pointer appearance-none rounded-xl border border-fg/[0.08] bg-shell-900 py-2 pl-3.5 pr-8 text-sm font-semibold sm:min-h-0 sm:text-xs text-fg-2 outline-none transition hover:border-fg/20 focus:ring-2 focus:ring-brand-500/30"
                         >
                             <option value="ALL">{dict.hkAllWings}</option>
-                            <option value="North Wing">North Wing</option>
-                            <option value="West Wing">West Wing</option>
-                            <option value="South Wing">South Wing</option>
+                            {wings.map((wing) => (
+                                <option key={wing} value={wing}>{wing}</option>
+                            ))}
                         </select>
-                        <i className="fa-solid fa-chevron-down pointer-events-none absolute right-3 top-3 text-[10px] text-fg-muted"></i>
+                        <i className="fa-solid fa-chevron-down pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-fg-muted" aria-hidden="true"></i>
                     </div>
+                    )}
 
                     <div className="relative">
                         <select
                             value={priorityFilter}
+                            aria-label={dict.hkPriority}
                             onChange={(e) => setPriorityFilter(e.target.value)}
-                            className="cursor-pointer appearance-none rounded-xl border border-fg/[0.08] bg-shell-900 py-2 pl-3.5 pr-8 text-xs font-semibold text-fg-2 outline-none transition hover:border-fg/20 focus:ring-2 focus:ring-brand-500/30"
+                            className="min-h-[44px] cursor-pointer appearance-none rounded-xl border border-fg/[0.08] bg-shell-900 py-2 pl-3.5 pr-8 text-sm font-semibold sm:min-h-0 sm:text-xs text-fg-2 outline-none transition hover:border-fg/20 focus:ring-2 focus:ring-brand-500/30"
                         >
-                            <option value="ALL">{dict.hkPriority}</option>
                             <option value="priority">{dict.hkPriorityQueue}</option>
+                            <option value="ALL">{dict.hkAllByNumber}</option>
                             <option value="dirty">{dict.hkDirtyOnly}</option>
                             <option value="cleaning">{dict.hkCleaningOnly}</option>
                             <option value="clean">{dict.hkReadyOnly}</option>
                         </select>
-                        <i className="fa-solid fa-chevron-down pointer-events-none absolute right-3 top-3 text-[10px] text-fg-muted"></i>
+                        <i className="fa-solid fa-chevron-down pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-fg-muted" aria-hidden="true"></i>
                     </div>
 
                     <div className="flex items-center gap-1 rounded-xl border border-fg/[0.05] bg-shell-900 p-1">
@@ -383,7 +380,7 @@ export default function HousekeepingView({
                             type="button"
                             onClick={() => setViewMode('grid')}
                             aria-label={dict.hkGridView}
-                            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition ${
+                            className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg transition sm:h-8 sm:w-8 ${
                                 viewMode === 'grid' ? 'bg-brand-600 text-white shadow-sm' : 'text-fg-muted hover:text-fg'
                             }`}
                         >
@@ -393,7 +390,7 @@ export default function HousekeepingView({
                             type="button"
                             onClick={() => setViewMode('list')}
                             aria-label={dict.hkListView}
-                            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition ${
+                            className={`flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg transition sm:h-8 sm:w-8 ${
                                 viewMode === 'list' ? 'bg-brand-600 text-white shadow-sm' : 'text-fg-muted hover:text-fg'
                             }`}
                         >
@@ -426,10 +423,6 @@ export default function HousekeepingView({
                                         key={room.id}
                                         className={`group relative overflow-hidden rounded-xl border-2 bg-shell-850 shadow-lg transition-all duration-200 ${theme.border} ${theme.ring}`}
                                     >
-                                        <div
-                                            className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-10 transition-transform duration-500 group-hover:scale-105"
-                                            style={{ backgroundImage: `url(${hotelSuite})` }}
-                                        ></div>
                                         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-shell-850 via-shell-850/90 to-shell-850/70"></div>
 
                                         <div className="relative z-10 flex h-full flex-col justify-between p-4 space-y-3">
@@ -441,15 +434,16 @@ export default function HousekeepingView({
                                             </div>
 
                                             <div className="space-y-0.5">
-                                                <div className="text-xs font-semibold text-fg-2 truncate">{room.type}</div>
-                                                <div
+                                                <div className="text-sm font-semibold text-fg-2 truncate">{room.type}</div>
+                                                <button
+                                                    type="button"
                                                     onClick={(e) => handleCycleStaff(room.id, e)}
-                                                    className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-medium text-fg-muted hover:text-amber-300 transition"
+                                                    className="-ml-1 inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-md px-1 text-xs font-medium text-fg-muted transition hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/50 sm:min-h-0 sm:py-1"
                                                     title={dict.hkClickReassign}
                                                 >
-                                                    <i className="fa-solid fa-user text-[10px] text-fg-subtle"></i>
+                                                    <i className="fa-solid fa-user text-[10px] text-fg-subtle" aria-hidden="true"></i>
                                                     <span>{dict.hkStaffLabel}: {displayStaff(staff)}</span>
-                                                </div>
+                                                </button>
                                             </div>
 
                                             <div className="pt-1">{renderActionButton(room)}</div>
@@ -469,7 +463,7 @@ export default function HousekeepingView({
                             <button
                                 type="button"
                                 onClick={handleAssignAllStaff}
-                                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-600 py-2.5 px-4 text-xs font-bold text-white shadow-md transition hover:bg-brand-500 active:scale-[0.98]"
+                                className="flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-600 py-2.5 px-4 text-sm font-bold text-white shadow-md transition hover:bg-brand-500 active:scale-[0.98]"
                             >
                                 <i className="fa-solid fa-user-plus text-xs"></i>
                                 <span>{dict.hkAssignAllStaff}</span>
@@ -482,7 +476,7 @@ export default function HousekeepingView({
                                     if (firstCleaning) onOpenQc?.(firstCleaning.id);
                                     else triggerToast(dict.hkNoRoomsReady);
                                 }}
-                                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-fg/[0.08] bg-shell-900 py-2.5 px-4 text-xs font-semibold text-fg-2 transition hover:bg-fg/[0.06] hover:text-fg active:scale-[0.98]"
+                                className="flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-fg/[0.08] bg-shell-900 py-2.5 px-4 text-sm font-semibold text-fg-2 transition hover:bg-fg/[0.06] hover:text-fg active:scale-[0.98]"
                             >
                                 <i className="fa-solid fa-magnifying-glass text-xs text-fg-muted"></i>
                                 <span>{dict.hkRequestInspector}</span>
@@ -495,7 +489,7 @@ export default function HousekeepingView({
                                     if (mRoom) onOpenEdit?.(mRoom.id);
                                     else triggerToast(dict.hkNoMaintenance);
                                 }}
-                                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-fg/[0.08] bg-shell-900 py-2.5 px-4 text-xs font-semibold text-fg-2 transition hover:bg-fg/[0.06] hover:text-fg active:scale-[0.98]"
+                                className="flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-fg/[0.08] bg-shell-900 py-2.5 px-4 text-sm font-semibold text-fg-2 transition hover:bg-fg/[0.06] hover:text-fg active:scale-[0.98]"
                             >
                                 <i className="fa-solid fa-wrench text-xs text-fg-muted"></i>
                                 <span>{dict.hkReportMaintenance}</span>

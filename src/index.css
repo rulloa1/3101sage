@@ -2,6 +2,24 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Brand accent. OYO red (#ee2e24 family) is the default while the property is
+   an OYO franchise; 500 and 600 are tuned so white text on them passes WCAG AA
+   (4.6:1 and 5.3:1). html.brand-independent swaps back to the warm brown. */
+:root {
+    --brand-300: 255 158 152;
+    --brand-400: 255 106 98;
+    --brand-500: 227 36 27;
+    --brand-600: 209 32 26;
+    --brand-700: 163 21 15;
+}
+html.brand-independent {
+    --brand-300: 219 179 165;
+    --brand-400: 198 145 128;
+    --brand-500: 173 117 99;
+    --brand-600: 137 92 78;
+    --brand-700: 113 74 64;
+}
+
 /* Theme palette. Light (bone, white cards, ink text — the original look) is
    the default; html.theme-dark restores the dark operations shell. Values are
    "R G B" so Tailwind opacity modifiers keep working. */
@@ -49,6 +67,21 @@ html.theme-light {
 body {
     background-color: rgb(var(--shell-950));
     color: rgb(var(--fg-2));
+}
+
+/* Property photo behind the shell: barely there in light mode, a touch more
+   in dark mode where it reads as ambience rather than noise. */
+.app-backdrop { opacity: 0.32; }
+.app-backdrop img { object-position: center 35%; }
+.app-backdrop::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgb(var(--shell-950) / 0.05) 0%, rgb(var(--shell-950) / 0.55) 75%);
+}
+html.theme-light .app-backdrop { opacity: 0.4; }
+@media (prefers-reduced-transparency: reduce) {
+    .app-backdrop { display: none; }
 }
 
 .shell-panel {
@@ -304,8 +337,75 @@ html.theme-light .text-fuchsia-100:not(.theme-dark-scope *), html.theme-light .h
 html.theme-light .text-fuchsia-200:not(.theme-dark-scope *), html.theme-light .hover\:text-fuchsia-200:hover:not(.theme-dark-scope *) { color: #86198f; }
 html.theme-light .text-fuchsia-300:not(.theme-dark-scope *), html.theme-light .hover\:text-fuchsia-300:hover:not(.theme-dark-scope *) { color: #a21caf; }
 html.theme-light .text-fuchsia-400:not(.theme-dark-scope *), html.theme-light .hover\:text-fuchsia-400:hover:not(.theme-dark-scope *) { color: #a21caf; }
-html.theme-light .text-brand-300:not(.theme-dark-scope *), html.theme-light .hover\:text-brand-300:hover:not(.theme-dark-scope *) { color: #714a40; }
-html.theme-light .text-brand-400:not(.theme-dark-scope *), html.theme-light .hover\:text-brand-400:hover:not(.theme-dark-scope *) { color: #714a40; }
+html.theme-light .text-brand-300:not(.theme-dark-scope *), html.theme-light .hover\:text-brand-300:hover:not(.theme-dark-scope *) { color: rgb(var(--brand-700)); }
+html.theme-light .text-brand-400:not(.theme-dark-scope *), html.theme-light .hover\:text-brand-400:hover:not(.theme-dark-scope *) { color: rgb(var(--brand-700)); }
 html.theme-light .text-brass-200:not(.theme-dark-scope *), html.theme-light .hover\:text-brass-200:hover:not(.theme-dark-scope *) { color: #6d552f; }
 html.theme-light .text-brass-300:not(.theme-dark-scope *), html.theme-light .hover\:text-brass-300:hover:not(.theme-dark-scope *) { color: #6d552f; }
 html.theme-light .text-brass-400:not(.theme-dark-scope *), html.theme-light .hover\:text-brass-400:hover:not(.theme-dark-scope *) { color: #6d552f; }
+
+/* The room list keeps table semantics when its rows stack on narrow screens. */
+.desk-room-row > * {
+    border-top: 1px solid rgb(var(--fg) / 0.08);
+}
+
+@media (min-width: 768px) {
+    .desk-table-frame {
+        overflow-x: auto;
+    }
+
+    .desk-room-table {
+        min-width: 44rem;
+    }
+}
+
+@media (max-width: 767px) {
+    .desk-room-table,
+    .desk-room-table tbody {
+        display: block;
+    }
+
+    .desk-room-head {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .desk-room-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.5rem 0.75rem;
+        padding: 0.875rem;
+    }
+
+    .desk-room-row + .desk-room-row {
+        border-top: 1px solid rgb(var(--fg) / 0.1);
+    }
+
+    .desk-room-row > * {
+        padding: 0;
+        border: 0;
+    }
+
+    .desk-room-number {
+        overflow-wrap: anywhere;
+    }
+
+    .desk-room-status {
+        grid-area: 1 / 2;
+        text-align: right;
+    }
+
+    .desk-room-location,
+    .desk-room-notes,
+    .desk-room-actions {
+        grid-column: 1 / -1;
+        width: auto;
+    }
+
+    .desk-room-actions {
+        margin-top: 0.25rem;
+    }
+}

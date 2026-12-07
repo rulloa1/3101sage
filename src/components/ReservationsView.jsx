@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { groupReservations } from '../services/reservationService';
+import { groupReservations, isDirectSource, SOURCE_LABELS } from '../services/reservationService';
+import AvailabilityGrid from './AvailabilityGrid';
+import guestEntrance from '../assets/garage-office-parc.jpg';
 
 const KPI = 'rounded-xl border border-fg/[0.07] bg-shell-850 px-4 py-3';
 const ROW_ACTION = 'flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[10.5px] font-bold transition active:scale-[0.98]';
@@ -119,12 +121,12 @@ function fmtDate(dateStr, dict) {
 }
 
 function SourceBadge({ source, channel, dict }) {
-    const isDirect = source === 'direct';
+    const isDirect = isDirectSource(source);
     return (
         <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.08em] ${
             isDirect ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300' : 'border-brand-400/40 bg-brand-500/15 text-brand-300'
         }`}>
-            {isDirect ? dict.resSourceDirect : 'OYO'}
+            {SOURCE_LABELS[source] || source}
             {channel === 'voice' && (
                 <i className="fa-solid fa-phone-volume text-[9px]" role="img" title={dict.resChannelVoice} aria-label={dict.resChannelVoice}></i>
             )}
@@ -243,23 +245,33 @@ export default function ReservationsView({
     }, [reservations, query]);
 
     const groups = useMemo(() => groupReservations(filtered), [filtered]);
-    const directCount = reservations.filter(r => r.source === 'direct' && r.status !== 'cancelled').length;
-    const oyoCount = reservations.filter(r => r.source === 'oyo' && r.status !== 'cancelled').length;
+    const directCount = reservations.filter(r => isDirectSource(r.source) && r.status !== 'cancelled').length;
+    const oyoCount = reservations.filter(r => !isDirectSource(r.source) && r.status !== 'cancelled').length;
 
     const actions = { onEdit, onCheckIn, onCheckOut, onCancel, onKeyRequest, managerPhone };
 
     return (
         <section className="space-y-3.5" aria-label="Reservations">
-            <header className="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-fg-subtle">{dict.resEyebrow}</p>
-                    <h2 className="mt-1 font-display text-[24px] leading-none text-fg">{dict.resHeading}</h2>
-                    <p className="mt-1.5 max-w-xl text-[11.5px] font-medium text-fg-muted">{dict.resDesc}</p>
+            {/* The guest entrance off the garage — where arrivals actually walk in. */}
+            <header className="theme-dark-scope relative flex min-h-[132px] flex-wrap items-end justify-between gap-3 overflow-hidden rounded-xl border border-fg/10 px-5 pb-4 pt-10 shadow-lg sm:px-6">
+                <img
+                    src={guestEntrance}
+                    alt=""
+                    aria-hidden="true"
+                    loading="lazy"
+                    decoding="async"
+                    className="absolute inset-0 h-full w-full object-cover object-[center_55%]"
+                />
+                <div className="hero-scrim absolute inset-0" aria-hidden="true"></div>
+                <div className="relative">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-fg-3">{dict.resEyebrow}</p>
+                    <h2 className="mt-1 font-display text-[26px] leading-none text-fg">{dict.resHeading}</h2>
+                    <p className="mt-1.5 max-w-xl text-[11.5px] font-medium text-fg-3">{dict.resDesc}</p>
                 </div>
                 <button
                     type="button"
                     onClick={onNew}
-                    className="flex cursor-pointer items-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-[11.5px] font-bold text-white transition hover:bg-brand-500 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+                    className="relative flex cursor-pointer items-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-[11.5px] font-bold text-white transition hover:bg-brand-500 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
                 >
                     <i className="fa-solid fa-plus" aria-hidden="true"></i>
                     {dict.resNewTitle}
@@ -288,6 +300,8 @@ export default function ReservationsView({
                     </p>
                 </div>
             </div>
+
+            <AvailabilityGrid rooms={rooms} reservations={reservations} />
 
             <div className="relative">
                 <i className="fa-solid fa-magnifying-glass pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[11px] text-fg-subtle"></i>

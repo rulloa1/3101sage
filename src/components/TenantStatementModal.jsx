@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import qrcode from 'qrcode-generator';
+import { StaffGuestPortal } from './GuestPortal';
 import { money, statementUrl } from '../services/folioService';
 
 function dollars(value) {
@@ -28,7 +29,7 @@ function copyText(text) {
     });
 }
 
-export default function TenantStatementModal({ isOpen, statement, room, onClose, showToast }) {
+export default function TenantStatementModal({ isOpen, statement, portalStatement, room, onClose, showToast }) {
     const [copied, setCopied] = useState(false);
 
     const url = useMemo(() => (statement ? statementUrl(statement) : ''), [statement]);
@@ -128,6 +129,8 @@ export default function TenantStatementModal({ isOpen, statement, room, onClose,
                     </p>
                 </div>
 
+                <StaffGuestPortal key={statement.room} statement={portalStatement} />
+
                 <div className="space-y-1.5">
                     <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-subtle">Or send the link</p>
                     <p
@@ -168,3 +171,4 @@ export default function TenantStatementModal({ isOpen, statement, room, onClose,
         </div>
     );
 }
+

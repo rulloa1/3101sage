@@ -1,32 +1,62 @@
 {
-  "name": "roomsync-voice-agent",
-  "main": "src/index.ts",
-  "compatibility_date": "2024-11-01",
-  "compatibility_flags": ["nodejs_compat"],
-  "ai": { "binding": "AI" },
-  "durable_objects": {
-    "bindings": [
-      { "name": "ReservationVoiceAgent", "class_name": "ReservationVoiceAgent" }
-    ]
-  },
-  "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["ReservationVoiceAgent"] }
-  ],
-  // Not secrets — NTFY_TOPIC must match CLOUD_SYNC_TOPIC in
-  // src/services/syncService.js so a voice booking reaches every open
-  // dashboard tab the same way a WhatsApp message or room update does.
-  // Add http://localhost:5173 to ALLOWED_ORIGINS while developing locally.
-  "vars": {
-    "NTFY_TOPIC": "roomsync_3101_sage_operations_v2",
-    "ALLOWED_ORIGINS": "https://oyo.theroyeffect.com,http://localhost:5173"
-  },
-  // Run `wrangler kv namespace create VOICE_KV` and paste the id below
-  // before the first `wrangler deploy`. Can reuse the WhatsApp worker's
-  // namespace or be its own — either works, this just needs one.
-  "kv_namespaces": [
-    { "binding": "VOICE_KV", "id": "8938e77c8e93484b8b5c7acea8741ba9" }
-  ]
-
-  // Secrets (never put these here — set with `wrangler secret put <NAME>`):
-  //   STAFF_API_KEY   same idea as the WhatsApp worker's — dashboard auth
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "roomsync-voice-agent",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-05",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"ai": {
+		"binding": "AI"
+	},
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "ReservationVoiceAgent",
+				"class_name": "ReservationVoiceAgent"
+			},
+			{
+				"name": "VoiceBookingsStore",
+				"class_name": "VoiceBookingsStore"
+			}
+		]
+	},
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": [
+				"ReservationVoiceAgent"
+			]
+		},
+		{
+			"tag": "v2",
+			"new_sqlite_classes": [
+				"VoiceBookingsStore"
+			]
+		}
+	],
+	"vars": {
+		"NTFY_TOPIC": "roomsync_3101_sage_operations_v2",
+		"ALLOWED_ORIGINS": "https://oyo.theroyeffect.com,http://localhost:5173",
+		"WHATSAPP_SYNC_URL": "https://roomsync-whatsapp.royscompany.workers.dev/sync/broadcast"
+	},
+	// Retained for zero-downtime migration into VoiceBookingsStore SQLite.
+	"kv_namespaces": [
+		{
+			"binding": "VOICE_KV",
+			"id": "8938e77c8e93484b8b5c7acea8741ba9"
+		}
+	],
+	"observability": {
+		"enabled": true,
+		"logs": {
+			"enabled": true,
+			"head_sampling_rate": 1
+		},
+		"traces": {
+			"enabled": true,
+			"head_sampling_rate": 0.1
+		}
+	},
+	"upload_source_maps": true
 }
