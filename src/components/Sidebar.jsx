@@ -31,15 +31,12 @@ export default function Sidebar({
     dict,
     maintenanceCount = 0,
     cloudStatus,
-    forceCloudResync,
     onOpenEarlyCheckin,
     onOpenKeycardSleeve,
     onOpenShiftReport,
     onOpenRoomList,
     onOpenFlyers,
     onOpenPropertyMap,
-    onOpenStaffKey,
-    onOpenDeviceSetup,
     unreadMessages = 0
 }) {
     const badgeFor = (item) => {
@@ -154,33 +151,15 @@ export default function Sidebar({
                         </div>
                     </div>
 
-                    {/* QR-sync sign-in row: the same cloud channel the guest QR
-                        pages sign in to. Clicking it re-syncs, or asks for the
-                        staff key when this device has none. */}
+                    {/* QR-sync state: the same cloud channel the guest QR pages
+                        sign in to. Read-only here — no staff-key prompt on the
+                        desk. */}
                     <div className="mt-2 flex items-center gap-1.5 border-t border-fg/[0.07] pt-2">
-                        <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${cloudStatus?.connected ? 'bg-emerald-500' : (cloudStatus?.needsKey ? 'bg-rose-500' : 'animate-pulse bg-amber-500')}`} aria-hidden="true"></span>
+                        <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${cloudStatus?.connected ? 'bg-emerald-500' : 'animate-pulse bg-amber-500'}`} aria-hidden="true"></span>
                         <span className="truncate font-mono text-[9.5px] font-semibold text-fg-muted">
                             QR sync · {cloudStatus?.connected ? 'live' : (cloudStatus?.label || 'offline')}
                         </span>
-                        <button
-                            type="button"
-                            onClick={onOpenStaffKey}
-                            className="ml-auto shrink-0 cursor-pointer rounded border border-fg/[0.12] px-1.5 py-0.5 text-[9.5px] font-bold text-fg-2 transition hover:bg-fg/[0.06]"
-                            title="Enter the staff key on this device"
-                        >
-                            {cloudStatus?.connected ? 'Re-sync' : 'Sign in'}
-                        </button>
                     </div>
-                    <p className="mt-1.5 flex items-center justify-between gap-1">
-                        <button type="button" onClick={forceCloudResync} className="cursor-pointer font-mono text-[9px] text-fg-subtle transition hover:text-fg">
-                            Force sync
-                        </button>
-                        {onOpenDeviceSetup && (
-                            <button type="button" onClick={onOpenDeviceSetup} className="cursor-pointer font-mono text-[9px] text-fg-subtle transition hover:text-fg">
-                                Set up a device
-                            </button>
-                        )}
-                    </p>
                 </div>
             </div>
         </aside>

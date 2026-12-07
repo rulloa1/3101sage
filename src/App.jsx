@@ -1436,9 +1436,7 @@ export default function App() {
                 dict={dict}
                 maintenanceCount={maintenanceCount}
                 onOpenPropertyMap={() => setIsPropertyMapOpen(true)}
-                onOpenStaffKey={() => setIsStaffKeyOpen(true)}
                 cloudStatus={cloudStatus}
-                forceCloudResync={handleForceResync}
                 onOpenEarlyCheckin={() => setIsEarlyCheckinOpen(true)}
                 onOpenKeycardSleeve={() => setIsKeycardSleeveOpen(true)}
                 onOpenShiftReport={() => setIsShiftReportOpen(true)}
