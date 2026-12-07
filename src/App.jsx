@@ -1798,7 +1798,7 @@ export default function App() {
             <HousekeepingRequestFlyers
                 isOpen={isFlyersOpen}
                 onClose={() => setIsFlyersOpen(false)}
-                rooms={rooms}
+                rooms={deskSourceRooms}
                 dict={dict}
             />
 

@@ -2,9 +2,10 @@ import React, { useMemo } from 'react';
 import BrandMark from './BrandMark';
 import qrcode from 'qrcode-generator';
 import { OYO_LOGO, PROPERTY, LOCATION_LINE, BRAND } from '../constants/brand';
+import { guestRoomUrl } from '../services/guestLinks';
 
 function flyerUrl(roomId) {
-    return `${window.location.origin}${window.location.pathname}#guest-room=${roomId}`;
+    return guestRoomUrl(roomId);
 }
 
 function FlyerCard({ room }) {

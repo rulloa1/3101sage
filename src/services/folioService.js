@@ -7,6 +7,8 @@
 // in that suite's current envelope, and a "drop" closes the open envelopes into
 // one stamped batch so the drawer can be counted against it.
 
+import { guestStatementUrl } from './guestLinks.js';
+
 const STORAGE_KEY = 'sage_folios_v1';
 const STATEMENT_ITEMS = 8;
 const STATEMENT_VERSION = 1;
@@ -372,7 +374,6 @@ export function statementFromHash(hash = '') {
 }
 
 export function statementUrl(statement) {
-    const base = `${window.location.origin}${window.location.pathname}`;
-    return `${base}#balance=${encodeStatement(statement)}`;
+    return guestStatementUrl(encodeStatement(statement));
 }
 
