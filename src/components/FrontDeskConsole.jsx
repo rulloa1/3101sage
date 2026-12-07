@@ -144,7 +144,7 @@ function SuiteCard({
                 )}
                 {group === 'occupied' && (
                     <>
-                        <button type="button" onClick={() => onCheckout(room.id, guestName === 'Guest on file' ? '' : guestName)} className={ACTION_DARK}>
+                        <button type="button" onClick={() => onCheckout(room.id, guestName === 'No guest name' ? '' : guestName)} className={ACTION_DARK}>
                             <i className="fa-solid fa-right-from-bracket text-[10px]" aria-hidden="true"></i> Check Out
                         </button>
                         <button type="button" onClick={() => onMoveGuest(room.id)} className={ACTION_OUTLINE}>Move</button>
@@ -265,11 +265,16 @@ export default function FrontDeskConsole({
             .map(([label, count]) => ({ label, count }));
     }, [viewRooms]);
 
+    // The suite carries its own guest while it is occupied (set at check-in,
+    // in the room editor or by an import), so the board can name the guest
+    // without a reservation or a folio.
+    const NO_GUEST_NAME = 'No guest name';
     const guestFor = (room) => {
         const reservation = findOpenReservationForRoom(reservations, room.id);
         if (reservation?.guestName) return reservation.guestName;
+        if (room.guestName) return room.guestName;
         const fromFolio = getFolio(ledger, room.id).guest;
-        return fromFolio || 'Guest on file';
+        return fromFolio || NO_GUEST_NAME;
     };
 
     const visible = useMemo(() => {

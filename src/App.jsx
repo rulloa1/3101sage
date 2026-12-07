@@ -78,7 +78,8 @@ import {
     inventoryMeta,
     isRoomArray,
     readInventory,
-    writeInventory
+    writeInventory,
+    mergeImportedRooms
 } from './constants/inventory';
 import { syncService, myClientId } from './services/syncService';
 import { onStaffKeyChange } from './services/staffKey';
@@ -582,6 +583,9 @@ export default function App() {
                                 status: data.status,
                                 notes: data.notes !== undefined ? data.notes : r.notes,
                                 cleaningStartedAt: data.cleaningStartedAt !== undefined ? data.cleaningStartedAt : r.cleaningStartedAt,
+                                guestName: data.status === 'occupied'
+                                    ? (data.guestName !== undefined ? data.guestName : r.guestName)
+                                    : '',
                                 updatedAt: Number(data.updatedAt) > 0 ? Number(data.updatedAt) : Date.now()
                             };
                         }
@@ -1044,17 +1048,25 @@ export default function App() {
     };
 
     const handleImportRoomList = (importedRooms, sourceName) => {
+        // Suites already on the board keep their current status, timer, QR
+        // sign-in, guest and desk notes; the file supplies the rest.
+        const merged = mergeImportedRooms(roomsRef.current, importedRooms);
+        const keptStatus = merged.filter((room, index) => room.status !== importedRooms[index].status).length;
+
         const record = {
             schema: INVENTORY_SCHEMA,
             source: 'imported',
             importedAt: Date.now(),
             fileName: sourceName,
-            rooms: importedRooms
+            rooms: merged
         };
         applyInventory(record);
         setIsRoomListOpen(false);
         playChime(659.25, 0.25);
-        showToast(`Loaded ${importedRooms.length} suites from ${sourceName}`, 'fa-file-import text-emerald-400');
+        showToast(
+            `Loaded ${importedRooms.length} suites from ${sourceName}${keptStatus > 0 ? ` · ${keptStatus} kept their current status` : ''}`,
+            'fa-file-import text-emerald-400'
+        );
     };
 
     const handleAddRoom = (newRoom) => {
@@ -1136,7 +1148,13 @@ export default function App() {
 
         const updated = rooms.map(r => {
             if (r.id === roomId) {
-                return { ...r, status: newStatus, cleaningStartedAt, signedInAt: null };
+                return {
+                    ...r,
+                    status: newStatus,
+                    cleaningStartedAt,
+                    signedInAt: null,
+                    guestName: newStatus === 'occupied' ? r.guestName : ''
+                };
             }
             return r;
         });
@@ -1157,7 +1175,7 @@ export default function App() {
     };
 
     // Modal Actions
-    const handleSaveEdit = (roomId, newStatus, newNotes, contactChannel = null) => {
+    const handleSaveEdit = (roomId, newStatus, newNotes, contactChannel = null, newGuestName = null) => {
         const target = rooms.find(r => r.id === roomId);
         if (!target) return;
 
@@ -1165,9 +1183,16 @@ export default function App() {
         if (newStatus === 'cleaning' && target.status !== 'cleaning') cleaningStartedAt = Date.now();
         if (newStatus === 'clean') cleaningStartedAt = null;
 
+        // A guest's name lives on the suite while it is occupied, so the desk
+        // can say who is in the room without a reservation or a folio; it is
+        // cleared as soon as the suite is no longer occupied.
+        const guestName = newStatus === 'occupied'
+            ? String(newGuestName ?? target.guestName ?? '').trim().slice(0, 80)
+            : '';
+
         const updated = rooms.map(r => {
             if (r.id === roomId) {
-                return { ...r, status: newStatus, notes: newNotes, cleaningStartedAt };
+                return { ...r, status: newStatus, notes: newNotes, cleaningStartedAt, guestName };
             }
             return r;
         });
@@ -1180,6 +1205,7 @@ export default function App() {
             status: newStatus,
             notes: newNotes,
             cleaningStartedAt,
+            guestName,
             updatedAt: stampOf(stamped, roomId)
         });
 
@@ -1301,7 +1327,7 @@ export default function App() {
         // Keep room notes available for the housekeeping handoff.
         const updated = roomsRef.current.map(r => {
             if (r.id === roomId) {
-                return { ...r, status: 'dirty', cleaningStartedAt: null, signedInAt: null };
+                return { ...r, status: 'dirty', cleaningStartedAt: null, signedInAt: null, guestName: '' };
             }
             return r;
         });
@@ -1314,6 +1340,7 @@ export default function App() {
             status: 'dirty',
             notes: target.notes,
             cleaningStartedAt: null,
+            guestName: '',
             updatedAt: stampOf(stamped, target.id)
         });
         syncService.publish({

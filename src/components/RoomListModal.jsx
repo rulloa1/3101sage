@@ -145,7 +145,7 @@ export default function RoomListModal({
                 )}
 
                 <div className="rounded-md border border-brass-400/30 border-l-2 border-l-brass-400 bg-brass-500/[0.08] p-3.5 text-[11px] leading-relaxed text-brass-200">
-                    Include the current status of each suite. Loading the list replaces the current room inventory.
+                    Suites already on the board keep their current status, cleaning timer, QR sign-in, guest and notes — only new suites take the status in the file. The template lists all 82 rooms (Sage 1–32 and garage 101–510) with a <b>guest</b> column for occupied suites.
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -155,7 +155,7 @@ export default function RoomListModal({
                         className={ghostButton}
                     >
                         <i className="fa-solid fa-download text-brass-300"></i>
-                        CSV template
+                        CSV template · 82 rooms
                     </button>
                     <button
                         type="button"
@@ -166,7 +166,7 @@ export default function RoomListModal({
                         Export current list
                     </button>
                     <span className="text-[10px] font-medium uppercase tracking-[0.1em] text-fg-subtle">
-                        CSV columns: suite, floor, wing, type, status, notes
+                        CSV columns: suite, floor, wing, type, status, guest, notes
                     </span>
                 </div>
 
@@ -266,6 +266,7 @@ export default function RoomListModal({
                                         <th className="px-2.5 py-2 font-semibold">Wing</th>
                                         <th className="px-2.5 py-2 font-semibold">Type</th>
                                         <th className="px-2.5 py-2 font-semibold">Status</th>
+                                        <th className="px-2.5 py-2 font-semibold">Guest</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-fg/[0.05]">
@@ -283,6 +284,7 @@ export default function RoomListModal({
                                                         {cfg.label}
                                                     </span>
                                                 </td>
+                                                <td className="px-2.5 py-1.5">{room.guestName || '—'}</td>
                                             </tr>
                                         );
                                     })}

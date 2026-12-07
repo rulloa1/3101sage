@@ -31,6 +31,7 @@ export default function EditRoomModal({
 }) {
     const [pendingStatus, setPendingStatus] = useState('dirty');
     const [notes, setNotes] = useState('');
+    const [guestName, setGuestName] = useState('');
     const [handymanNumber, setHandymanNumber] = useState(readHandymanNumber);
     const [numberInput, setNumberInput] = useState('');
     const [editingNumber, setEditingNumber] = useState(false);
@@ -49,6 +50,7 @@ export default function EditRoomModal({
         if (room) {
             setPendingStatus(room.status);
             setNotes(room.notes || '');
+            setGuestName(room.guestName || '');
         }
     }, [room, roomId]);
 
@@ -61,7 +63,7 @@ export default function EditRoomModal({
     };
 
     const handleSave = () => {
-        onSave(room.id, pendingStatus, notes);
+        onSave(room.id, pendingStatus, notes, null, guestName);
         onClose();
     };
 
@@ -88,7 +90,7 @@ export default function EditRoomModal({
     const dispatchHandyman = (event, channel) => {
         // Modified clicks should retain normal link behavior without changing room status.
         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        onSave(room.id, 'maintenance', notes, channel);
+        onSave(room.id, 'maintenance', notes, channel, '');
         // Keep the link mounted while the browser completes its default navigation.
     };
 
@@ -148,6 +150,30 @@ export default function EditRoomModal({
                         })}
                     </div>
                 </div>
+
+                {/* Guest name — only an occupied suite holds one */}
+                {pendingStatus === 'occupied' && (
+                    <div>
+                        <label htmlFor="room-guest" className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+                            {spanish ? 'Huésped en la habitación' : 'Guest in this suite'}
+                        </label>
+                        <input
+                            id="room-guest"
+                            type="text"
+                            value={guestName}
+                            onChange={(e) => setGuestName(e.target.value)}
+                            maxLength={80}
+                            autoComplete="off"
+                            placeholder={spanish ? 'Nombre del huésped' : 'e.g. Ana Ruiz'}
+                            className="w-full rounded-md border border-fg/[0.1] bg-fg/[0.04] p-2.5 text-xs font-medium text-fg-2 placeholder:text-fg-subtle outline-none transition focus:border-brand-500/50 focus:bg-fg/[0.06] focus:ring-2 focus:ring-brand-500/20"
+                        />
+                        <p className="mt-1 text-[10px] leading-relaxed text-fg-subtle">
+                            {spanish
+                                ? 'Se muestra en la tarjeta de la suite en recepción y se borra al hacer el check-out.'
+                                : 'Shown on the suite card at the front desk; cleared when the suite is checked out.'}
+                        </p>
+                    </div>
+                )}
 
                 {/* Room Notes Input & Chips */}
                 <div>

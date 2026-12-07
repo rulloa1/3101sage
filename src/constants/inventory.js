@@ -1,3 +1,5 @@
+import { createOyoGarageRooms, createSageSuites } from './properties.js';
+
 export const INVENTORY_SCHEMA = 2;
 export const INVENTORY_STORAGE_KEY = 'sage_inventory_v2';
 export const LEGACY_ROOMS_STORAGE_KEY = 'sage_rooms_v3';
@@ -78,7 +80,9 @@ function sanitizeInventoryRecord(value) {
             updatedAt: Number(room.updatedAt) > 0 ? Number(room.updatedAt) : 0,
             // When the guest scanned their room card; null until they do, and
             // cleared again when the suite is checked out or re-set by the desk.
-            signedInAt: Number(room.signedInAt) > 0 ? Number(room.signedInAt) : null
+            signedInAt: Number(room.signedInAt) > 0 ? Number(room.signedInAt) : null,
+            // Who is in the suite while it is occupied; '' once it is not.
+            guestName: typeof room.guestName === 'string' ? room.guestName.slice(0, 80) : ''
         });
     });
 
@@ -141,6 +145,7 @@ const HEADER_ALIASES = {
     wing: ['wing', 'building', 'block', 'section'],
     type: ['type', 'roomtype', 'bedtype', 'beds', 'suitetype', 'category'],
     status: ['status', 'state', 'housekeepingstatus', 'cleanstatus'],
+    guest: ['guest', 'guestname', 'guestfullname', 'occupant', 'inhouseguest', 'tenant'],
     notes: ['notes', 'note', 'comment', 'comments', 'remarks']
 };
 
@@ -367,6 +372,8 @@ function validateRows(rows) {
             wing: String(data.wing ?? '').trim().slice(0, 40),
             type: type || 'Suite',
             status,
+            // Only an occupied suite can hold a guest's name.
+            guestName: status === 'occupied' ? String(data.guest ?? '').trim().slice(0, 80) : '',
             notes: String(data.notes ?? '').trim().slice(0, 200),
             cleaningStartedAt: null
         });
@@ -384,7 +391,7 @@ function csvCell(value) {
     return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
-export const ROOM_CSV_HEADERS = ['suite', 'floor', 'wing', 'type', 'status', 'notes'];
+export const ROOM_CSV_HEADERS = ['suite', 'floor', 'wing', 'type', 'status', 'guest', 'notes'];
 
 export function toRoomCsv(rooms) {
     const lines = [ROOM_CSV_HEADERS.join(',')];
@@ -395,12 +402,56 @@ export function toRoomCsv(rooms) {
             csvCell(room.wing),
             csvCell(room.type),
             room.status,
+            csvCell(room.guestName),
             csvCell(room.notes)
         ].join(','));
     });
     return lines.join('\n');
 }
 
+/**
+ * The template is the property's real room list, not just a header: all 32
+ * Sage Rd suites (1-32, in the desk's sections) and all 50 garage rooms
+ * (101-510), with their real floors, wings and room types, plus a `guest`
+ * column. Status is pre-filled dirty because an unlisted room has not been
+ * cleaned for this list yet — change any room you know before importing.
+ */
 export function buildRoomListTemplate() {
-    return ROOM_CSV_HEADERS.join(',');
+    const rows = [...createSageSuites(), ...createOyoGarageRooms()]
+        .sort((a, b) => a.id - b.id)
+        .map(room => [
+            room.id,
+            room.floor,
+            csvCell(room.wing),
+            csvCell(room.type),
+            'dirty',
+            '',
+            ''
+        ].join(','));
+    return [ROOM_CSV_HEADERS.join(','), ...rows].join('\n');
+}
+
+/**
+ * An import replaces the list but must not reset the housekeeping board: a
+ * suite that is already on the list keeps the status (and timer, QR sign-in,
+ * guest and desk notes) it has now, and the file only supplies what is new.
+ */
+export function mergeImportedRooms(existingRooms, importedRooms) {
+    const priorById = new Map((existingRooms || []).map(room => [Number(room.id), room]));
+
+    return (importedRooms || []).map(room => {
+        const prior = priorById.get(Number(room.id));
+        if (!prior) return { ...room };
+
+        const status = STATUS_VALUES.includes(prior.status) ? prior.status : room.status;
+        return {
+            ...room,
+            status,
+            cleaningStartedAt: status === 'cleaning' ? (prior.cleaningStartedAt ?? null) : null,
+            signedInAt: status === 'occupied' ? (prior.signedInAt ?? null) : null,
+            guestName: status === 'occupied' ? (room.guestName || prior.guestName || '') : '',
+            notes: room.notes || prior.notes || '',
+            updatedAt: Number(prior.updatedAt) > 0 ? Number(prior.updatedAt) : 0
+        };
+    });
 }
