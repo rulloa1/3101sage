@@ -1408,8 +1408,6 @@ export default function App() {
         });
     }, [propertyRooms, currentFloor, currentWing, currentStatusFilter, searchQuery]);
 
-    const activeQcRoom = useMemo(() => rooms.find(r => r.id === qcModalRoomId), [rooms, qcModalRoomId]);
-    const activeEditRoom = useMemo(() => rooms.find(r => r.id === editModalRoomId), [rooms, editModalRoomId]);
 
     const maintenanceCount = useMemo(
         () => rooms.filter(r => r.status === 'maintenance' || r.status === 'dnd').length,
@@ -1425,7 +1423,10 @@ export default function App() {
     // Until the owner's verified room list is imported the desk draws a sample
     // board (32 Sage Rd suites + 50 garage rooms) that is labelled as sample
     // data and read-only: every action asks for the real list first.
-    const demoRoomList = useMemo(() => createDemoRooms(), []);
+    // The sample board is state, not a constant: its desk actions work on
+    // screen while nothing is written to the inventory, reservations, folios
+    // or sync channel. A reload brings the untouched sample back.
+    const [demoRoomList, setDemoRoomList] = useState(() => createDemoRooms());
     const deskDemo = inventory.source !== 'imported';
     const deskSourceRooms = deskDemo ? demoRoomList : rooms;
     const deskPropertyCounts = useMemo(() => countByProperty(deskSourceRooms), [deskSourceRooms]);
@@ -1439,10 +1440,123 @@ export default function App() {
         return rooms.filter(room => room.signedInAt && new Date(room.signedInAt).toDateString() === today).length;
     }, [rooms]);
 
-    const guardSampleData = useCallback(() => {
-        showToast('Sample board — load the verified room list to work these suites', 'fa-triangle-exclamation text-amber-400');
-        setIsRoomListOpen(true);
-    }, [showToast]);
+    // ── SAMPLE BOARD ACTIONS ─────────────────────────────────────────────
+    // These change the sample rooms in memory only: no inventory write, no
+    // reservation, no folio, no sync. They are what the desk does, so the
+    // sample board is worth working before the real room list arrives.
+    const demoStatus = (roomId, newStatus) => {
+        setDemoRoomList(prev => prev.map(room => (
+            room.id !== roomId ? room : {
+                ...room,
+                status: newStatus,
+                guestName: newStatus === 'occupied' ? room.guestName : '',
+                cleaningStartedAt: newStatus === 'cleaning' ? Date.now() : null,
+                signedInAt: null,
+                updatedAt: Date.now()
+            }
+        )));
+        const cfg = getStatusConfig(newStatus, currentLang);
+        showToast(`Sample board · Suite ${roomId} marked ${cfg.label} — nothing saved`);
+    };
+
+    const demoCheckout = (roomId) => {
+        const target = demoRoomList.find(r => r.id === roomId);
+        if (!target || target.status !== 'occupied') {
+            showToast('That suite is not occupied on the sample board.', 'fa-circle-info text-amber-400');
+            return;
+        }
+        setDemoRoomList(prev => prev.map(room => (
+            room.id === roomId
+                ? { ...room, status: 'dirty', guestName: '', signedInAt: null, cleaningStartedAt: null, updatedAt: Date.now() }
+                : room
+        )));
+        playChime(523.25, 0.2);
+        showToast(
+            `Sample board · Suite ${roomId} checked out${target.guestName ? ` — ${target.guestName}` : ''} — nothing saved`,
+            'fa-right-from-bracket text-blue-400'
+        );
+    };
+
+    const demoQuickCheckIn = (details) => {
+        const target = demoRoomList.find(r => r.id === details.room.id);
+        if (!target || target.status !== 'clean') return dict.resRoomNotReady;
+        const guest = String(details.guestName || '').trim();
+        if (guest.length < 2) return 'Enter the guest name to check in.';
+        setDemoRoomList(prev => prev.map(room => (
+            room.id === target.id
+                ? { ...room, status: 'occupied', guestName: guest, signedInAt: null, cleaningStartedAt: null, updatedAt: Date.now() }
+                : room
+        )));
+        playChime(659.25, 0.3);
+        showToast(`Sample board · ${guest} checked in — suite ${target.id} — nothing saved`, 'fa-key text-emerald-400');
+        return null;
+    };
+
+    const demoMove = ({ fromId, toId }) => {
+        const from = demoRoomList.find(r => r.id === fromId);
+        const to = demoRoomList.find(r => r.id === toId);
+        if (!from || from.status !== 'occupied') return { error: 'Only an occupied suite can be moved.' };
+        if (!to || to.status !== 'clean') return { error: 'Pick a clean suite to move into.' };
+
+        const guest = from.guestName || '';
+        setDemoRoomList(prev => prev.map(room => {
+            if (room.id === fromId) {
+                return { ...room, status: 'dirty', guestName: '', signedInAt: null, cleaningStartedAt: null, updatedAt: Date.now() };
+            }
+            if (room.id === toId) {
+                return { ...room, status: 'occupied', guestName: guest, signedInAt: null, cleaningStartedAt: null, updatedAt: Date.now() };
+            }
+            return room;
+        }));
+        setMoveRoomId(null);
+        setEditModalRoomId(null);
+        playChime(659.25, 0.25);
+        showToast(`Sample board · ${guest || 'Guest'} moved suite ${fromId} → ${toId} — nothing saved`, 'fa-right-left text-emerald-400');
+        return { guest };
+    };
+
+    const demoSaveEdit = (roomId, newStatus, newNotes, contactChannel = null, newGuestName = null) => {
+        setDemoRoomList(prev => prev.map(room => {
+            if (room.id !== roomId) return room;
+            const guestName = newStatus === 'occupied'
+                ? String(newGuestName ?? room.guestName ?? '').trim().slice(0, 80)
+                : '';
+            return {
+                ...room,
+                status: newStatus,
+                notes: newNotes,
+                guestName,
+                cleaningStartedAt: newStatus === 'cleaning'
+                    ? (room.status === 'cleaning' ? room.cleaningStartedAt : Date.now())
+                    : null,
+                signedInAt: newStatus === 'occupied' ? room.signedInAt : null,
+                updatedAt: Date.now()
+            };
+        }));
+        showToast(`Sample board · Suite ${roomId} updated — nothing saved`, 'fa-floppy-disk text-indigo-400');
+    };
+
+    const demoQc = (roomId) => {
+        setDemoRoomList(prev => prev.map(room => (
+            room.id === roomId
+                ? {
+                    ...room,
+                    status: 'clean',
+                    notes: room.notes ? `${room.notes} | QC Passed` : 'QC Passed',
+                    cleaningStartedAt: null,
+                    signedInAt: null,
+                    updatedAt: Date.now()
+                }
+                : room
+        )));
+        playChime(659.25, 0.25);
+        showToast(`Sample board · Suite ${roomId} certified Clean & Ready — nothing saved`, 'fa-circle-check text-emerald-400');
+    };
+
+    const demoAddRoom = (newRoom) => {
+        setDemoRoomList(prev => [...prev, { ...newRoom, updatedAt: Date.now() }].sort((a, b) => a.id - b.id));
+        showToast(`Sample board · Suite ${newRoom.id} added on screen — nothing saved`, 'fa-circle-plus text-amber-500');
+    };
 
     return (
         <div className="app-shell relative isolate flex min-h-screen bg-shell-950 font-sans text-fg-2 antialiased">
@@ -1508,12 +1622,12 @@ export default function App() {
                                     onOpenRoomList={() => setIsRoomListOpen(true)}
                                     onOpenAddRoom={() => setIsAddRoomOpen(true)}
                                     onOpenCheckIn={() => setCheckInDraft({ open: true, roomId: null })}
-                                    onCheckInRoom={(roomId) => (deskDemo ? guardSampleData() : setCheckInDraft({ open: true, roomId }))}
-                                    onMoveGuest={(roomId) => (deskDemo ? guardSampleData() : setMoveRoomId(roomId))}
-                                    onOpenEdit={(roomId) => (deskDemo ? guardSampleData() : setEditModalRoomId(roomId))}
-                                    onOpenQc={(roomId) => (deskDemo ? guardSampleData() : setQcModalRoomId(roomId))}
-                                    onChangeStatus={(roomId, status) => (deskDemo ? guardSampleData() : handleChangeStatusDirect(roomId, status))}
-                                    onCheckout={(roomId, guestName) => (deskDemo ? guardSampleData() : handleCheckout(roomId, guestName))}
+                                    onCheckInRoom={(roomId) => setCheckInDraft({ open: true, roomId })}
+                                    onMoveGuest={(roomId) => setMoveRoomId(roomId)}
+                                    onOpenEdit={(roomId) => setEditModalRoomId(roomId)}
+                                    onOpenQc={(roomId) => setQcModalRoomId(roomId)}
+                                    onChangeStatus={(roomId, status) => (deskDemo ? demoStatus(roomId, status) : handleChangeStatusDirect(roomId, status))}
+                                    onCheckout={(roomId, guestName) => (deskDemo ? demoCheckout(roomId) : handleCheckout(roomId, guestName))}
                                     onOpenPropertyMap={() => setIsPropertyMapOpen(true)}
                                     openGuestRequests={openGuestRequests}
                                     onResolveGuestRequest={handleResolveGuestRequest}
@@ -1649,12 +1763,12 @@ export default function App() {
 
                             <CheckInModal
                                 isOpen={checkInDraft.open}
-                                rooms={rooms}
+                                rooms={deskSourceRooms}
                                 preselectRoomId={checkInDraft.roomId}
                                 currentLang={currentLang}
                                 dict={dict}
                                 onClose={closeCheckIn}
-                                onSubmit={handleQuickCheckIn}
+                                onSubmit={deskDemo ? demoQuickCheckIn : handleQuickCheckIn}
                             />
 
                             <ReservationModal
@@ -1743,37 +1857,42 @@ export default function App() {
             <HousekeepingQcModal
                 isOpen={Boolean(qcModalRoomId)}
                 roomId={qcModalRoomId}
-                room={activeQcRoom}
+                room={deskSourceRooms.find(r => r.id === qcModalRoomId)}
                 onClose={() => setQcModalRoomId(null)}
-                onConfirm={handleConfirmQc}
+                onConfirm={deskDemo ? demoQc : handleConfirmQc}
             />
 
             <KeycardSleeveModal
                 isOpen={isKeycardSleeveOpen}
                 onClose={() => setIsKeycardSleeveOpen(false)}
-                rooms={rooms}
-                defaultRoomId={rooms[0]?.id ?? 9}
+                rooms={deskSourceRooms}
+                defaultRoomId={deskSourceRooms[0]?.id ?? 9}
             />
 
             <EditRoomModal
                 isOpen={Boolean(editModalRoomId)}
                 roomId={editModalRoomId}
-                room={activeEditRoom}
+                room={deskSourceRooms.find(r => r.id === editModalRoomId)}
                 onClose={() => setEditModalRoomId(null)}
-                onSave={handleSaveEdit}
-                onMoveGuest={(id) => setMoveRoomId(id)}
+                onSave={deskDemo ? demoSaveEdit : handleSaveEdit}
+                onMoveGuest={(id) => { setEditModalRoomId(null); setMoveRoomId(id); }}
                 currentLang={currentLang}
             />
 
             <MoveGuestModal
                 isOpen={moveRoomId != null}
-                fromRoom={rooms.find(r => r.id === moveRoomId)}
-                rooms={rooms}
+                fromRoom={deskSourceRooms.find(r => r.id === moveRoomId)}
+                rooms={deskSourceRooms}
                 ledger={ledger}
-                guestName={(reservations.find(r => r.roomId === moveRoomId && r.status === 'checked-in')?.guestName) || getFolio(ledger, moveRoomId).guest}
+                guestName={
+                    (reservations.find(r => r.roomId === moveRoomId && r.status === 'checked-in')?.guestName)
+                    || getFolio(ledger, moveRoomId).guest
+                    || deskSourceRooms.find(r => r.id === moveRoomId)?.guestName
+                    || ''
+                }
                 currentLang={currentLang}
                 onClose={closeMove}
-                onMove={handleMoveGuest}
+                onMove={deskDemo ? demoMove : handleMoveGuest}
             />
 
             <RoomListModal
@@ -1792,7 +1911,7 @@ export default function App() {
                 onClose={() => setIsPropertyMapOpen(false)}
                 rooms={deskSourceRooms}
                 demo={deskDemo}
-                onOpenRoom={(roomId) => (deskDemo ? guardSampleData() : setEditModalRoomId(roomId))}
+                onOpenRoom={(roomId) => setEditModalRoomId(roomId)}
             />
 
             <HousekeepingRequestFlyers
@@ -1805,9 +1924,9 @@ export default function App() {
             <AddRoomModal
                 isOpen={isAddRoomOpen}
                 onClose={() => setIsAddRoomOpen(false)}
-                onAddRoom={handleAddRoom}
-                existingRoomIds={rooms.map(r => r.id)}
-                existingFloors={rooms.map(r => r.floor)}
+                onAddRoom={deskDemo ? demoAddRoom : handleAddRoom}
+                existingRoomIds={deskSourceRooms.map(r => r.id)}
+                existingFloors={deskSourceRooms.map(r => r.floor)}
             />
 
             {/* FLOATING TOAST NOTIFICATION */}
