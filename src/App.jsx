@@ -281,8 +281,8 @@ export default function App() {
     // WhatsApp (real two-way, via the Cloudflare Worker + Twilio bridge —
     // see worker/README.md). The Worker is the source of truth; this is a
     // thin client-side cache so the active thread doesn't re-fetch on every
-    // keystroke. A live WHATSAPP_UPDATED ping (content-free: the public ntfy
-    // topic must never carry phones, names or text) triggers a refetch of
+    // keystroke. A live WHATSAPP_UPDATED ping (content-free: keep phones, names
+    // and text off the sync relay) triggers a refetch of
     // the conversation list and the open thread over the staff-key API.
     const whatsappConfigured = isWhatsAppConfigured();
     const [whatsappConversations, setWhatsappConversations] = useState([]);

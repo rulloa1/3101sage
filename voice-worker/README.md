@@ -6,9 +6,8 @@ phone number and carries the call audio; everything that makes it an
 spoken reply — runs on Cloudflare (Workers AI + the Agents SDK's voice
 channel), not a third-party AI vendor.
 
-A booked reservation is written here and relayed onto the same `ntfy.sh`
-topic the dashboard already uses for live sync (`roomsync_3101_sage_operations_v2`),
-so it appears in the **Reservations** tab the moment the call ends — tagged
+A booked reservation is written here and relayed onto the RoomSync Worker's
+authenticated sync hub (never a public channel), so it appears in the **Reservations** tab the moment the call ends — tagged
 `channel: "voice"` so staff can tell it apart from a reservation they typed
 in themselves, without it being treated as a separate booking source (it's
 still `source: "direct"`, same as any phone-in or walk-up).
@@ -50,8 +49,11 @@ Set the staff key (same idea as the WhatsApp Worker — without it every
 dashboard route answers 503):
 ```
 openssl rand -base64 24          # copy the output
-npx wrangler secret put STAFF_API_KEY
+npx wrangler secret put STAFF_API_KEY      # the SAME key as the WhatsApp Worker
+npx wrangler secret put TWILIO_AUTH_TOKEN  # Twilio Console → Account → Auth Token
 ```
+Without `TWILIO_AUTH_TOKEN` the Worker refuses every call (503) rather than
+answer unverified requests.
 
 Deploy:
 ```
@@ -80,13 +82,12 @@ from. Add `http://localhost:5173` while developing locally.
 ### What is protected
 | Route | Protection |
 |---|---|
-| `POST /voice/answer` | none — must be publicly reachable for Twilio to call it |
-| `/twilio` (Media Stream WebSocket) | handled by `TwilioAdapter`; not dashboard-facing |
+| `POST /voice/answer` | `X-Twilio-Signature` checked against `TWILIO_AUTH_TOKEN`; forged requests get 403 |
+| `/twilio/<token>` (Media Stream WebSocket) | two-minute HMAC token issued only in a verified answer; anything else gets 403 |
 | `GET /voice/reservations` | `Authorization: Bearer <STAFF_API_KEY>` |
 
-**Still open**, same as the WhatsApp Worker: each booking is also copied onto
-the public `ntfy.sh` topic for live sync. Anyone who knows the topic name can
-read those copies.
+Live updates go to `SYNC_RELAY_URL/sync/broadcast` with the staff key. Nothing
+is sent to the public `ntfy.sh` topic any more.
 
 ## Local development
 ```
