@@ -107,6 +107,10 @@ export default function WhatsAppView({
     onSaveKey,
     onForgetKey,
     conversations,
+    guestChats = {},
+    activeGuestChatRoom = null,
+    onSelectGuestChat,
+    onReplyGuestChat,
     activePhone,
     thread,
     loading,
@@ -130,6 +134,24 @@ export default function WhatsAppView({
         () => conversations.find((c) => c.phone === activePhone) || null,
         [conversations, activePhone]
     );
+
+    // Suites whose guest dashboard chat this desk has issued, newest first.
+    const guestRooms = useMemo(
+        () => Object.values(guestChats)
+            .filter((portal) => portal && Number.isInteger(portal.room))
+            .sort((a, b) => {
+                const lastAt = (portal) => portal.messages.reduce((max, m) => Math.max(max, Number(m.at) || 0), 0);
+                return lastAt(b) - lastAt(a);
+            }),
+        [guestChats]
+    );
+    const activeGuestChat = activeGuestChatRoom ? guestChats[activeGuestChatRoom] || null : null;
+    const [guestDraft, setGuestDraft] = useState('');
+    const [guestSending, setGuestSending] = useState(false);
+
+    useEffect(() => {
+        setGuestDraft('');
+    }, [activeGuestChatRoom]);
 
     if (!configured) {
         return (
@@ -187,6 +209,40 @@ export default function WhatsAppView({
                     </div>
                 )}
 
+                {guestRooms.length > 0 && (
+                    <div className="mb-2 space-y-1 border-b border-fg/[0.07] pb-2">
+                        <p className="px-1 text-[9.5px] font-bold uppercase tracking-[0.16em] text-fg-subtle">Guest dashboard</p>
+                        {guestRooms.map((portal) => {
+                            const last = portal.messages[portal.messages.length - 1];
+                            const active = portal.room === activeGuestChatRoom;
+                            return (
+                                <button
+                                    key={portal.room}
+                                    type="button"
+                                    onClick={() => onSelectGuestChat?.(portal.room)}
+                                    className={`flex w-full items-start gap-2.5 rounded-lg px-3 py-2.5 text-left transition ${
+                                        active ? 'bg-brand-600/15 border border-brand-500/30' : 'border border-transparent hover:bg-fg/[0.04]'
+                                    }`}
+                                >
+                                    <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-amber-300">
+                                        <i className="fa-solid fa-comment-dots text-sm"></i>
+                                    </div>
+                                    <div className="min-w-0 flex-1">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="truncate text-[12px] font-bold text-fg">{dict.suiteLabel} {portal.room}</span>
+                                            <span className="flex-shrink-0 text-[10px] font-medium text-fg-subtle">{timeLabel(last?.at)}</span>
+                                        </div>
+                                        <p className="mt-0.5 truncate text-[11px] text-fg-muted">
+                                            {last ? `${last.staff ? `${dict.waYou}: ` : ''}${last.body}` : 'No messages yet'}
+                                        </p>
+                                        <p className="mt-0.5 truncate text-[10px] text-fg-subtle">Guest dashboard chat</p>
+                                    </div>
+                                </button>
+                            );
+                        })}
+                    </div>
+                )}
+
                 <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
                     {conversations.length === 0 && !loading ? (
                         <div className="px-2 py-6 text-center">
@@ -201,7 +257,7 @@ export default function WhatsAppView({
                                 rooms={rooms}
                                 dict={dict}
                                 active={conv.phone === activePhone}
-                                onSelect={onSelectConversation}
+                                onSelect={(phone) => { onSelectGuestChat?.(null); onSelectConversation(phone); }}
                             />
                         ))
                     )}
@@ -210,7 +266,60 @@ export default function WhatsAppView({
 
             {/* Thread */}
             <div className="flex min-h-0 flex-col">
-                {!activePhone ? (
+                {activeGuestChat ? (
+                    <>
+                        <div className="border-b border-fg/[0.07] pb-2.5">
+                            <p className="text-[13px] font-bold text-fg">{dict.suiteLabel} {activeGuestChat.room} · Guest dashboard</p>
+                            <p className="text-[10.5px] text-fg-subtle">Messages from the guest dashboard, answered here or in the suite statement.</p>
+                        </div>
+                        <div className="my-2 min-h-0 flex-1 space-y-2 overflow-y-auto px-1">
+                            {activeGuestChat.messages.length === 0 && (
+                                <p className="py-6 text-center text-[11.5px] text-fg-subtle">No messages yet.</p>
+                            )}
+                            {activeGuestChat.messages.map((message) => (
+                                <div key={message.id} className={`flex ${message.staff ? 'justify-end' : 'justify-start'}`}>
+                                    <div className={`max-w-[80%] rounded-xl px-3 py-2 text-[12.5px] leading-relaxed ${
+                                        message.staff ? 'bg-brand-600 text-white' : 'bg-shell-900 text-fg-2 border border-fg/[0.06]'
+                                    }`}>
+                                        <p className="whitespace-pre-wrap break-words">{message.body}</p>
+                                        <p className={`mt-1 text-[9.5px] ${message.staff ? 'text-white/70' : 'text-fg-subtle'}`}>{timeLabel(message.at)}</p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                        <form
+                            onSubmit={async (e) => {
+                                e.preventDefault();
+                                const body = guestDraft.trim();
+                                if (!body || guestSending) return;
+                                setGuestSending(true);
+                                try {
+                                    const ok = await onReplyGuestChat?.(activeGuestChat.room, body);
+                                    if (ok) setGuestDraft('');
+                                } finally {
+                                    setGuestSending(false);
+                                }
+                            }}
+                            className="flex items-center gap-2 border-t border-fg/[0.07] pt-2.5"
+                        >
+                            <input
+                                type="text"
+                                value={guestDraft}
+                                onChange={(e) => setGuestDraft(e.target.value)}
+                                placeholder={dict.waTypeMessage}
+                                className="flex-1 rounded-lg border border-fg/[0.08] bg-shell-900 px-3 py-2 text-[12px] font-medium text-fg-2 placeholder:text-fg-subtle outline-none focus:border-brand-500/50 focus:ring-2 focus:ring-brand-500/20"
+                            />
+                            <button
+                                type="submit"
+                                disabled={!guestDraft.trim() || guestSending}
+                                className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-[11.5px] font-bold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                                <i className="fa-solid fa-paper-plane text-[11px]"></i>
+                                {guestSending ? dict.waSending : dict.waSend}
+                            </button>
+                        </form>
+                    </>
+                ) : !activePhone ? (
                     <div className="flex flex-1 items-center justify-center text-[12px] font-medium text-fg-subtle">
                         {dict.waSelectConversation}
                     </div>

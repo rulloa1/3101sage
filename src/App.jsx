@@ -18,6 +18,7 @@ import DeskCopilotView from './components/DeskCopilotView';
 import { quoteStay, walkInReservationFields } from './services/checkInService';
 import { propertyOf, createOyoGarageRooms, createSageSuites, addMissingRooms, countByProperty } from './constants/properties';
 import { transferGuest } from './services/transferService';
+import { fetchGuestPortal, guestPortalRooms, guestPortalSeen, markGuestPortalSeen, sendGuestPortalMessage } from './services/guestPortalService';
 import MoveGuestModal from './components/MoveGuestModal';
 import DeviceSetupModal from './components/DeviceSetupModal';
 import CashLedgerView from './components/CashLedgerView';
@@ -464,6 +465,12 @@ export default function App() {
         [guestRequests]
     );
 
+    // Guest dashboard chats the desk has issued, read with the staff key. Only
+    // suites in the local registry are polled, so an empty property costs
+    // nothing. New guest messages raise a board request and land in Messages.
+    const [guestChats, setGuestChats] = useState({});
+    const [activeGuestChatRoom, setActiveGuestChatRoom] = useState(null);
+
     // 2. TOAST HELPER
     const showToast = useCallback((message, icon = 'fa-circle-check text-emerald-400') => {
         setToast({ visible: true, message, icon });
@@ -472,6 +479,74 @@ export default function App() {
             setToast({ visible: false, message: '', icon: '' });
         }, 2500);
     }, []);
+
+    // Guest dashboard chats: poll the suites we know have a link, announce the
+    // guest's new lines on the board, and keep the Messages inbox updated.
+    useEffect(() => {
+        if (!whatsappConfigured || !whatsappKey) return undefined;
+        let stopped = false;
+
+        const tick = async () => {
+            const suites = guestPortalRooms();
+            if (suites.length === 0) return;
+            const updates = {};
+            for (const room of suites) {
+                if (stopped) return;
+                const portal = await fetchGuestPortal(room);
+                if (!portal) continue;
+                updates[room] = portal;
+
+                const seen = guestPortalSeen(room);
+                if (seen === 0) {
+                    // First sight of this suite: treat what is already there as
+                    // history, so the board is not flooded with old guest lines.
+                    const latest = portal.messages.reduce((max, m) => Math.max(max, Number(m.at) || 0), 0);
+                    if (latest > 0) markGuestPortalSeen(room, latest);
+                    continue;
+                }
+                const fresh = portal.messages.filter((m) => !m.staff && Number(m.at) > seen);
+                if (fresh.length === 0) continue;
+                markGuestPortalSeen(room, fresh[fresh.length - 1].at);
+
+                fresh.forEach((message) => {
+                    const id = `GC_${message.at}_${String(message.id || '').slice(0, 8)}`;
+                    if (guestRequestsRef.current.some(r => r.id === id)) return;
+                    setGuestRequests(prev => [...prev, {
+                        id,
+                        roomId: room,
+                        label: 'Guest message',
+                        note: message.body.slice(0, 160),
+                        requestTimestamp: Number(message.at) || Date.now(),
+                        resolvedAt: null
+                    }]);
+                });
+
+                playChime(392.0, 0.3);
+                playChime(493.88, 0.3);
+                showToast(`Suite ${room}: ${String(fresh[fresh.length - 1].body).slice(0, 60)}`, 'fa-comment-dots text-amber-400');
+            }
+            if (!stopped && Object.keys(updates).length > 0) {
+                setGuestChats(prev => ({ ...prev, ...updates }));
+            }
+        };
+
+        tick();
+        const timer = setInterval(tick, 60000);
+        return () => { stopped = true; clearInterval(timer); };
+    }, [whatsappConfigured, whatsappKey, showToast]);
+
+    const replyToGuestChat = useCallback(async (room, body) => {
+        const portal = guestChats[room] || await fetchGuestPortal(room);
+        if (!portal) return false;
+        const sent = await sendGuestPortalMessage(room, portal.token, body);
+        if (!sent) return false;
+        const refreshed = await fetchGuestPortal(room);
+        if (refreshed) {
+            setGuestChats(prev => ({ ...prev, [room]: refreshed }));
+            markGuestPortalSeen(room, refreshed.messages.reduce((max, m) => Math.max(max, Number(m.at) || 0), 0));
+        }
+        return true;
+    }, [guestChats]);
 
     // 3. PERSISTENCE (rooms + provenance written as one record)
     useEffect(() => {
@@ -1681,7 +1756,11 @@ export default function App() {
                             {activeView === 'messages' && (
                                 <WhatsAppView
                                     dict={dict}
-                                    rooms={rooms}
+                                    rooms={deskSourceRooms}
+                                    guestChats={guestChats}
+                                    activeGuestChatRoom={activeGuestChatRoom}
+                                    onSelectGuestChat={(room) => { setActiveGuestChatRoom(room); if (room) markGuestPortalSeen(room, guestChats[room]?.messages?.reduce((max, m) => Math.max(max, Number(m.at) || 0), 0) || 0); }}
+                                    onReplyGuestChat={replyToGuestChat}
                                     configured={whatsappConfigured}
                                     needsKey={!whatsappKey || whatsappError === 'auth'}
                                     keyRejected={Boolean(whatsappKey) && whatsappError === 'auth'}

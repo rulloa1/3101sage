@@ -4,6 +4,7 @@ import TenantBalance from './TenantBalance';
 import { WHATSAPP_API_BASE, isWhatsAppConfigured } from '../constants/integrations';
 import { getStaffKey } from '../services/whatsappService';
 import { sendGuestRequest } from '../services/syncService';
+import { rememberGuestPortal } from '../services/guestPortalService';
 
 
 async function portalRequest(room, token, staff, payload, action = '') {
@@ -216,6 +217,12 @@ export function GuestPortal({ room, token, onSignOut }) {
 export function StaffGuestPortal({ statement }) {
     const room = statement.room;
     const { data, error, refresh } = usePortal(room, '', true);
+
+    // Remember this suite so the desk's Messages inbox and board keep watching
+    // its guest chat without anyone opening the statement again.
+    useEffect(() => {
+        if (data?.token) rememberGuestPortal(room);
+    }, [data?.token, room]);
     const [status, setStatus] = useState('');
     const [busy, setBusy] = useState(false);
 
