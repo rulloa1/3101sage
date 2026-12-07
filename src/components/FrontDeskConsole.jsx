@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { findOpenReservationForRoom } from '../services/reservationService';
 import { folioTotals, getFolio } from '../services/folioService';
 import { formatElapsed } from '../services/checkoutService';
+import { propertyOf } from '../constants/properties';
 import exteriorPhoto from '../assets/sage-entrance.jpg';
 
 // FRONT DESK CONSOLE
@@ -63,7 +64,7 @@ function StatusChangeButton({ room, onOpenEdit }) {
 }
 
 function SuiteCard({
-    room, now, internal, guestName, balance, onOpenEdit, onOpenQc, onChangeStatus, onCheckout, onCheckInRoom, onMoveGuest
+    room, now, showInternal, guestName, balance, onOpenEdit, onOpenQc, onChangeStatus, onCheckout, onCheckInRoom, onMoveGuest
 }) {
     const minutes = cleaningMinutes(room, now);
     const group = GROUP_OF[room.status] || 'dirty';
@@ -78,7 +79,7 @@ function SuiteCard({
         );
     } else if (group === 'cleaning') {
         detail = <p className="font-mono text-[11.5px] font-semibold text-amber-700">{minutes} min elapsed</p>;
-    } else if (room.notes) {
+    } else if (showInternal && room.notes) {
         detail = <p className="rounded-md bg-fg/[0.05] px-2 py-1 text-[11.5px] font-medium leading-snug text-fg-3">{room.notes}</p>;
     }
 
@@ -99,11 +100,25 @@ function SuiteCard({
 
             <div className="space-y-1.5 px-3.5 py-2.5">
                 {detail}
-                {internal && (
-                    <p className="font-mono text-[10.5px] text-fg-subtle">
-                        {balance > 0 ? `Folio $${balance.toFixed(2)} due` : 'Folio clear'}
-                        {room.signedInAt ? ` · QR sign-in ${new Date(room.signedInAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : ''}
-                    </p>
+                {showInternal && (
+                    <dl className="grid grid-cols-2 gap-x-2 gap-y-0.5 rounded-md border border-fg/10 bg-fg/[0.03] px-2 py-1.5 font-mono text-[10px] leading-tight text-fg-2">
+                        <div className="flex justify-between gap-1">
+                            <dt className="text-fg-subtle">Folio</dt>
+                            <dd className={balance > 0 ? 'font-bold text-rose-700' : ''}>{balance > 0 ? `$${balance.toFixed(2)}` : 'clear'}</dd>
+                        </div>
+                        <div className="flex justify-between gap-1">
+                            <dt className="text-fg-subtle">QR</dt>
+                            <dd>{room.signedInAt ? new Date(room.signedInAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '—'}</dd>
+                        </div>
+                        <div className="flex justify-between gap-1">
+                            <dt className="text-fg-subtle">Timer</dt>
+                            <dd>{room.cleaningStartedAt ? new Date(room.cleaningStartedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '—'}</dd>
+                        </div>
+                        <div className="flex justify-between gap-1">
+                            <dt className="text-fg-subtle">Updated</dt>
+                            <dd>{room.updatedAt ? new Date(room.updatedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '—'}</dd>
+                        </div>
+                    </dl>
                 )}
             </div>
 
@@ -172,7 +187,7 @@ export default function FrontDeskConsole({
     const [search, setSearch] = useState('');
     const [wing, setWing] = useState('ALL');
     const [walkInOnly, setWalkInOnly] = useState(false);
-    const [internal, setInternal] = useState(false);
+    const [oyoView, setOyoView] = useState(false);
     const [now, setNow] = useState(Date.now);
 
     const hasCleaning = rooms.some(room => room.status === 'cleaning');
@@ -186,32 +201,58 @@ export default function FrontDeskConsole({
     // A property switch changes the universe, so the wing filter reopens.
     useEffect(() => { setWing('ALL'); }, [property]);
 
+    // INTERNAL VIEW / OYO VIEW
+    // Internal View is the full operations board. Pressing it switches to the
+    // OYO listing view: only the Sage Rd suites OYO sells, with garage rooms,
+    // folio money, QR sign-ins, cleaners' timers and housekeeping notes hidden.
+    const toggleView = () => {
+        const next = !oyoView;
+        setOyoView(next);
+        if (next && property === 'oyo') onPropertyChange?.('sage');
+    };
+
+    const viewRooms = useMemo(
+        () => (oyoView ? rooms.filter(room => propertyOf(room) !== 'oyo') : rooms),
+        [rooms, oyoView]
+    );
+
     const stats = useMemo(() => {
         const base = { clean: 0, cleaning: 0, dirty: 0, occupied: 0, dnd: 0, maintenance: 0 };
-        rooms.forEach(room => { if (base[room.status] !== undefined) base[room.status] += 1; });
-        const total = rooms.length;
+        viewRooms.forEach(room => { if (base[room.status] !== undefined) base[room.status] += 1; });
+        const total = viewRooms.length;
         const maint = base.dnd + base.maintenance;
         return {
             ...base,
             total,
             maint,
+            notes: viewRooms.filter(room => room.notes).length,
             ready: base.clean,
             needTurnover: base.dirty + base.cleaning,
             occupancy: total ? Math.round((base.occupied / total) * 100) : 0,
             readyPct: total ? Math.round((base.clean / total) * 100) : 0
         };
-    }, [rooms]);
+    }, [viewRooms]);
+
+    const dueTotals = useMemo(() => {
+        let total = 0;
+        let count = 0;
+        viewRooms.forEach(room => {
+            const { balance } = folioTotals(getFolio(ledger, room.id));
+            if (balance > 0) { total += balance; count += 1; }
+        });
+        return { total, count };
+    }, [viewRooms, ledger]);
 
     const wings = useMemo(() => {
         const seen = new Map();
-        rooms.forEach(room => {
+        viewRooms.forEach(room => {
             if (!room.wing) return;
             seen.set(room.wing, (seen.get(room.wing) || 0) + 1);
         });
         return [...seen.entries()]
             .sort((a, b) => wingRank(a[0]) - wingRank(b[0]))
             .map(([label, count]) => ({ label, count }));
-    }, [rooms]);
+    }, [viewRooms]);
 
     const guestFor = (room) => {
         const reservation = findOpenReservationForRoom(reservations, room.id);
@@ -222,7 +263,7 @@ export default function FrontDeskConsole({
 
     const visible = useMemo(() => {
         const query = search.trim().toLowerCase();
-        return rooms.filter(room => {
+        return viewRooms.filter(room => {
             if (wing !== 'ALL' && room.wing !== wing) return false;
             if (walkInOnly && room.status !== 'clean') return false;
             if (!query) return true;
@@ -234,7 +275,7 @@ export default function FrontDeskConsole({
         });
         // guestFor reads reservations/ledger, both of which are in the dependency list.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [rooms, wing, walkInOnly, search, reservations, ledger]);
+    }, [viewRooms, wing, walkInOnly, search, reservations, ledger]);
 
     const groups = useMemo(() => GROUPS.map(group => ({
         ...group,
@@ -268,7 +309,7 @@ export default function FrontDeskConsole({
                         <span aria-hidden="true">·</span>
                         <span className="font-semibold tabular-nums text-fg-2">{stats.total} suites</span>
                         <span aria-hidden="true">·</span>
-                        <span>3101 Sage Rd + Internal Ops</span>
+                        <span>{oyoView ? '3101 Sage Rd · OYO View' : '3101 Sage Rd + Internal Ops'}</span>
                     </p>
                 </div>
 
@@ -284,8 +325,17 @@ export default function FrontDeskConsole({
                             className="min-h-9 w-40 rounded-lg border border-fg/[0.1] bg-fg/[0.03] py-1.5 pl-7 pr-2.5 text-[11.5px] font-medium text-fg placeholder:text-fg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60"
                         />
                     </div>
-                    <button type="button" onClick={() => setInternal(value => !value)} aria-pressed={internal} className={TOOL}>
-                        <i className="fa-solid fa-shield-halved text-[10px]" aria-hidden="true"></i> Internal View
+                    <button
+                        type="button"
+                        onClick={toggleView}
+                        aria-pressed={oyoView}
+                        title="Toggle between the internal ops board and the OYO listing view"
+                        className={oyoView
+                            ? `${TOOL} border-violet-600 bg-violet-600 text-white hover:border-violet-500 hover:bg-violet-500 hover:text-white`
+                            : `${TOOL} border-fg/25 bg-fg/[0.1] font-bold text-fg`}
+                    >
+                        <i className={`fa-solid ${oyoView ? 'fa-eye-slash' : 'fa-eye'} text-[10px]`} aria-hidden="true"></i>
+                        {oyoView ? 'OYO View' : 'Internal View'}
                     </button>
                     <button type="button" onClick={onOpenRoomList} className={TOOL}>
                         <i className="fa-solid fa-file-import text-[10px]" aria-hidden="true"></i> Load room list
@@ -306,6 +356,51 @@ export default function FrontDeskConsole({
                     </button>
                 </div>
             </div>
+
+            {/* Which board is on: the strip, the summary, the tinted board and
+                the suite count all change, so the active view is unmistakable. */}
+            <div
+                role="status"
+                aria-live="polite"
+                className={`flex flex-wrap items-center gap-3 rounded-xl border px-3.5 py-2.5 ${oyoView
+                    ? 'border-violet-500/50 bg-violet-500/[0.12] text-violet-900'
+                    : 'border-fg/20 bg-fg/[0.06] text-fg'}`}
+            >
+                <span className="inline-flex items-center gap-1.5">
+                    <i className={`fa-solid ${oyoView ? 'fa-eye-slash' : 'fa-eye'} text-[11px]`} aria-hidden="true"></i>
+                    <strong className="text-[10.5px] font-extrabold uppercase tracking-[0.1em]">{oyoView ? 'OYO View active' : 'Internal ops view'}</strong>
+                </span>
+                <p className="min-w-0 flex-1 text-[11px] font-medium leading-relaxed">
+                    {oyoView
+                        ? `Showing the ${stats.total} OYO-listed Sage Rd suites only — garage rooms, folio balances, QR sign-ins, cleaning timers and housekeeping notes are hidden.`
+                        : `All ${stats.total} suites including the garage, with folio balances, QR sign-ins, cleaning timers and housekeeping notes.`}
+                </p>
+                <button
+                    type="button"
+                    onClick={toggleView}
+                    className={`shrink-0 cursor-pointer rounded-md border px-2.5 py-1.5 text-[10.5px] font-bold transition ${oyoView
+                        ? 'border-violet-600/50 bg-violet-500/15 text-violet-900 hover:bg-violet-500/25'
+                        : 'border-fg/25 bg-fg/[0.08] text-fg hover:bg-fg/[0.14]'}`}
+                >
+                    {oyoView ? 'Switch to Internal View' : 'Switch to OYO View'}
+                </button>
+            </div>
+
+            {!oyoView && (
+                <section aria-label="Internal operations summary" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    {[
+                        { label: 'Open balances', value: `$${dueTotals.total.toFixed(2)}` },
+                        { label: 'Suites with dues', value: dueTotals.count },
+                        { label: 'QR sign-ins today', value: signedIn },
+                        { label: 'Suites with notes', value: stats.notes }
+                    ].map(item => (
+                        <div key={item.label} className="rounded-lg border border-fg/10 bg-fg/[0.03] px-3 py-2">
+                            <p className="font-mono text-[9.5px] uppercase tracking-[0.1em] text-fg-subtle">{item.label}</p>
+                            <p className="mt-0.5 font-mono text-[15px] font-bold tabular-nums text-fg">{item.value}</p>
+                        </div>
+                    ))}
+                </section>
+            )}
 
             {demo && (
                 <section aria-label="Sample data" className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-500/35 bg-amber-500/[0.09] px-3.5 py-2.5">
@@ -411,6 +506,7 @@ export default function FrontDeskConsole({
             {/* ── BOARD FILTERS ─────────────────────────────────────────── */}
             <section aria-label="Board filters" className="rounded-xl border border-fg/10 bg-shell-850 px-3 py-2.5">
                 <div className="flex flex-wrap items-center gap-2">
+                    {!oyoView && (
                     <div role="group" aria-label="Property" className="flex max-w-full overflow-x-auto rounded-lg bg-fg/[0.05] p-1">
                         {propertyOptions.map(option => {
                             const active = property === option.id;
@@ -427,6 +523,12 @@ export default function FrontDeskConsole({
                             );
                         })}
                     </div>
+                    )}
+                    {oyoView && (
+                        <span className="rounded-md border border-violet-500/40 bg-violet-500/10 px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-violet-800">
+                            OYO-listed suites
+                        </span>
+                    )}
                     {onOpenPropertyMap && (
                         <button type="button" onClick={onOpenPropertyMap} className={TOOL}>
                             <i className="fa-solid fa-map text-[10px]" aria-hidden="true"></i> Property Map
@@ -436,7 +538,7 @@ export default function FrontDeskConsole({
 
                 <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-fg/[0.07] pt-2">
                     <div role="group" aria-label="Wing filter" className="flex max-w-full gap-1 overflow-x-auto">
-                        {[{ label: 'All Wings', count: rooms.length }, ...wings].map(option => {
+                        {[{ label: 'All Wings', count: viewRooms.length }, ...wings].map(option => {
                             const active = wing === option.label || (option.label === 'All Wings' && wing === 'ALL');
                             const value = option.label === 'All Wings' ? 'ALL' : option.label;
                             return (
@@ -469,7 +571,10 @@ export default function FrontDeskConsole({
             </section>
 
             {/* ── ROOM TURNOVER BOARD ───────────────────────────────────── */}
-            <section aria-label="Room turnover board" className="space-y-4">
+            <section
+                aria-label="Room turnover board"
+                className={`space-y-4 ${oyoView ? 'rounded-xl border border-violet-500/35 bg-violet-500/[0.04] p-3' : ''}`}
+            >
                 {groups.map(group => group.list.length > 0 && (
                     <div key={group.key}>
                         <div className="mb-2 flex items-center gap-2 border-b border-fg/[0.08] pb-1.5">
@@ -483,7 +588,7 @@ export default function FrontDeskConsole({
                                     key={room.id}
                                     room={room}
                                     now={now}
-                                    internal={internal}
+                                    showInternal={!oyoView}
                                     guestName={guestFor(room)}
                                     balance={folioTotals(getFolio(ledger, room.id)).balance}
                                     onOpenEdit={onOpenEdit}
