@@ -1,5 +1,12 @@
 import React, { useState } from 'react';
 import oyoLogo from '../assets/oyo-logo.png';
+import {
+    LISTINGS,
+    RATING_SNAPSHOTS,
+    REVIEW_SPLIT_COPY,
+    REVIEW_SPLIT_TOTAL,
+    formatCaptured
+} from '../constants/otaListing';
 
 const EYEBROW = 'text-[10px] font-semibold uppercase tracking-[0.18em] text-fg-subtle';
 
@@ -17,6 +24,19 @@ export default function ExecutiveMemoModal({ isOpen, onClose }) {
 
     if (!isOpen) return null;
 
+    // The memo quotes the same dated snapshots the audit cards print, so a
+    // stale figure cannot survive in the document that leaves the building.
+    const snapshotDate = [...new Set(LISTINGS.map((listing) => listing.capturedAt))]
+        .map(formatCaptured)
+        .join(' & ');
+    const scoreList = RATING_SNAPSHOTS
+        .map((entry) => `${entry.score}/${entry.scale} on ${entry.brand}`)
+        .join(', ');
+    const listingScoreLine = RATING_SNAPSHOTS
+        .filter((entry) => entry.id !== 'oyo')
+        .map((entry) => `${entry.score}/${entry.scale} from ${entry.reviews} ${entry.countWord} on ${entry.brand}`)
+        .join('; ');
+
     const handlePrint = () => {
         window.print();
     };
@@ -32,7 +52,8 @@ PROPERTY PORTAL: https://oyo.theroyeffect.com/
 
 1. EXECUTIVE SUMMARY
 A channel and operations audit of 3101 Sage Rd identifies two key profit leaks:
-- Brand Conflict: Physical garage door is labeled "PARC HOTEL", while online channels list "OYO #90631" and "Stellar Stay" (driving 3.7★ reviews & chargebacks).
+- Brand Conflict: Physical garage door is labeled "PARC HOTEL", while online channels list "OYO #90631" and "Stellar Stay" (guest scores read ${scoreList}, ${snapshotDate}).
+- Review Split (${snapshotDate}): ${REVIEW_SPLIT_COPY}
 - Turnover Friction: Manual calls to housekeepers and unmonetized early arrivals.
 By deploying RoomSync Pro, ownership recaptures an estimated +$31,663/year in pure margin.
 
@@ -47,7 +68,7 @@ Payback Period: Immediate ($0 software or hardware fees).
 3. 3-STEP ROADMAP
 1. Deploy RoomSync on front desk PC and housekeeper phones.
 2. Affix OYO brand plaque adjacent to the "PARC HOTEL" garage check-in door.
-3. Unify Google Business Profiles to centralize 3.7★ review authority.`;
+3. Unify Google Business Profiles to centralize review authority (at most ${REVIEW_SPLIT_TOTAL} reviews across the three listings today).`;
 
         navigator.clipboard.writeText(text);
         setCopied(true);
@@ -148,7 +169,7 @@ Payback Period: Immediate ($0 software or hardware fees).
                             <SectionTitle index="01" title="Executive Summary" />
                             <p className="text-xs leading-relaxed text-stone-600">
                                 A channel and operations audit of <strong className="font-semibold text-ink-900">3101 Sage Rd</strong> reveals two critical leaks impacting net operating income (NOI):
-                                (1) severe brand fragmentation between on-site physical door signage (<strong className="font-semibold text-ink-900">"PARC HOTEL"</strong>) and digital OTA listings (<strong className="font-semibold text-ink-900">OYO #90631 / Stellar Stay</strong>), depressing guest satisfaction (<strong className="font-semibold text-ink-900">3.7&#9733;</strong>) and triggering chargebacks; and (2) turnover friction with unmonetized early arrivals. By deploying RoomSync Pro, ownership recaptures an estimated <strong className="font-semibold text-emerald-800">+$31,663/year</strong> in pure margin.
+                                (1) severe brand fragmentation between on-site physical door signage (<strong className="font-semibold text-ink-900">"PARC HOTEL"</strong>) and digital OTA listings (<strong className="font-semibold text-ink-900">OYO #90631 / Stellar Stay</strong>), depressing guest satisfaction (<strong className="font-semibold text-ink-900">{scoreList}</strong>, read {snapshotDate}) and triggering chargebacks; and (2) turnover friction with unmonetized early arrivals. By deploying RoomSync Pro, ownership recaptures an estimated <strong className="font-semibold text-emerald-800">+$31,663/year</strong> in pure margin.
                             </p>
                         </div>
 
@@ -178,11 +199,14 @@ Payback Period: Immediate ($0 software or hardware fees).
                                         <tr>
                                             <td className="p-2 font-semibold text-ink-900 sm:p-2.5">Booking.com / Agoda / Google</td>
                                             <td className="p-2 font-semibold text-ink-900 sm:p-2.5">"Stellar Stay" / "Galleria Garden"</td>
-                                            <td className="p-2 sm:p-2.5">Splits review volume across 3 pins; suppresses rank</td>
+                                            <td className="p-2 sm:p-2.5">{listingScoreLine} — nothing consolidated</td>
                                         </tr>
                                     </tbody>
                                 </table>
                             </div>
+                            <p className="text-[11px] leading-relaxed text-stone-600">
+                                <strong className="font-semibold text-ink-900">Review split ({snapshotDate}):</strong> {REVIEW_SPLIT_COPY}
+                            </p>
                         </div>
 
                         {/* 3. Financial ROI Projections */}

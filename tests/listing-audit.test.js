@@ -8,6 +8,10 @@ import {
     LISTING_STATUS_LABEL,
     GALLERIA_DISTANCE_MI,
     GALLERIA_FIX_COPY,
+    REVIEW_SPLIT,
+    REVIEW_SPLIT_TOTAL,
+    REVIEW_SPLIT_COPY,
+    RATING_SNAPSHOTS,
     PROPERTY_PIN,
     GALLERIA_PIN
 } from '../src/constants/otaListing.js';
@@ -75,6 +79,29 @@ test('the remediation ask quotes the measured distance, not a remembered one', (
     const auditView = readFileSync(new URL('../src/components/AuditView.jsx', import.meta.url), 'utf8');
     assert.match(auditView, /\{GALLERIA_FIX_COPY\}/);
     assert.ok(!/half[- ]mile/i.test(auditView), 'the plan drifted back to a distance nobody measured');
+});
+
+test('the memo quotes the captured scores and an at-most review split', () => {
+    // Each count is the listing's own, and the total is their sum — an upper bound.
+    assert.deepEqual(REVIEW_SPLIT.map((entry) => entry.reviews), [17, 17, 188]);
+    assert.equal(REVIEW_SPLIT_TOTAL, REVIEW_SPLIT.reduce((sum, entry) => sum + entry.reviews, 0));
+    assert.equal(REVIEW_SPLIT_TOTAL, 222);
+
+    // The one line the memo prints has to stay hedged, and name all three.
+    assert.match(REVIEW_SPLIT_COPY, /^At most 222 public reviews/);
+    assert.match(REVIEW_SPLIT_COPY, /17 OYO, 17 Booking\.com, 188 Expedia/);
+    assert.match(REVIEW_SPLIT_COPY, /no listing shows another's reviews/);
+
+    // Scores keep the scale each listing prints, and its own word for a review.
+    assert.deepEqual(RATING_SNAPSHOTS.map((entry) => `${entry.score}/${entry.scale}`), ['3.7/5', '4.3/10', '4.8/10']);
+    assert.deepEqual(RATING_SNAPSHOTS.map((entry) => entry.countWord), ['ratings', 'reviews', 'reviews']);
+    assert.deepEqual([...new Set(RATING_SNAPSHOTS.map((entry) => entry.capturedAt))], ['2026-12-06']);
+
+    // The memo renders those constants instead of restating an older figure.
+    const memo = readFileSync(new URL('../src/components/ExecutiveMemoModal.jsx', import.meta.url), 'utf8');
+    assert.match(memo, /\{scoreList\}/);
+    assert.match(memo, /\{REVIEW_SPLIT_COPY\}/);
+    assert.ok(!/3\.7&#9733;|3\.7★|3 pins/.test(memo), 'the memo drifted back to its old score or pin count');
 });
 
 test('every listing carries a source, a capture date and valid checks', () => {

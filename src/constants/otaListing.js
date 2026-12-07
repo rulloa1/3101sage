@@ -30,6 +30,12 @@ export const GALLERIA_DISTANCE_MI = Number(milesBetween(PROPERTY_PIN, GALLERIA_P
 // the ask cannot quote a distance the audit never measured.
 export const GALLERIA_FIX_COPY = `replace “a 10-minute drive from the Galleria” with the measured ${GALLERIA_DISTANCE_MI} mi`;
 
+export function formatCaptured(iso) {
+    return new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', {
+        year: 'numeric', month: 'short', day: 'numeric'
+    });
+}
+
 export const LISTING_STATUS_LABEL = {
     match: 'Agrees',
     wrong: 'Wrong',
@@ -283,3 +289,51 @@ const EXPEDIA = {
 };
 
 export const LISTINGS = [OYO, BOOKING, EXPEDIA];
+
+// REVIEWS PER LISTING, NEVER A SHARED POOL.
+// Each page prints its own count and only its own, so the sum below is an upper
+// bound on distinct reviews: a guest who reviewed on two channels is counted
+// twice. The figures are read off the Guest rating tiles, so editing a card
+// moves the memo with it.
+function reviewsOn(listing) {
+    const rating = listing.tiles.find((item) => item.label === 'Guest rating');
+    const match = String(rating?.sub ?? '').match(/(\d+)\s+(ratings|reviews)\b/);
+    return match ? { count: Number(match[1]), word: match[2] } : null;
+}
+
+export const REVIEW_SPLIT = LISTINGS
+    .map((listing) => {
+        const found = reviewsOn(listing);
+        return found && {
+            id: listing.id,
+            brand: listing.brand,
+            reviews: found.count,
+            countWord: found.word,
+            capturedAt: listing.capturedAt
+        };
+    })
+    .filter(Boolean);
+
+export const REVIEW_SPLIT_TOTAL = REVIEW_SPLIT.reduce((sum, entry) => sum + entry.reviews, 0);
+
+// What the memo prints about reviews. “At most”, because this is the sum of
+// three per-listing counts, not a count of distinct guests.
+export const REVIEW_SPLIT_COPY = `At most ${REVIEW_SPLIT_TOTAL} public reviews sit across the three audited listings — ${REVIEW_SPLIT.map((entry) => `${entry.reviews} ${entry.brand}`).join(', ')} — and no listing shows another's reviews.`;
+
+// Each listing’s score, on the scale that listing prints, with its own count.
+export const RATING_SNAPSHOTS = LISTINGS
+    .map((listing) => {
+        const rating = listing.tiles.find((item) => item.label === 'Guest rating');
+        const split = REVIEW_SPLIT.find((entry) => entry.id === listing.id);
+        if (!rating || !split) return null;
+        return {
+            id: listing.id,
+            brand: listing.brand,
+            score: rating.value,
+            scale: String(rating.unit || '').replace(/[^0-9.]/g, '').replace(/\.0$/, ''),
+            reviews: split.reviews,
+            countWord: split.countWord,
+            capturedAt: listing.capturedAt
+        };
+    })
+    .filter(Boolean);

@@ -1,12 +1,6 @@
 import React from 'react';
 import { OYO_LOGO } from '../constants/brand';
-import { LISTING_STATUS_LABEL } from '../constants/otaListing';
-
-function formatCaptured(iso) {
-    return new Date(`${iso}T12:00:00`).toLocaleDateString('en-US', {
-        year: 'numeric', month: 'short', day: 'numeric'
-    });
-}
+import { LISTING_STATUS_LABEL, formatCaptured } from '../constants/otaListing';
 
 const TILE_TONE = { rose: 'text-rose-400', amber: 'text-amber-400' };
 
