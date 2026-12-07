@@ -9,10 +9,10 @@ const NAV = [
     { id: 'reservations', icon: 'fa-solid fa-calendar-check', key: 'reservationsTab' },
     { id: 'messages', icon: 'fa-brands fa-whatsapp', key: 'messagesTab' },
     { id: 'ledger', icon: 'fa-solid fa-cash-register', key: 'ledgerTab' },
+    { id: 'audit', icon: 'fa-solid fa-file-shield', key: 'auditTab' },
     { id: 'maintenance', icon: 'fa-solid fa-screwdriver-wrench', key: 'maintenanceTab' },
-    { id: 'reports', icon: 'fa-solid fa-file-invoice-dollar', key: 'reportsTab' },
     { id: 'copilot', icon: 'fa-solid fa-wand-magic-sparkles', key: 'copilotTab' },
-    { id: 'audit', icon: 'fa-solid fa-file-shield', key: 'auditTab' }
+    { id: 'reports', icon: 'fa-solid fa-file-invoice-dollar', key: 'reportsTab' }
 ];
 
 const ICON_BUTTON =
@@ -120,6 +120,9 @@ export default function TopBar({
                             {dict[item.key]}
                             {item.id === 'messages' && unreadMessages > 0 && (
                                 <span className="rounded-full bg-emerald-500 px-1.5 py-0.5 text-[9px] font-bold text-white">{unreadMessages}</span>
+                            )}
+                            {item.id === 'maintenance' && maintenanceCount > 0 && (
+                                <span className="rounded-full bg-violet-500/20 px-1.5 py-0.5 text-[9px] font-bold text-violet-700">{maintenanceCount}</span>
                             )}
                         </button>
                     );

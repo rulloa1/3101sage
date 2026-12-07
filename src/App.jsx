@@ -1,11 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Sidebar from './components/Sidebar';
 import TopBar from './components/TopBar';
-import HeroBanner from './components/HeroBanner';
-import StatsBar from './components/StatsBar';
-import InventoryNotice from './components/InventoryNotice';
-import FilterControls from './components/FilterControls';
-import DeskView from './components/DeskView';
+import FrontDeskConsole from './components/FrontDeskConsole';
 import HousekeepingView from './components/HousekeepingView';
 import AuditView from './components/AuditView';
 import RightRail from './components/RightRail';
@@ -24,10 +20,7 @@ import { propertyOf, createOyoGarageRooms, createSageSuites, addMissingRooms, co
 import { transferGuest } from './services/transferService';
 import MoveGuestModal from './components/MoveGuestModal';
 import DeviceSetupModal from './components/DeviceSetupModal';
-import SageMoveLog from './components/SageMoveLog';
-import CheckoutLog from './components/CheckoutLog';
 import CashLedgerView from './components/CashLedgerView';
-import DeskBoard from './components/DeskBoard';
 import FolioEntryModal from './components/FolioEntryModal';
 import TenantStatementModal from './components/TenantStatementModal';
 import ReservationsView from './components/ReservationsView';
@@ -35,7 +28,7 @@ import ReservationModal from './components/ReservationModal';
 import HousekeepingRequestFlyers from './components/HousekeepingRequestFlyers';
 import WhatsAppView from './components/WhatsAppView';
 import MaintenanceView from './components/MaintenanceView';
-import BuiltForSageCard from './components/BuiltForSageCard';
+import PropertyMapModal from './components/PropertyMapModal';
 import ReportsView from './components/ReportsView';
 import { loadTickets, saveTickets, openTicket, openOrDispatchForRoom, markDispatched, resolveTicket } from './services/maintenanceService';
 import { loadDeposits, saveDeposits, recordDeposit } from './services/depositService';
@@ -76,6 +69,7 @@ import {
     validateReservation
 } from './services/reservationService';
 import Toast from './components/Toast';
+import { createDemoRooms } from './constants/demoBoard';
 
 import { getStatusConfig, i18n } from './constants/i18n';
 import {
@@ -176,6 +170,7 @@ export default function App() {
     const [isAddRoomOpen, setIsAddRoomOpen] = useState(false);
     const [checkInDraft, setCheckInDraft] = useState({ open: false, roomId: null });
     const [isFlyersOpen, setIsFlyersOpen] = useState(false);
+    const [isPropertyMapOpen, setIsPropertyMapOpen] = useState(false);
     const [qcModalRoomId, setQcModalRoomId] = useState(null);
     const [editModalRoomId, setEditModalRoomId] = useState(null);
     const [folioDraft, setFolioDraft] = useState({ open: false, mode: 'charge', roomId: null });
@@ -739,6 +734,7 @@ export default function App() {
                 setEditModalRoomId(null);
                 setReservationDraft({ open: false, reservation: null });
                 setIsFlyersOpen(false);
+                setIsPropertyMapOpen(false);
             }
         };
         window.addEventListener('keydown', handleKeyDown);
@@ -1396,6 +1392,29 @@ export default function App() {
         [whatsappConversations]
     );
 
+    // ── FRONT DESK CONSOLE DATA ──────────────────────────────────────────
+    // Until the owner's verified room list is imported the desk draws a sample
+    // board (32 Sage Rd suites + 50 garage rooms) that is labelled as sample
+    // data and read-only: every action asks for the real list first.
+    const demoRoomList = useMemo(() => createDemoRooms(), []);
+    const deskDemo = inventory.source !== 'imported';
+    const deskSourceRooms = deskDemo ? demoRoomList : rooms;
+    const deskPropertyCounts = useMemo(() => countByProperty(deskSourceRooms), [deskSourceRooms]);
+    const deskProperty = currentProperty !== 'ALL' && deskPropertyCounts[currentProperty] > 0 ? currentProperty : 'ALL';
+    const deskRooms = useMemo(
+        () => (deskProperty === 'ALL' ? deskSourceRooms : deskSourceRooms.filter(room => propertyOf(room) === deskProperty)),
+        [deskSourceRooms, deskProperty]
+    );
+    const signedInToday = useMemo(() => {
+        const today = new Date().toDateString();
+        return rooms.filter(room => room.signedInAt && new Date(room.signedInAt).toDateString() === today).length;
+    }, [rooms]);
+
+    const guardSampleData = useCallback(() => {
+        showToast('Sample board — load the verified room list to work these suites', 'fa-triangle-exclamation text-amber-400');
+        setIsRoomListOpen(true);
+    }, [showToast]);
+
     return (
         <div className="app-shell relative isolate flex min-h-screen bg-shell-950 font-sans text-fg-2 antialiased">
             {/* Faint, blurred photo of the property behind the whole shell. Panels
@@ -1415,8 +1434,9 @@ export default function App() {
                 activeView={activeView}
                 setActiveView={handleSetViewMode}
                 dict={dict}
-                inventorySource={inventory.source}
                 maintenanceCount={maintenanceCount}
+                onOpenPropertyMap={() => setIsPropertyMapOpen(true)}
+                onOpenStaffKey={() => setIsStaffKeyOpen(true)}
                 cloudStatus={cloudStatus}
                 forceCloudResync={handleForceResync}
                 onOpenEarlyCheckin={() => setIsEarlyCheckinOpen(true)}
@@ -1444,128 +1464,33 @@ export default function App() {
 
                 <div className="mx-auto flex w-full max-w-[1600px] flex-1 items-start gap-4 px-3 py-3.5 sm:px-4 xl:px-5">
                     <div className="min-w-0 flex-1 space-y-3.5">
-                        {activeView === 'desk' && (
-                            <HeroBanner dict={dict} currentLang={currentLang} />
-                        )}
-
-                        {activeView === 'desk' && <BuiltForSageCard />}
-
-                        {activeView === 'desk' && (
-                            <StatsBar
-                                rooms={rooms}
-                                currentStatusFilter={currentStatusFilter}
-                                onStatusFilter={(status) => {
-                                    if (activeView !== 'desk') {
-                                        handleSetViewMode('desk');
-                                        setCurrentStatusFilter(status);
-                                    } else {
-                                        handleStatusFilter(status);
-                                    }
-                                }}
-                                dict={dict}
-                            />
-                        )}
-
-                        {activeView !== 'audit' && activeView !== 'ledger' && (
-                            <InventoryNotice
-                                inventory={inventory}
-                                onOpenImport={() => setIsRoomListOpen(true)}
-                                dict={dict}
-                            />
-                        )}
-
-                        {activeView === 'desk' && (
-                            <FilterControls
-                                currentFloor={currentFloor}
-                                setFloor={setCurrentFloor}
-                                floors={floors}
-                                currentWing={currentWing}
-                                setWing={setCurrentWing}
-                                wings={wings}
-                                currentProperty={activeProperty}
-                                setProperty={setCurrentProperty}
-                                propertyCounts={propertyCounts}
-                                currentStatusFilter={currentStatusFilter}
-                                resetFilters={handleResetFilters}
-                                onWalkInMatch={handleWalkInMatch}
-                                onOpenAddRoom={() => setIsAddRoomOpen(true)}
-                                onOpenQuickCheckIn={() => setCheckInDraft({ open: true, roomId: null })}
-                                rooms={propertyRooms}
-                                searchQuery={searchQuery}
-                                onSearch={setSearchQuery}
-                                roomLayout={roomLayout}
-                                onRoomLayout={setRoomLayout}
-                                currentLang={currentLang}
-                                dict={dict}
-                            />
-                        )}
-
-                        {activeView === 'desk' && (
-                            <CheckoutLog log={checkoutLog} rooms={rooms} currentLang={currentLang} onClear={handleClearCheckoutLog} />
-                        )}
-
-                        {/* OYO → Sage Rd moves: documented on the Sage side, not shown in the OYO view */}
-                        {activeView === 'desk' && activeProperty !== 'oyo' && (
-                            <SageMoveLog ledger={ledger} currentLang={currentLang} />
-                        )}
-
                         {/* MAIN CONTENT AREA */}
                         <main id="main-content" tabIndex={-1} className="outline-none">
                             {activeView === 'desk' && (
-                                filteredRooms.length > 0 ? (
-                                    <>
-                                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                                            <h2 className="text-xl font-extrabold tracking-tight text-fg">{currentLang === 'es' ? 'Inventario de habitaciones' : 'Room inventory'}</h2>
-                                            <span role="status" className="text-[11.5px] font-semibold text-fg-muted">
-                                                {filteredRooms.length} / {propertyRooms.length} {currentLang === 'es' ? 'habitaciones' : 'rooms shown'}
-                                            </span>
-                                        </div>
-                                        {roomLayout === 'board' ? (
-                                            <DeskBoard
-                                                rooms={filteredRooms}
-                                                ledger={ledger}
-                                                onOpenEdit={(id) => setEditModalRoomId(id)}
-                                            />
-                                        ) : (
-                                        <DeskView
-                                            layout={roomLayout}
-                                            rooms={filteredRooms}
-                                            currentLang={currentLang}
-                                            dict={dict}
-                                            onChangeStatus={handleChangeStatusDirect}
-                                            onOpenQc={(id) => setQcModalRoomId(id)}
-                                            onOpenEdit={(id) => setEditModalRoomId(id)}
-                                            onCheckout={handleCheckout}
-                                            onQuickCheckIn={(roomId) => setCheckInDraft({ open: true, roomId })}
-                                            reservations={reservations}
-                                        />
-                                        )}
-                                    </>
-                                ) : (
-                                    <div className="rounded-xl border border-dashed border-fg/15 bg-shell-850 px-6 py-14 text-center">
-                                        <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-fg/10 text-fg-muted">
-                                            <i className="fa-solid fa-magnifying-glass text-sm" aria-hidden="true"></i>
-                                        </div>
-                                        <h3 className="text-[17px] font-bold text-fg">{dict.noMatchesTitle}</h3>
-                                        <p className="mx-auto mt-1.5 max-w-sm text-[11.5px] leading-relaxed text-fg-muted">
-                                            {dict.noMatchesDesc}
-                                        </p>
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                handleResetFilters();
-                                                if (currentStatusFilter === 'clean' && (currentFloor !== 'ALL' || currentWing !== 'ALL' || searchQuery)) {
-                                                    setCurrentStatusFilter('clean');
-                                                }
-                                            }}
-                                            className="mt-4 cursor-pointer rounded-lg bg-brand-600 px-4 py-2 text-[11.5px] font-bold text-white transition hover:bg-brand-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
-                                        >
-                                            {currentStatusFilter === 'clean' && (currentFloor !== 'ALL' || currentWing !== 'ALL' || searchQuery)
-                                                ? (currentLang === 'es' ? 'Buscar en todos los pisos' : 'Search all floors')
-                                                : dict.showAllSuites}
-                                        </button>
-                                    </div>
-                                )
+                                <FrontDeskConsole
+                                    rooms={deskRooms}
+                                    property={deskProperty}
+                                    propertyCounts={deskPropertyCounts}
+                                    onPropertyChange={setCurrentProperty}
+                                    demo={deskDemo}
+                                    cloudStatus={cloudStatus}
+                                    reservations={reservations}
+                                    ledger={ledger}
+                                    checkoutLog={checkoutLog}
+                                    signedIn={signedInToday}
+                                    onOpenRoomList={() => setIsRoomListOpen(true)}
+                                    onOpenAddRoom={() => setIsAddRoomOpen(true)}
+                                    onOpenCheckIn={() => setCheckInDraft({ open: true, roomId: null })}
+                                    onCheckInRoom={(roomId) => (deskDemo ? guardSampleData() : setCheckInDraft({ open: true, roomId }))}
+                                    onMoveGuest={(roomId) => (deskDemo ? guardSampleData() : setMoveRoomId(roomId))}
+                                    onOpenEdit={(roomId) => (deskDemo ? guardSampleData() : setEditModalRoomId(roomId))}
+                                    onOpenQc={(roomId) => (deskDemo ? guardSampleData() : setQcModalRoomId(roomId))}
+                                    onChangeStatus={(roomId, status) => (deskDemo ? guardSampleData() : handleChangeStatusDirect(roomId, status))}
+                                    onCheckout={(roomId, guestName) => (deskDemo ? guardSampleData() : handleCheckout(roomId, guestName))}
+                                    onOpenPropertyMap={() => setIsPropertyMapOpen(true)}
+                                    openGuestRequests={openGuestRequests}
+                                    onResolveGuestRequest={handleResolveGuestRequest}
+                                />
                             )}
 
                             {activeView === 'housekeeping' && (
@@ -1716,7 +1641,7 @@ export default function App() {
                         </main>
                     </div>
 
-                    {!['audit', 'housekeeping', 'messages', 'maintenance', 'reports', 'copilot'].includes(activeView) && (
+                    {!['desk', 'audit', 'housekeeping', 'messages', 'maintenance', 'reports', 'copilot'].includes(activeView) && (
                         <RightRail
                             dict={dict}
                             rooms={rooms}
@@ -1833,6 +1758,14 @@ export default function App() {
                 onAddOyoRooms={handleAddOyoRooms}
                 sageRoomsMissing={sageRoomsMissing}
                 onAddSageRooms={handleAddSageRooms}
+            />
+
+            <PropertyMapModal
+                isOpen={isPropertyMapOpen}
+                onClose={() => setIsPropertyMapOpen(false)}
+                rooms={deskSourceRooms}
+                demo={deskDemo}
+                onOpenRoom={(roomId) => (deskDemo ? guardSampleData() : setEditModalRoomId(roomId))}
             />
 
             <HousekeepingRequestFlyers
