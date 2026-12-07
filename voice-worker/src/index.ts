@@ -14,8 +14,7 @@ import { TwilioAdapter } from '@cloudflare/voice-twilio';
 import { streamText, tool } from 'ai';
 import { createWorkersAI } from 'workers-ai-provider';
 import { z } from 'zod';
-
-const CALL_TOKEN_TTL_MS = 2 * 60 * 1000;
+import { CALL_TOKEN_TTL_MS, timingSafeEqual, verifyTwilioSignature, signCallToken, verifyCallToken } from './twilioAuth.js';
 
 function allowedOrigins(env: Env): string[] {
     return (env.ALLOWED_ORIGINS || '')
@@ -38,16 +37,6 @@ function cors(resp: Response, request: Request, env: Env): Response {
     return resp;
 }
 
-function timingSafeEqual(a: string, b: string): boolean {
-    const enc = new TextEncoder();
-    const x = enc.encode(a);
-    const y = enc.encode(b);
-    let diff = x.length ^ y.length;
-    const len = Math.max(x.length, y.length);
-    for (let i = 0; i < len; i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
-    return diff === 0;
-}
-
 function checkStaffAuth(request: Request, env: Env): string | null {
     if (!env.STAFF_API_KEY) return 'not_configured';
     const header = request.headers.get('Authorization') || '';
@@ -64,57 +53,6 @@ function isValidIsoDate(value: string): boolean {
     if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
     const date = new Date(`${value}T00:00:00Z`);
     return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
-}
-
-async function verifyTwilioSignature(request: Request, authToken: string, fullUrl: string): Promise<boolean> {
-    const signature = request.headers.get('X-Twilio-Signature');
-    if (!signature || !authToken) return false;
-
-    const formData = await request.clone().formData();
-    const params: Record<string, string> = {};
-    for (const [key, value] of formData.entries()) {
-        params[key] = typeof value === 'string' ? value : value.name;
-    }
-
-    let data = fullUrl;
-    Object.keys(params).sort().forEach((key) => { data += key + params[key]; });
-
-    const enc = new TextEncoder();
-    const key = await crypto.subtle.importKey(
-        'raw', enc.encode(authToken), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']
-    );
-    const mac = await crypto.subtle.sign('HMAC', key, enc.encode(data));
-    const expected = btoa(String.fromCharCode(...new Uint8Array(mac)));
-    return timingSafeEqual(expected, signature);
-}
-
-async function signCallToken(secret: string, expMs: number): Promise<string> {
-    const nonce = crypto.randomUUID();
-    const payload = `${expMs}.${nonce}`;
-    const enc = new TextEncoder();
-    const key = await crypto.subtle.importKey(
-        'raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
-    );
-    const sig = await crypto.subtle.sign('HMAC', key, enc.encode(payload));
-    const hex = [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
-    return `${payload}.${hex}`;
-}
-
-async function verifyCallToken(token: string | null, secret: string): Promise<boolean> {
-    if (!token || !secret) return false;
-    const parts = token.split('.');
-    if (parts.length !== 3) return false;
-    const [expStr, nonce, sigHex] = parts;
-    const expMs = Number(expStr);
-    if (!Number.isFinite(expMs) || expMs < Date.now() || !nonce) return false;
-
-    const enc = new TextEncoder();
-    const key = await crypto.subtle.importKey(
-        'raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
-    );
-    const sig = await crypto.subtle.sign('HMAC', key, enc.encode(`${expStr}.${nonce}`));
-    const expectedHex = [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
-    return timingSafeEqual(expectedHex, sigHex);
 }
 
 async function relayReservationToStaff(env: Env, reservation: Record<string, unknown>) {
@@ -392,27 +330,27 @@ async function route(request: Request, env: Env): Promise<Response> {
 
     if (request.method === 'OPTIONS') return new Response(null, { status: 204 });
 
-    // Twilio Voice webhook: verify Twilio signature when TWILIO_AUTH_TOKEN is
-    // configured and issue a short-lived signed token for the Media Stream WS.
+    // Twilio Voice webhook: only a request Twilio signed is answered, and the
+    // Media Stream URL carries a two-minute signed token (see twilioAuth.js).
+    // Without TWILIO_AUTH_TOKEN nothing can be verified, so calls are refused
+    // rather than let through.
     if (url.pathname === '/voice/answer' && request.method === 'POST') {
-        let streamUrl = `wss://${url.host}/twilio`;
-        if (env.TWILIO_AUTH_TOKEN) {
-            const valid = await verifyTwilioSignature(request, env.TWILIO_AUTH_TOKEN, request.url);
-            if (!valid) return new Response('Invalid signature', { status: 403 });
-            const token = await signCallToken(env.TWILIO_AUTH_TOKEN, Date.now() + CALL_TOKEN_TTL_MS);
-            streamUrl = `wss://${url.host}/twilio?token=${encodeURIComponent(token)}`;
-        } else {
-            console.warn(JSON.stringify({ event: 'twilio_auth_token_missing', path: '/voice/answer' }));
+        if (!env.TWILIO_AUTH_TOKEN) {
+            console.error(JSON.stringify({ event: 'twilio_auth_token_missing', path: '/voice/answer' }));
+            return json({ error: 'TWILIO_AUTH_TOKEN is not set on this Worker' }, 503);
         }
+        const valid = await verifyTwilioSignature(request, env.TWILIO_AUTH_TOKEN, request.url);
+        if (!valid) return new Response('Invalid signature', { status: 403 });
+        const token = await signCallToken(env.TWILIO_AUTH_TOKEN, Date.now() + CALL_TOKEN_TTL_MS);
+        const streamUrl = `wss://${url.host}/twilio?token=${encodeURIComponent(token)}`;
         const twiml = `<?xml version="1.0" encoding="UTF-8"?><Response><Connect><Stream url="${streamUrl}"/></Connect></Response>`;
         return new Response(twiml, { headers: { 'Content-Type': 'application/xml' } });
     }
 
     // Twilio Media Streams WebSocket.
     if (url.pathname === '/twilio') {
-        if (env.TWILIO_AUTH_TOKEN) {
-            const ok = await verifyCallToken(url.searchParams.get('token'), env.TWILIO_AUTH_TOKEN);
-            if (!ok) return new Response('Unauthorized stream', { status: 403 });
+        if (!(await verifyCallToken(url.searchParams.get('token'), env.TWILIO_AUTH_TOKEN))) {
+            return new Response('Unauthorized stream', { status: 403 });
         }
         return TwilioAdapter.handleRequest(request, env as unknown as Record<string, unknown>, 'ReservationVoiceAgent');
     }

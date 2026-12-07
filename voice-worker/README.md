@@ -47,13 +47,13 @@ npx wrangler kv namespace create VOICE_KV
 Paste the returned id into `wrangler.jsonc`, replacing
 `REPLACE_WITH_YOUR_KV_NAMESPACE_ID`.
 
-Set the staff key and Twilio Auth Token (without `STAFF_API_KEY`, every dashboard
-route answers `503`; setting `TWILIO_AUTH_TOKEN` enforces `X-Twilio-Signature`
-verification on `/voice/answer` and short-lived HMAC tokens on `/twilio`):
+Set the staff key and Twilio Auth Token. Both are required: without
+`STAFF_API_KEY` every dashboard route answers `503`, and without
+`TWILIO_AUTH_TOKEN` every call is refused (`503` on `/voice/answer`, `403` on
+`/twilio`) rather than answered unverified:
 ```
-openssl rand -base64 24          # copy the output
-npx wrangler secret put STAFF_API_KEY
-npx wrangler secret put TWILIO_AUTH_TOKEN
+npx wrangler secret put STAFF_API_KEY      # the SAME key as the WhatsApp Worker
+npx wrangler secret put TWILIO_AUTH_TOKEN  # Twilio Console → Account → Auth Token
 ```
 
 Deploy:
@@ -83,8 +83,8 @@ from. Add `http://localhost:5173` while developing locally.
 ### What is protected
 | Route | Protection |
 |---|---|
-| `POST /voice/answer` | `X-Twilio-Signature` (enforced when `TWILIO_AUTH_TOKEN` secret is set) |
-| `/twilio` (Media Stream WebSocket) | Short-lived HMAC-signed `?token=` issued by `/voice/answer` (when `TWILIO_AUTH_TOKEN` is set) |
+| `POST /voice/answer` | `X-Twilio-Signature` checked against `TWILIO_AUTH_TOKEN`; refused without it |
+| `/twilio` (Media Stream WebSocket) | Two-minute HMAC-signed `?token=` issued only by a verified `/voice/answer` |
 | `GET /voice/reservations` | `Authorization: Bearer <STAFF_API_KEY>` |
 
 Private sync events are relayed via `POST /sync/broadcast` to `roomsync-whatsapp`
