@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { findOpenReservationForRoom } from '../services/reservationService';
 import { folioTotals, getFolio } from '../services/folioService';
 import { formatElapsed } from '../services/checkoutService';
@@ -203,16 +203,27 @@ export default function FrontDeskConsole({
 
     // INTERNAL VIEW / OYO VIEW
     // Internal View is the full operations board. Pressing it switches to the
-    // OYO listing view: only the Sage Rd suites OYO sells, with garage rooms,
-    // folio money, QR sign-ins, cleaners' timers and housekeeping notes hidden.
+    // OYO side of the site — the garage rooms (101–510) are the OYO rooms
+    // (see constants/properties.js); the Sage Rd suites 1–32 are the separate
+    // entity 3101 manages — with Sage suites, folio money, QR sign-ins,
+    // cleaners' timers and housekeeping notes hidden.
+    const propertyBeforeOyoView = useRef(null);
     const toggleView = () => {
         const next = !oyoView;
         setOyoView(next);
-        if (next && property === 'oyo') onPropertyChange?.('sage');
+        if (next) {
+            if (property === 'sage') {
+                propertyBeforeOyoView.current = 'sage';
+                onPropertyChange?.('oyo');
+            }
+        } else if (propertyBeforeOyoView.current) {
+            onPropertyChange?.(propertyBeforeOyoView.current);
+            propertyBeforeOyoView.current = null;
+        }
     };
 
     const viewRooms = useMemo(
-        () => (oyoView ? rooms.filter(room => propertyOf(room) !== 'oyo') : rooms),
+        () => (oyoView ? rooms.filter(room => propertyOf(room) === 'oyo') : rooms),
         [rooms, oyoView]
     );
 
@@ -289,6 +300,13 @@ export default function FrontDeskConsole({
     const shift = shiftOf(new Date());
     const firstOccupied = rooms.filter(room => room.status === 'occupied').sort((a, b) => a.id - b.id)[0];
 
+    // Every headline figure names the rooms it covers.
+    const scopeName = oyoView
+        ? 'OYO garage'
+        : property === 'sage' ? 'Sage Rd suites'
+        : property === 'oyo' ? 'OYO garage'
+        : 'all suites';
+
     const propertyOptions = [
         { id: 'ALL', label: 'Both properties', count: (propertyCounts.sage || 0) + (propertyCounts.oyo || 0) },
         { id: 'sage', label: 'Sage Rd suites', count: propertyCounts.sage || 0 },
@@ -309,7 +327,7 @@ export default function FrontDeskConsole({
                         <span aria-hidden="true">·</span>
                         <span className="font-semibold tabular-nums text-fg-2">{stats.total} suites</span>
                         <span aria-hidden="true">·</span>
-                        <span>{oyoView ? '3101 Sage Rd · OYO View' : '3101 Sage Rd + Internal Ops'}</span>
+                        <span>{oyoView ? 'Garage · OYO View' : (property === 'ALL' ? 'Sage Rd + Garage' : scopeName)}</span>
                     </p>
                 </div>
 
@@ -329,7 +347,7 @@ export default function FrontDeskConsole({
                         type="button"
                         onClick={toggleView}
                         aria-pressed={oyoView}
-                        title="Toggle between the internal ops board and the OYO listing view"
+                        title="Toggle between the internal ops board and the OYO garage view"
                         className={oyoView
                             ? `${TOOL} border-violet-600 bg-violet-600 text-white hover:border-violet-500 hover:bg-violet-500 hover:text-white`
                             : `${TOOL} border-fg/25 bg-fg/[0.1] font-bold text-fg`}
@@ -372,8 +390,8 @@ export default function FrontDeskConsole({
                 </span>
                 <p className="min-w-0 flex-1 text-[11px] font-medium leading-relaxed">
                     {oyoView
-                        ? `Showing the ${stats.total} OYO-listed Sage Rd suites only — garage rooms, folio balances, QR sign-ins, cleaning timers and housekeeping notes are hidden.`
-                        : `All ${stats.total} suites including the garage, with folio balances, QR sign-ins, cleaning timers and housekeeping notes.`}
+                        ? `Showing the ${stats.total} OYO garage rooms only — Sage Rd suites, folio balances, QR sign-ins, cleaning timers and housekeeping notes are hidden.`
+                        : `All ${stats.total} suites — Sage Rd 1–32 and garage 101–510 — with folio balances, QR sign-ins, cleaning timers and housekeeping notes.`}
                 </p>
                 <button
                     type="button"
@@ -389,14 +407,21 @@ export default function FrontDeskConsole({
             {!oyoView && (
                 <section aria-label="Internal operations summary" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {[
-                        { label: 'Open balances', value: `$${dueTotals.total.toFixed(2)}` },
-                        { label: 'Suites with dues', value: dueTotals.count },
-                        { label: 'QR sign-ins today', value: signedIn },
-                        { label: 'Suites with notes', value: stats.notes }
+                        dueTotals.count > 0
+                            ? { label: 'Open balances', value: `$${dueTotals.total.toFixed(2)}`, note: `${dueTotals.count} suite${dueTotals.count === 1 ? '' : 's'} with dues` }
+                            : { label: 'Open balances', value: '—', note: 'No open folios yet' },
+                        dueTotals.count > 0
+                            ? { label: 'Suites with dues', value: dueTotals.count, note: 'Folio balances' }
+                            : { label: 'Suites with dues', value: '—', note: 'No open folios yet' },
+                        signedIn > 0
+                            ? { label: 'QR sign-ins today', value: signedIn, note: 'Guest QR check-ins' }
+                            : { label: 'QR sign-ins today', value: '—', note: 'No QR sign-ins yet' },
+                        { label: 'Suites with notes', value: stats.notes, note: stats.notes > 0 ? 'Housekeeping notes' : 'No notes on any suite' }
                     ].map(item => (
                         <div key={item.label} className="rounded-lg border border-fg/10 bg-fg/[0.03] px-3 py-2">
                             <p className="font-mono text-[9.5px] uppercase tracking-[0.1em] text-fg-subtle">{item.label}</p>
                             <p className="mt-0.5 font-mono text-[15px] font-bold tabular-nums text-fg">{item.value}</p>
+                            <p className="mt-0.5 text-[9.5px] font-medium leading-tight text-fg-muted">{item.note}</p>
                         </div>
                     ))}
                 </section>
@@ -426,6 +451,10 @@ export default function FrontDeskConsole({
                             {shift.label} shift operations · <b className="font-bold text-white">{stats.ready}</b> suites clean &amp; sellable · <b className="font-bold text-white">{stats.occupied}</b> occupied · <b className="font-bold text-white">{stats.needTurnover}</b> in turnover
                         </p>
                     </div>
+                    <div className="flex flex-col items-end gap-2">
+                    <span className="rounded-full border border-white/25 bg-black/35 px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.12em] text-white/85">
+                        {scopeName} · {stats.total} suites
+                    </span>
                     <dl className="flex items-end gap-6">
                         <div className="text-right">
                             <dt className="font-mono text-[9.5px] uppercase tracking-[0.14em] text-white/65">Occupancy</dt>
@@ -436,6 +465,7 @@ export default function FrontDeskConsole({
                             <dd className="mt-0.5 text-[24px] font-extrabold leading-none tabular-nums text-emerald-300">{stats.ready}</dd>
                         </div>
                     </dl>
+                    </div>
                 </div>
             </section>
 
@@ -450,6 +480,9 @@ export default function FrontDeskConsole({
                                 <b className="font-bold text-fg-2">{stats.ready}</b> of <b className="font-bold text-fg-2">{stats.total}</b> suites ready to sell · <b className="font-bold text-fg-2">{stats.needTurnover}</b> need turnover
                             </p>
                         </div>
+                        <span className="shrink-0 rounded-full border border-fg/[0.12] bg-fg/[0.04] px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.1em] text-fg-muted">
+                            {scopeName} · {stats.total}
+                        </span>
                     </div>
 
                     <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-fg/[0.07] pt-3">
@@ -526,7 +559,7 @@ export default function FrontDeskConsole({
                     )}
                     {oyoView && (
                         <span className="rounded-md border border-violet-500/40 bg-violet-500/10 px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-violet-800">
-                            OYO-listed suites
+                            OYO garage rooms
                         </span>
                     )}
                     {onOpenPropertyMap && (
@@ -569,6 +602,36 @@ export default function FrontDeskConsole({
                     </span>
                 </div>
             </section>
+
+            {/* ── GUEST REQUESTS ────────────────────────────────────────── */}
+            {openGuestRequests.length > 0 && (
+                <section aria-label="Guest requests" className="rounded-xl border border-amber-500/30 bg-shell-850 px-4 py-3">
+                    <div className="flex items-center justify-between gap-2">
+                        <h2 className="flex items-center gap-2 text-[12.5px] font-bold text-fg">
+                            <i className="fa-solid fa-bell text-[11px] text-amber-600" aria-hidden="true"></i> Guest requests waiting
+                        </h2>
+                        <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-700">{openGuestRequests.length} open</span>
+                    </div>
+                    <ul className="mt-2.5 grid gap-1.5 sm:grid-cols-2 xl:grid-cols-3">
+                        {openGuestRequests.map(request => (
+                            <li key={request.id} className="flex items-center justify-between gap-2 rounded-lg border border-amber-500/20 bg-amber-500/[0.06] px-2.5 py-2">
+                                <div className="min-w-0">
+                                    <p className="truncate text-[11px] font-bold text-fg">Suite {request.roomId} · {request.label}</p>
+                                    <p className="text-[10px] font-medium text-amber-700">{formatElapsed(request.requestTimestamp)}</p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => onResolveGuestRequest?.(request.id)}
+                                    aria-label={`Mark the request for Suite ${request.roomId} done`}
+                                    className="shrink-0 cursor-pointer rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-[10px] font-bold text-emerald-700 transition hover:bg-emerald-500/20"
+                                >
+                                    <i className="fa-solid fa-check" aria-hidden="true"></i>
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
 
             {/* ── ROOM TURNOVER BOARD ───────────────────────────────────── */}
             <section
@@ -618,35 +681,6 @@ export default function FrontDeskConsole({
                 )}
             </section>
 
-            {/* ── GUEST REQUESTS ────────────────────────────────────────── */}
-            {openGuestRequests.length > 0 && (
-                <section aria-label="Guest requests" className="rounded-xl border border-amber-500/30 bg-shell-850 px-4 py-3">
-                    <div className="flex items-center justify-between gap-2">
-                        <h2 className="flex items-center gap-2 text-[12.5px] font-bold text-fg">
-                            <i className="fa-solid fa-bell text-[11px] text-amber-600" aria-hidden="true"></i> Guest requests
-                        </h2>
-                        <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-700">{openGuestRequests.length} open</span>
-                    </div>
-                    <ul className="mt-2.5 grid gap-1.5 sm:grid-cols-2 xl:grid-cols-3">
-                        {openGuestRequests.map(request => (
-                            <li key={request.id} className="flex items-center justify-between gap-2 rounded-lg border border-amber-500/20 bg-amber-500/[0.06] px-2.5 py-2">
-                                <div className="min-w-0">
-                                    <p className="truncate text-[11px] font-bold text-fg">Suite {request.roomId} · {request.label}</p>
-                                    <p className="text-[10px] font-medium text-amber-700">{formatElapsed(request.requestTimestamp)}</p>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={() => onResolveGuestRequest?.(request.id)}
-                                    aria-label={`Mark the request for Suite ${request.roomId} done`}
-                                    className="shrink-0 cursor-pointer rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-[10px] font-bold text-emerald-700 transition hover:bg-emerald-500/20"
-                                >
-                                    <i className="fa-solid fa-check" aria-hidden="true"></i>
-                                </button>
-                            </li>
-                        ))}
-                    </ul>
-                </section>
-            )}
         </div>
     );
 }
