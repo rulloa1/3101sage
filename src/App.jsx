@@ -538,13 +538,18 @@ export default function App() {
     const replyToGuestChat = useCallback(async (room, body) => {
         const portal = guestChats[room] || await fetchGuestPortal(room);
         if (!portal) return false;
-        const sent = await sendGuestPortalMessage(room, portal.token, body);
-        if (!sent) return false;
-        const refreshed = await fetchGuestPortal(room);
-        if (refreshed) {
-            setGuestChats(prev => ({ ...prev, [room]: refreshed }));
-            markGuestPortalSeen(room, refreshed.messages.reduce((max, m) => Math.max(max, Number(m.at) || 0), 0));
-        }
+        const message = await sendGuestPortalMessage(room, portal.token, body);
+        if (!message) return false;
+        // Show the desk's own line immediately: the Worker's KV read can lag the
+        // write, so a refetch right now would still return the old thread.
+        setGuestChats(prev => {
+            const current = prev[room] || portal;
+            const messages = current.messages.some((m) => m.id === message.id)
+                ? current.messages
+                : [...current.messages, message];
+            return { ...prev, [room]: { ...current, messages } };
+        });
+        markGuestPortalSeen(room, Number(message.at) || Date.now());
         return true;
     }, [guestChats]);
 

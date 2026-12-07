@@ -79,12 +79,16 @@ export async function fetchGuestPortal(room) {
     }
 }
 
-/** Answer a guest in their dashboard chat. */
+/**
+ * Answer a guest in their dashboard chat. Resolves the stored message (so the
+ * desk can show it at once — the Worker's KV read right after a write can still
+ * return the old thread) or null.
+ */
 export async function sendGuestPortalMessage(room, token, body) {
-    if (!isWhatsAppConfigured()) return false;
+    if (!isWhatsAppConfigured()) return null;
     const headers = staffHeaders();
     const text = String(body || '').trim();
-    if (!headers || !token || !text) return false;
+    if (!headers || !token || !text) return null;
     try {
         const query = `action=&thread=${encodeURIComponent(token)}`;
         const res = await fetch(`${WHATSAPP_API_BASE}/staff/guest-portal/${room}?${query}`, {
@@ -92,8 +96,10 @@ export async function sendGuestPortalMessage(room, token, body) {
             headers: { ...headers, 'Content-Type': 'application/json' },
             body: JSON.stringify({ body: text })
         });
-        return res.ok;
+        if (!res.ok) return null;
+        const data = await res.json().catch(() => null);
+        return data?.message || { id: `local_${Date.now()}`, at: Date.now(), body: text, staff: true };
     } catch (e) {
-        return false;
+        return null;
     }
 }
