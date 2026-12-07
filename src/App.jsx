@@ -1768,7 +1768,7 @@ export default function App() {
 
                             {activeView === 'copilot' && (
                                 <DeskCopilotView
-                                    rooms={rooms}
+                                    rooms={deskSourceRooms}
                                     reservations={reservations}
                                     currentLang={currentLang}
                                     onOpenStaffKey={() => setIsStaffKeyOpen(true)}
