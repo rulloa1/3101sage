@@ -263,7 +263,7 @@ export default function FrontDeskConsole({
                     <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11.5px] font-medium text-fg-muted">
                         <span className="inline-flex items-center gap-1.5 font-bold text-emerald-600">
                             <span className={`h-1.5 w-1.5 rounded-full ${cloudStatus.connected ? 'bg-emerald-500 pulse-live' : 'bg-amber-500'}`} aria-hidden="true"></span>
-                            {cloudStatus.connected ? 'Live sync' : cloudStatus.label}
+                            {cloudStatus.connected ? 'Live sync' : (cloudStatus.needsKey ? 'Local mode' : cloudStatus.label)}
                         </span>
                         <span aria-hidden="true">·</span>
                         <span className="font-semibold tabular-nums text-fg-2">{stats.total} suites</span>

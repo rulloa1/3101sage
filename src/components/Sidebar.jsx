@@ -157,7 +157,7 @@ export default function Sidebar({
                     <div className="mt-2 flex items-center gap-1.5 border-t border-fg/[0.07] pt-2">
                         <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${cloudStatus?.connected ? 'bg-emerald-500' : 'animate-pulse bg-amber-500'}`} aria-hidden="true"></span>
                         <span className="truncate font-mono text-[9.5px] font-semibold text-fg-muted">
-                            QR sync · {cloudStatus?.connected ? 'live' : (cloudStatus?.label || 'offline')}
+                            QR sync · {cloudStatus?.connected ? 'live' : (cloudStatus?.needsKey ? 'local' : (cloudStatus?.label || 'offline'))}
                         </span>
                     </div>
                 </div>
