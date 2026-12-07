@@ -15,6 +15,7 @@ import { streamText, tool } from 'ai';
 import { createWorkersAI } from 'workers-ai-provider';
 import { z } from 'zod';
 import { CALL_TOKEN_TTL_MS, timingSafeEqual, verifyTwilioSignature, signCallToken, verifyCallToken } from './twilioAuth.js';
+import { PHONE_SAMPLE_RATE, upsamplePhoneAudio } from './phoneAudio.js';
 
 function allowedOrigins(env: Env): string[] {
     return (env.ALLOWED_ORIGINS || '')
@@ -156,13 +157,15 @@ export class VoiceBookingsStore {
 }
 
 // --- raw-PCM text-to-speech ---------------------------------------------
+// Deepgram renders phone-rate (8 kHz) speech; upsamplePhoneAudio hands it to
+// the Twilio adapter so callers hear it unchanged (see phoneAudio.js).
 class TwilioPCMTTS implements TTSProvider {
     constructor(private ai: Ai) {}
 
     async synthesize(text: string, signal?: AbortSignal): Promise<ArrayBuffer | null> {
         const response = (await this.ai.run(
             '@cf/deepgram/aura-2-en',
-            { text, speaker: 'asteria', encoding: 'linear16', sample_rate: 16000, container: 'none' },
+            { text, speaker: 'asteria', encoding: 'linear16', sample_rate: PHONE_SAMPLE_RATE, container: 'none' },
             { returnRawResponse: true, ...(signal ? { signal } : {}) }
         )) as Response;
 
@@ -170,7 +173,7 @@ class TwilioPCMTTS implements TTSProvider {
             console.error(JSON.stringify({ event: 'tts_synth_failed', status: response.status }));
             return null;
         }
-        return response.arrayBuffer();
+        return upsamplePhoneAudio(await response.arrayBuffer());
     }
 }
 
