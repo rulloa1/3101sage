@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import {
-    verifyTwilioSignature, issueStreamToken, verifyStreamToken, STREAM_TOKEN_TTL_MS
+    verifyTwilioSignature, signCallToken, verifyCallToken, CALL_TOKEN_TTL_MS
 } from '../voice-worker/src/twilioAuth.js';
 
 const TOKEN = 'twilio-auth-token';
@@ -31,25 +31,27 @@ test('forged, tampered, unsigned or unconfigured requests are refused', async ()
     const unsigned = new Request(URL_, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'CallSid=CA1' });
     assert.equal(await verifyTwilioSignature(unsigned, TOKEN, URL_), false);
     assert.equal(await verifyTwilioSignature(twilioRequest({ CallSid: 'CA1' }), '', URL_), false);
+    assert.equal(await verifyTwilioSignature(twilioRequest({ CallSid: 'CA1' }), undefined, URL_), false);
 });
 
 test('a stream token works until it expires, and only with the right secret', async () => {
-    const now = 1_800_000_000_000;
-    const token = await issueStreamToken(TOKEN, now);
-    assert.equal(await verifyStreamToken(TOKEN, token, now + 1000), true);
-    assert.equal(await verifyStreamToken(TOKEN, token, now + STREAM_TOKEN_TTL_MS + 1), false, 'expired');
-    assert.equal(await verifyStreamToken('other-secret', token, now), false, 'wrong secret');
+    const now = Date.now();
+    const token = await signCallToken(TOKEN, now + CALL_TOKEN_TTL_MS);
+    assert.equal(await verifyCallToken(token, TOKEN, now + 1000), true);
+    assert.equal(await verifyCallToken(token, TOKEN, now + CALL_TOKEN_TTL_MS + 1), false, 'expired');
+    assert.equal(await verifyCallToken(token, 'other-secret', now), false, 'wrong secret');
 });
 
-test('missing, malformed or forged stream tokens are refused', async () => {
-    const now = 1_800_000_000_000;
-    const token = await issueStreamToken(TOKEN, now);
-    const [exp, sig] = token.split('.');
-    for (const bad of [undefined, '', 'abc', `${exp}`, `${Number(exp) + 60000}.${sig}`, `${exp}.${sig.slice(0, -1)}A`]) {
-        assert.equal(await verifyStreamToken(TOKEN, bad, now), false, `expected ${bad} refused`);
+test('missing, malformed, forged or over-long stream tokens are refused', async () => {
+    const now = Date.now();
+    const token = await signCallToken(TOKEN, now + CALL_TOKEN_TTL_MS);
+    const [exp, nonce, sig] = token.split('.');
+    const flipped = sig.slice(0, -1) + (sig.endsWith('0') ? '1' : '0');
+    for (const bad of [null, undefined, '', 'abc', `${exp}.${nonce}`, `${Number(exp) - 1}.${nonce}.${sig}`, `${exp}.${nonce}.${flipped}`]) {
+        assert.equal(await verifyCallToken(bad, TOKEN, now), false, `expected ${bad} refused`);
     }
-    assert.equal(await verifyStreamToken('', token, now), false, 'no secret configured');
-    // A token minted with a far-future expiry is refused even if signed.
-    const far = await issueStreamToken(TOKEN, now + 10 * STREAM_TOKEN_TTL_MS);
-    assert.equal(await verifyStreamToken(TOKEN, far, now), false);
+    assert.equal(await verifyCallToken(token, '', now), false, 'no secret configured');
+    assert.equal(await verifyCallToken(token, undefined, now), false, 'no secret configured');
+    const longLived = await signCallToken(TOKEN, now + 10 * CALL_TOKEN_TTL_MS);
+    assert.equal(await verifyCallToken(longLived, TOKEN, now), false, 'lifetime longer than any issued token');
 });

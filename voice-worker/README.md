@@ -6,8 +6,10 @@ phone number and carries the call audio; everything that makes it an
 spoken reply — runs on Cloudflare (Workers AI + the Agents SDK's voice
 channel), not a third-party AI vendor.
 
-A booked reservation is written here and relayed onto the RoomSync Worker's
-authenticated sync hub (never a public channel), so it appears in the **Reservations** tab the moment the call ends — tagged
+A booked reservation is persisted atomically in the `VoiceBookingsStore` SQLite
+Durable Object and relayed privately to the authenticated staff sync hub on
+`roomsync-whatsapp` (`WHATSAPP_SYNC_URL`), so it appears in the **Reservations**
+tab without exposing guest PII on the public `ntfy.sh` channel — tagged
 `channel: "voice"` so staff can tell it apart from a reservation they typed
 in themselves, without it being treated as a separate booking source (it's
 still `source: "direct"`, same as any phone-in or walk-up).
@@ -45,15 +47,14 @@ npx wrangler kv namespace create VOICE_KV
 Paste the returned id into `wrangler.jsonc`, replacing
 `REPLACE_WITH_YOUR_KV_NAMESPACE_ID`.
 
-Set the staff key (same idea as the WhatsApp Worker — without it every
-dashboard route answers 503):
+Set the staff key and Twilio Auth Token. Both are required: without
+`STAFF_API_KEY` every dashboard route answers `503`, and without
+`TWILIO_AUTH_TOKEN` every call is refused (`503` on `/voice/answer`, `403` on
+`/twilio`) rather than answered unverified:
 ```
-openssl rand -base64 24          # copy the output
 npx wrangler secret put STAFF_API_KEY      # the SAME key as the WhatsApp Worker
 npx wrangler secret put TWILIO_AUTH_TOKEN  # Twilio Console → Account → Auth Token
 ```
-Without `TWILIO_AUTH_TOKEN` the Worker refuses every call (503) rather than
-answer unverified requests.
 
 Deploy:
 ```
@@ -82,12 +83,12 @@ from. Add `http://localhost:5173` while developing locally.
 ### What is protected
 | Route | Protection |
 |---|---|
-| `POST /voice/answer` | `X-Twilio-Signature` checked against `TWILIO_AUTH_TOKEN`; forged requests get 403 |
-| `/twilio/<token>` (Media Stream WebSocket) | two-minute HMAC token issued only in a verified answer; anything else gets 403 |
+| `POST /voice/answer` | `X-Twilio-Signature` checked against `TWILIO_AUTH_TOKEN`; refused without it |
+| `/twilio` (Media Stream WebSocket) | Two-minute HMAC-signed `?token=` issued only by a verified `/voice/answer` |
 | `GET /voice/reservations` | `Authorization: Bearer <STAFF_API_KEY>` |
 
-Live updates go to `SYNC_RELAY_URL/sync/broadcast` with the staff key. Nothing
-is sent to the public `ntfy.sh` topic any more.
+Private sync events are relayed via `POST /sync/broadcast` to `roomsync-whatsapp`
+using `STAFF_API_KEY`, keeping guest details off the public `ntfy.sh` topic.
 
 ## Local development
 ```
