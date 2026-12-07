@@ -3,6 +3,7 @@ import BrandMark from './BrandMark';
 import TenantBalance from './TenantBalance';
 import { WHATSAPP_API_BASE, isWhatsAppConfigured } from '../constants/integrations';
 import { getStaffKey } from '../services/whatsappService';
+import { sendGuestRequest } from '../services/syncService';
 
 
 async function portalRequest(room, token, staff, payload, action = '') {
@@ -152,14 +153,26 @@ export function GuestSignIn({ initialRoom = '' }) {
     );
 }
 
-function QuickRequests({ send }) {
+function QuickRequests({ roomId, send }) {
     const [busy, setBusy] = useState(false);
     const [status, setStatus] = useState('');
-    async function request(body) {
+    async function request(body, requestType, label) {
         setBusy(true);
         setStatus('');
         try {
+            // The chat keeps the conversation; the structured request is what
+            // raises "Guest requests waiting" on the desk board and tags the room.
             await send(body);
+            if (Number.isFinite(roomId)) {
+                await sendGuestRequest({
+                    id: `GR_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                    roomId,
+                    requestType,
+                    label,
+                    note: '',
+                    requestTimestamp: Date.now()
+                });
+            }
             setStatus('Request sent to the front desk.');
         } catch (failure) {
             setStatus(failure.message);
@@ -170,8 +183,8 @@ function QuickRequests({ send }) {
     return <section className="space-y-3 rounded-xl border border-fg/15 bg-shell-850 p-4 text-fg">
         <h2 className="font-display text-lg">Room requests</h2>
         <div className="flex flex-wrap gap-2">
-            <button disabled={busy} onClick={() => request('Please bring fresh towels.')} className="rounded bg-fg/10 px-4 py-3 text-sm">Request towels</button>
-            <button disabled={busy} onClick={() => request('Please mark my room Do Not Disturb.')} className="rounded bg-fg/10 px-4 py-3 text-sm">Request Do Not Disturb</button>
+            <button disabled={busy} onClick={() => request('Please bring fresh towels.', 'towels', 'Fresh towels')} className="rounded bg-fg/10 px-4 py-3 text-sm">Request towels</button>
+            <button disabled={busy} onClick={() => request('Please mark my room Do Not Disturb.', 'dnd', 'Do Not Disturb')} className="rounded bg-fg/10 px-4 py-3 text-sm">Request Do Not Disturb</button>
         </div>
         {status && <p role="status" className="text-sm">{status}</p>}
     </section>;
@@ -194,7 +207,7 @@ export function GuestPortal({ room, token, onSignOut }) {
     }
 
     return <TenantBalance statement={data.statement} portal>
-        <QuickRequests send={send} />
+        <QuickRequests roomId={Number(room)} send={send} />
         <Chat messages={data.messages} onSend={send} />
         {signOut}
     </TenantBalance>;
