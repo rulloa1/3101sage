@@ -4,9 +4,10 @@
 // Cloudflare: Twilio only supplies the phone number and carries the call
 // audio — speech-to-text, the conversation itself, and text-to-speech all
 // run on Workers AI through the Agents SDK's voice channel. A booked
-// reservation is written here and published onto the same ntfy.sh topic the
-// dashboard already uses for live sync, landing in the Reservations tab the
-// same way a phone-in taken by staff would, just tagged `channel: "voice"`.
+// reservation is written here and relayed through the RoomSync Worker's
+// authenticated SyncHub (POST /sync/broadcast with the staff key), landing in
+// the Reservations tab the same way a phone-in taken by staff would, just
+// tagged `channel: "voice"`. It never goes over a public channel.
 //
 // See README.md for the one-time Twilio Voice + Cloudflare setup this needs.
 
@@ -16,13 +17,15 @@ import { TwilioAdapter } from '@cloudflare/voice-twilio';
 import { streamText, tool } from 'ai';
 import { createWorkersAI } from 'workers-ai-provider';
 import { z } from 'zod';
+import { timingSafeEqual, verifyTwilioSignature, issueStreamToken, verifyStreamToken } from './twilioAuth.js';
 
 interface Env {
     AI: Ai;
     VOICE_KV: KVNamespace;
-    NTFY_TOPIC: string;
+    SYNC_RELAY_URL: string;
     ALLOWED_ORIGINS: string;
     STAFF_API_KEY: string;
+    TWILIO_AUTH_TOKEN: string;
     ReservationVoiceAgent: DurableObjectNamespace;
 }
 
@@ -47,16 +50,6 @@ function cors(resp: Response, request: Request, env: Env): Response {
     return resp;
 }
 
-function timingSafeEqual(a: string, b: string): boolean {
-    const enc = new TextEncoder();
-    const x = enc.encode(a);
-    const y = enc.encode(b);
-    let diff = x.length ^ y.length;
-    const len = Math.max(x.length, y.length);
-    for (let i = 0; i < len; i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
-    return diff === 0;
-}
-
 function checkStaffAuth(request: Request, env: Env): string | null {
     if (!env.STAFF_API_KEY) return 'not_configured';
     const header = request.headers.get('Authorization') || '';
@@ -69,16 +62,18 @@ function json(data: unknown, status = 200): Response {
     return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
 }
 
-async function publishToNtfy(env: Env, message: Record<string, unknown>) {
+// Live update for open dashboards. A dropped update still leaves the booking
+// in KV, and the dashboard pulls /voice/reservations, so nothing is lost.
+async function publishToRelay(env: Env, message: Record<string, unknown>) {
+    if (!env.SYNC_RELAY_URL || !env.STAFF_API_KEY) return;
     try {
-        await fetch(`https://ntfy.sh/${env.NTFY_TOPIC}`, {
+        await fetch(`${env.SYNC_RELAY_URL.replace(/\/+$/, '')}/sync/broadcast`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.STAFF_API_KEY}` },
             body: JSON.stringify(message)
         });
     } catch (e) {
-        // A dropped live update still leaves the booking in KV — the next
-        // dashboard load picks it up through /voice/reservations.
+        // Best effort; see above.
     }
 }
 
@@ -142,7 +137,7 @@ async function createVoiceReservation(env: Env, args: BookingArgs) {
     list.push(reservation);
     await env.VOICE_KV.put('voice:list', JSON.stringify(list.slice(-500)));
 
-    await publishToNtfy(env, { type: 'AGENT_RESERVATION_CREATED', reservation });
+    await publishToRelay(env, { type: 'AGENT_RESERVATION_CREATED', reservation });
 
     return reservation;
 }
@@ -235,8 +230,14 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204 });
 
     // Twilio Voice webhook: answer the call, open a media stream back here.
+    // Only a request Twilio signed is answered, and the stream URL carries a
+    // two-minute token so nobody else can open a stream (see twilioAuth.js).
     if (url.pathname === '/voice/answer' && request.method === 'POST') {
-        const streamUrl = `wss://${url.host}/twilio`;
+        if (!env.TWILIO_AUTH_TOKEN) return json({ error: 'TWILIO_AUTH_TOKEN is not set on this Worker' }, 503);
+        if (!(await verifyTwilioSignature(request, env.TWILIO_AUTH_TOKEN, request.url))) {
+            return new Response('Invalid signature', { status: 403 });
+        }
+        const streamUrl = `wss://${url.host}/twilio/${await issueStreamToken(env.TWILIO_AUTH_TOKEN)}`;
         const twiml = `<?xml version="1.0" encoding="UTF-8"?><Response><Connect><Stream url="${streamUrl}"/></Connect></Response>`;
         return new Response(twiml, { headers: { 'Content-Type': 'application/xml' } });
     }
@@ -244,7 +245,11 @@ async function route(request: Request, env: Env): Promise<Response> {
     // The Media Stream WebSocket itself — the adapter owns this path:
     // decodes Twilio's 8kHz mulaw, re-encodes the agent's replies back to it,
     // and routes each call to its own ReservationVoiceAgent instance by CallSid.
-    if (url.pathname === '/twilio') {
+    const stream = url.pathname.match(/^\/twilio(?:\/([^/]*))?$/);
+    if (stream) {
+        if (!(await verifyStreamToken(env.TWILIO_AUTH_TOKEN, stream[1]))) {
+            return new Response('Forbidden', { status: 403 });
+        }
         return TwilioAdapter.handleRequest(request, env as unknown as Record<string, unknown>, 'ReservationVoiceAgent');
     }
 

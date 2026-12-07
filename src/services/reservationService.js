@@ -174,7 +174,7 @@ export function isToday(dateStr) {
 
 // Merges reservations an AI agent (voice or WhatsApp) booked, fetched from
 // its Worker, into the local list without duplicating ones already synced
-// in via ntfy.
+// in over the live sync relay.
 export function mergeAgentReservations(list, agentReservations) {
     const known = new Set(list.map(r => r.id));
     const toAdd = agentReservations.map(normalise).filter(r => r && !known.has(r.id));

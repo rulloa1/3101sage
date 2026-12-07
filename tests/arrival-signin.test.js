@@ -56,12 +56,9 @@ test('a relay that rejects or fails reports false, so the page cannot claim a si
   assert.equal(await sendSignIn(12), false);
 });
 
-test('with a Worker that predates the guest route, the sign-in falls back to the old channel', async () => {
+test('a refused relay never falls back to the public ntfy.sh channel', async () => {
   globalThis.__oldWorker = true;
   const at = new Date('2026-12-05T08:00:00Z');
-  assert.equal(await sendSignIn(7, at), true);
-  const relayed = posted.find((p) => p.url.startsWith('https://ntfy.sh/'));
-  assert.ok(relayed, 'sent over the old channel');
-  assert.equal(relayed.payload.type, SIGNIN_TYPE);
-  assert.equal(relayed.payload.roomId, 7);
+  assert.equal(await sendSignIn(7, at), false, 'nothing accepted it, so the page must not claim a sign-in');
+  assert.equal(posted.filter((p) => String(p.url).includes('ntfy.sh')).length, 0, 'no guest data on a public topic');
 });

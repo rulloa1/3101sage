@@ -12,12 +12,12 @@
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["ReservationVoiceAgent"] }
   ],
-  // Not secrets — NTFY_TOPIC must match CLOUD_SYNC_TOPIC in
-  // src/services/syncService.js so a voice booking reaches every open
-  // dashboard tab the same way a WhatsApp message or room update does.
+  // Not secrets. SYNC_RELAY_URL is the RoomSync (WhatsApp) Worker: a voice
+  // booking is relayed onto its authenticated SyncHub with STAFF_API_KEY, so
+  // that key must be the same on both Workers.
   // Add http://localhost:5173 to ALLOWED_ORIGINS while developing locally.
   "vars": {
-    "NTFY_TOPIC": "roomsync_3101_sage_operations_v2",
+    "SYNC_RELAY_URL": "https://roomsync-whatsapp.royscompany.workers.dev",
     "ALLOWED_ORIGINS": "https://oyo.theroyeffect.com,http://localhost:5173"
   },
   // Run `wrangler kv namespace create VOICE_KV` and paste the id below
@@ -28,5 +28,7 @@
   ]
 
   // Secrets (never put these here — set with `wrangler secret put <NAME>`):
-  //   STAFF_API_KEY   same idea as the WhatsApp worker's — dashboard auth
+  //   STAFF_API_KEY      same value as the WhatsApp worker's — dashboard auth + relay
+  //   TWILIO_AUTH_TOKEN  Twilio account Auth Token — verifies /voice/answer and signs
+  //                      the media-stream token. Without it calls are refused (503).
 }

@@ -3,9 +3,8 @@
 // The Worker carries both WhatsApp and the live sync between devices.
 //
 // Left as the placeholder: the Messages view explains what's missing, and
-// live sync falls back to the old public ntfy.sh channel so devices keep
-// syncing until the Worker is deployed. Once this is set, ntfy.sh is not
-// used at all.
+// each device works on its own (live sync between devices needs the Worker;
+// there is deliberately no public fallback channel).
 // A build can also set it with the VITE_WORKER_URL environment variable.
 const FROM_BUILD = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_WORKER_URL) || '';
 export const WHATSAPP_API_BASE = (FROM_BUILD || 'https://roomsync-whatsapp.royscompany.workers.dev').replace(/\/+$/, '');
