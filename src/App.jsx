@@ -1553,6 +1553,20 @@ export default function App() {
         showToast(`Sample board · Suite ${roomId} certified Clean & Ready — nothing saved`, 'fa-circle-check text-emerald-400');
     };
 
+    const demoEarlyCheckIn = (roomId, fee, guestName) => {
+        const guest = String(guestName || '').trim();
+        setDemoRoomList(prev => prev.map(room => (
+            room.id === roomId
+                ? { ...room, status: 'occupied', guestName: guest || room.guestName || '', signedInAt: null, cleaningStartedAt: null, updatedAt: Date.now() }
+                : room
+        )));
+        playChime(659.25, 0.25);
+        showToast(
+            `Sample board · Early check-in $${fee}${guest ? ` — ${guest}` : ''} · suite ${roomId} — nothing saved`,
+            'fa-clock text-emerald-400'
+        );
+    };
+
     const demoAddRoom = (newRoom) => {
         setDemoRoomList(prev => [...prev, { ...newRoom, updatedAt: Date.now() }].sort((a, b) => a.id - b.id));
         showToast(`Sample board · Suite ${newRoom.id} added on screen — nothing saved`, 'fa-circle-plus text-amber-500');
@@ -1849,8 +1863,8 @@ export default function App() {
             <EarlyCheckinModal
                 isOpen={isEarlyCheckinOpen}
                 onClose={() => setIsEarlyCheckinOpen(false)}
-                rooms={rooms}
-                onConfirm={handleConfirmEarlyCheckin}
+                rooms={deskSourceRooms}
+                onConfirm={deskDemo ? demoEarlyCheckIn : handleConfirmEarlyCheckin}
                 todayEarlyTotal={todayEarlyTotal}
             />
 
