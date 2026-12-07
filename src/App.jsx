@@ -758,11 +758,8 @@ export default function App() {
 
     // 5. ACTIONS
     const handleForceResync = () => {
-        // No key yet, or the Worker refused it: ask for it instead of retrying.
-        if (cloudStatus.needsKey) {
-            setIsStaffKeyOpen(true);
-            return;
-        }
+        // Retry the connection only. The desk no longer stops at a staff-key
+        // prompt; a device that has no key stays in local mode.
         showToast("Syncing with cloud network...", "fa-rotate text-indigo-400");
         // connectCloud triggers a SYNC_REQUEST in its onopen handler; publishing
         // here as well would send the snapshot twice.
