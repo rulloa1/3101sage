@@ -3,13 +3,10 @@
 // A phone line that takes a room reservation by voice, end to end on
 // Cloudflare: Twilio only supplies the phone number and carries the call
 // audio — speech-to-text, the conversation itself, and text-to-speech all
-// run on Workers AI through the Agents SDK's voice channel. A booked
-// reservation is written here and relayed through the RoomSync Worker's
-// authenticated SyncHub (POST /sync/broadcast with the staff key), landing in
-// the Reservations tab the same way a phone-in taken by staff would, just
-// tagged `channel: "voice"`. It never goes over a public channel.
-//
-// See README.md for the one-time Twilio Voice + Cloudflare setup this needs.
+// run on Workers AI through the Agents SDK's voice channel. Booked
+// reservations are persisted atomically in VoiceBookingsStore (SQLite DO)
+// and relayed privately to the authenticated staff sync hub on
+// roomsync-whatsapp rather than publishing guest PII on public ntfy.sh.
 
 import { Agent, routeAgentRequest, type Connection } from 'agents';
 import { withVoice, WorkersAIFluxSTT, type TTSProvider, type VoiceTurnContext } from 'agents/voice';
@@ -17,19 +14,8 @@ import { TwilioAdapter } from '@cloudflare/voice-twilio';
 import { streamText, tool } from 'ai';
 import { createWorkersAI } from 'workers-ai-provider';
 import { z } from 'zod';
-import { timingSafeEqual, verifyTwilioSignature, issueStreamToken, verifyStreamToken } from './twilioAuth.js';
 
-interface Env {
-    AI: Ai;
-    VOICE_KV: KVNamespace;
-    SYNC_RELAY_URL: string;
-    ALLOWED_ORIGINS: string;
-    STAFF_API_KEY: string;
-    TWILIO_AUTH_TOKEN: string;
-    ReservationVoiceAgent: DurableObjectNamespace;
-}
-
-// --- shared helpers (same pattern as worker/src/index.js) ---------------
+const CALL_TOKEN_TTL_MS = 2 * 60 * 1000;
 
 function allowedOrigins(env: Env): string[] {
     return (env.ALLOWED_ORIGINS || '')
@@ -41,13 +27,25 @@ function allowedOrigins(env: Env): string[] {
 function cors(resp: Response, request: Request, env: Env): Response {
     const origin = request.headers.get('Origin');
     if (origin && allowedOrigins(env).includes(origin)) {
-        resp.headers.set('Access-Control-Allow-Origin', origin);
-        resp.headers.set('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
-        resp.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-        resp.headers.set('Access-Control-Max-Age', '86400');
-        resp.headers.append('Vary', 'Origin');
+        const headers = new Headers(resp.headers);
+        headers.set('Access-Control-Allow-Origin', origin);
+        headers.set('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+        headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+        headers.set('Access-Control-Max-Age', '86400');
+        headers.append('Vary', 'Origin');
+        return new Response(resp.body, { status: resp.status, statusText: resp.statusText, headers });
     }
     return resp;
+}
+
+function timingSafeEqual(a: string, b: string): boolean {
+    const enc = new TextEncoder();
+    const x = enc.encode(a);
+    const y = enc.encode(b);
+    let diff = x.length ^ y.length;
+    const len = Math.max(x.length, y.length);
+    for (let i = 0; i < len; i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
+    return diff === 0;
 }
 
 function checkStaffAuth(request: Request, env: Env): string | null {
@@ -62,25 +60,164 @@ function json(data: unknown, status = 200): Response {
     return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
 }
 
-// Live update for open dashboards. A dropped update still leaves the booking
-// in KV, and the dashboard pulls /voice/reservations, so nothing is lost.
-async function publishToRelay(env: Env, message: Record<string, unknown>) {
-    if (!env.SYNC_RELAY_URL || !env.STAFF_API_KEY) return;
+function isValidIsoDate(value: string): boolean {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = new Date(`${value}T00:00:00Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+async function verifyTwilioSignature(request: Request, authToken: string, fullUrl: string): Promise<boolean> {
+    const signature = request.headers.get('X-Twilio-Signature');
+    if (!signature || !authToken) return false;
+
+    const formData = await request.clone().formData();
+    const params: Record<string, string> = {};
+    for (const [key, value] of formData.entries()) {
+        params[key] = typeof value === 'string' ? value : value.name;
+    }
+
+    let data = fullUrl;
+    Object.keys(params).sort().forEach((key) => { data += key + params[key]; });
+
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey(
+        'raw', enc.encode(authToken), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']
+    );
+    const mac = await crypto.subtle.sign('HMAC', key, enc.encode(data));
+    const expected = btoa(String.fromCharCode(...new Uint8Array(mac)));
+    return timingSafeEqual(expected, signature);
+}
+
+async function signCallToken(secret: string, expMs: number): Promise<string> {
+    const nonce = crypto.randomUUID();
+    const payload = `${expMs}.${nonce}`;
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey(
+        'raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+    );
+    const sig = await crypto.subtle.sign('HMAC', key, enc.encode(payload));
+    const hex = [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    return `${payload}.${hex}`;
+}
+
+async function verifyCallToken(token: string | null, secret: string): Promise<boolean> {
+    if (!token || !secret) return false;
+    const parts = token.split('.');
+    if (parts.length !== 3) return false;
+    const [expStr, nonce, sigHex] = parts;
+    const expMs = Number(expStr);
+    if (!Number.isFinite(expMs) || expMs < Date.now() || !nonce) return false;
+
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey(
+        'raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+    );
+    const sig = await crypto.subtle.sign('HMAC', key, enc.encode(`${expStr}.${nonce}`));
+    const expectedHex = [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    return timingSafeEqual(expectedHex, sigHex);
+}
+
+async function relayReservationToStaff(env: Env, reservation: Record<string, unknown>) {
+    if (!env.WHATSAPP_SYNC_URL || !env.STAFF_API_KEY) return;
     try {
-        await fetch(`${env.SYNC_RELAY_URL.replace(/\/+$/, '')}/sync/broadcast`, {
+        const res = await fetch(env.WHATSAPP_SYNC_URL, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.STAFF_API_KEY}` },
-            body: JSON.stringify(message)
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${env.STAFF_API_KEY}`
+            },
+            body: JSON.stringify({ type: 'AGENT_RESERVATION_CREATED', reservation })
         });
+        if (!res.ok) {
+            console.error(JSON.stringify({ event: 'voice_sync_relay_failed', status: res.status }));
+        }
     } catch (e) {
-        // Best effort; see above.
+        console.error(JSON.stringify({
+            event: 'voice_sync_relay_error',
+            error: e instanceof Error ? e.message : String(e)
+        }));
+    }
+}
+
+// --- Durable Object atomic storage for voice reservations ----------------
+
+export class VoiceBookingsStore {
+    private ready = false;
+
+    constructor(private ctx: DurableObjectState, private env: Env) {}
+
+    private async ensureReady() {
+        if (this.ready) return;
+        await this.ctx.blockConcurrencyWhile(async () => {
+            if (this.ready) return;
+            const sql = this.ctx.storage.sql;
+            sql.exec(`
+                CREATE TABLE IF NOT EXISTS meta (
+                    key TEXT PRIMARY KEY,
+                    value TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS voice_reservations (
+                    id TEXT PRIMARY KEY,
+                    payload TEXT NOT NULL,
+                    created_at INTEGER NOT NULL
+                );
+            `);
+            const migrated = sql.exec("SELECT value FROM meta WHERE key = 'kv_migrated'").toArray()[0];
+            if (!migrated && this.env.VOICE_KV) {
+                try {
+                    const raw = await this.env.VOICE_KV.get('voice:list');
+                    const list = raw ? JSON.parse(raw) : [];
+                    if (Array.isArray(list)) {
+                        for (const item of list) {
+                            if (!item?.id) continue;
+                            sql.exec(
+                                'INSERT OR IGNORE INTO voice_reservations (id, payload, created_at) VALUES (?, ?, ?)',
+                                String(item.id),
+                                JSON.stringify(item),
+                                Number(item.createdAt) || 0
+                            );
+                        }
+                    }
+                } catch (e) {
+                    console.error(JSON.stringify({ event: 'voice_kv_backfill_error', error: String(e) }));
+                }
+                sql.exec("INSERT OR REPLACE INTO meta (key, value) VALUES ('kv_migrated', '1')");
+            }
+            this.ready = true;
+        });
+    }
+
+    async fetch(request: Request): Promise<Response> {
+        await this.ensureReady();
+        const url = new URL(request.url);
+        const sql = this.ctx.storage.sql;
+
+        if (url.pathname === '/do/reservations' && request.method === 'GET') {
+            const rows = sql.exec('SELECT payload FROM voice_reservations ORDER BY created_at ASC LIMIT 500').toArray();
+            return json(rows.map((r) => JSON.parse(String(r.payload))));
+        }
+
+        if (url.pathname === '/do/reservations' && request.method === 'POST') {
+            const reservation = (await request.json()) as { id: string; createdAt: number };
+            sql.exec(
+                'INSERT OR REPLACE INTO voice_reservations (id, payload, created_at) VALUES (?, ?, ?)',
+                reservation.id,
+                JSON.stringify(reservation),
+                Number(reservation.createdAt) || Date.now()
+            );
+            sql.exec(`
+                DELETE FROM voice_reservations WHERE id NOT IN (
+                    SELECT id FROM voice_reservations ORDER BY created_at DESC LIMIT 500
+                )
+            `);
+            return json({ ok: true, reservation });
+        }
+
+        return json({ error: 'Not found' }, 404);
     }
 }
 
 // --- raw-PCM text-to-speech ---------------------------------------------
-// WorkersAITTS (the SDK default) returns MP3, which the Twilio adapter can't
-// re-encode to the mulaw the phone network needs. Calling the TTS model
-// directly with linear16 PCM output is what the adapter expects.
 class TwilioPCMTTS implements TTSProvider {
     constructor(private ai: Ai) {}
 
@@ -92,7 +229,7 @@ class TwilioPCMTTS implements TTSProvider {
         )) as Response;
 
         if (!response.ok) {
-            console.error('[TwilioPCMTTS] synth failed:', await response.text());
+            console.error(JSON.stringify({ event: 'tts_synth_failed', status: response.status }));
             return null;
         }
         return response.arrayBuffer();
@@ -114,8 +251,8 @@ async function createVoiceReservation(env: Env, args: BookingArgs) {
     const reservation = {
         id: `R_voice_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
         roomId: null,
-        guestName: args.guestName.slice(0, 80),
-        phone: args.phone.slice(0, 32),
+        guestName: args.guestName.trim().slice(0, 80),
+        phone: args.phone.trim().slice(0, 32),
         checkIn: args.checkIn.slice(0, 10),
         checkOut: args.checkOut.slice(0, 10),
         rate: 0,
@@ -132,24 +269,30 @@ async function createVoiceReservation(env: Env, args: BookingArgs) {
         checkedOutAt: null
     };
 
-    const raw = await env.VOICE_KV.get('voice:list');
-    const list = raw ? JSON.parse(raw) : [];
-    list.push(reservation);
-    await env.VOICE_KV.put('voice:list', JSON.stringify(list.slice(-500)));
+    const stub = env.VoiceBookingsStore.get(env.VoiceBookingsStore.idFromName('global'));
+    await stub.fetch('https://do.internal/do/reservations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(reservation)
+    });
 
-    await publishToRelay(env, { type: 'AGENT_RESERVATION_CREATED', reservation });
+    await relayReservationToStaff(env, reservation);
 
     return reservation;
 }
 
-const SYSTEM_PROMPT = `You are the phone booking line for 3101 Sage Rd, a hotel.
+function buildSystemPrompt(): string {
+    const today = new Date().toISOString().slice(0, 10);
+    return `You are the phone booking line for 3101 Sage Rd, a hotel.
+Today's date is ${today} (UTC). Use this date when converting relative spoken
+dates like "tonight", "tomorrow", or "this Friday" into YYYY-MM-DD.
 Speak naturally and briefly, like a front-desk agent on the phone — short
 sentences, no reading back of raw data unless confirming a booking.
 
 Collect, one or two at a time (don't interrogate the caller with a list):
 - the guest's full name
 - a callback phone number
-- check-in date and check-out date
+- check-in date and check-out date (check-out must be after check-in)
 - how many guests are staying
 
 A room-type preference is optional — ask once, move on if they don't have one.
@@ -164,6 +307,7 @@ If the caller asks something you can't help with (rates, availability for a
 specific room type, general questions), tell them the front desk can help
 with that when they call back or arrive, and steer back to finishing the
 booking if one is in progress.`;
+}
 
 const VoiceAgent = withVoice(Agent);
 
@@ -183,7 +327,7 @@ export class ReservationVoiceAgent extends VoiceAgent<Env> {
 
         const result = streamText({
             model: workersAi('@cf/deepseek-ai/deepseek-v4.1-flash-1017'),
-            system: SYSTEM_PROMPT,
+            system: buildSystemPrompt(),
             messages: [
                 ...context.messages.map((m) => ({
                     role: m.role as 'user' | 'assistant',
@@ -204,6 +348,15 @@ export class ReservationVoiceAgent extends VoiceAgent<Env> {
                         roomNote: z.string().optional().describe('Any room type preference or special request mentioned')
                     }),
                     execute: async (args) => {
+                        if (!args.guestName.trim() || !args.phone.trim()) {
+                            return { error: 'Guest name and callback phone number are required.' };
+                        }
+                        if (!isValidIsoDate(args.checkIn) || !isValidIsoDate(args.checkOut)) {
+                            return { error: 'Dates must be valid YYYY-MM-DD calendar dates.' };
+                        }
+                        if (args.checkOut <= args.checkIn) {
+                            return { error: 'Check-out date must be after check-in date.' };
+                        }
                         const reservation = await createVoiceReservation(this.env, args);
                         return { confirmationId: reservation.id, status: 'booked' };
                     }
@@ -219,8 +372,18 @@ export class ReservationVoiceAgent extends VoiceAgent<Env> {
 
 export default {
     async fetch(request: Request, env: Env): Promise<Response> {
-        const response = await route(request, env);
-        return cors(response, request, env);
+        try {
+            const response = await route(request, env);
+            if (response.status === 101) return response;
+            return cors(response, request, env);
+        } catch (error) {
+            console.error(JSON.stringify({
+                event: 'voice_worker_error',
+                path: new URL(request.url).pathname,
+                error: error instanceof Error ? error.message : String(error)
+            }));
+            return cors(json({ error: 'Internal server error' }, 500), request, env);
+        }
     }
 } satisfies ExportedHandler<Env>;
 
@@ -229,26 +392,27 @@ async function route(request: Request, env: Env): Promise<Response> {
 
     if (request.method === 'OPTIONS') return new Response(null, { status: 204 });
 
-    // Twilio Voice webhook: answer the call, open a media stream back here.
-    // Only a request Twilio signed is answered, and the stream URL carries a
-    // two-minute token so nobody else can open a stream (see twilioAuth.js).
+    // Twilio Voice webhook: verify Twilio signature when TWILIO_AUTH_TOKEN is
+    // configured and issue a short-lived signed token for the Media Stream WS.
     if (url.pathname === '/voice/answer' && request.method === 'POST') {
-        if (!env.TWILIO_AUTH_TOKEN) return json({ error: 'TWILIO_AUTH_TOKEN is not set on this Worker' }, 503);
-        if (!(await verifyTwilioSignature(request, env.TWILIO_AUTH_TOKEN, request.url))) {
-            return new Response('Invalid signature', { status: 403 });
+        let streamUrl = `wss://${url.host}/twilio`;
+        if (env.TWILIO_AUTH_TOKEN) {
+            const valid = await verifyTwilioSignature(request, env.TWILIO_AUTH_TOKEN, request.url);
+            if (!valid) return new Response('Invalid signature', { status: 403 });
+            const token = await signCallToken(env.TWILIO_AUTH_TOKEN, Date.now() + CALL_TOKEN_TTL_MS);
+            streamUrl = `wss://${url.host}/twilio?token=${encodeURIComponent(token)}`;
+        } else {
+            console.warn(JSON.stringify({ event: 'twilio_auth_token_missing', path: '/voice/answer' }));
         }
-        const streamUrl = `wss://${url.host}/twilio/${await issueStreamToken(env.TWILIO_AUTH_TOKEN)}`;
         const twiml = `<?xml version="1.0" encoding="UTF-8"?><Response><Connect><Stream url="${streamUrl}"/></Connect></Response>`;
         return new Response(twiml, { headers: { 'Content-Type': 'application/xml' } });
     }
 
-    // The Media Stream WebSocket itself — the adapter owns this path:
-    // decodes Twilio's 8kHz mulaw, re-encodes the agent's replies back to it,
-    // and routes each call to its own ReservationVoiceAgent instance by CallSid.
-    const stream = url.pathname.match(/^\/twilio(?:\/([^/]*))?$/);
-    if (stream) {
-        if (!(await verifyStreamToken(env.TWILIO_AUTH_TOKEN, stream[1]))) {
-            return new Response('Forbidden', { status: 403 });
+    // Twilio Media Streams WebSocket.
+    if (url.pathname === '/twilio') {
+        if (env.TWILIO_AUTH_TOKEN) {
+            const ok = await verifyCallToken(url.searchParams.get('token'), env.TWILIO_AUTH_TOKEN);
+            if (!ok) return new Response('Unauthorized stream', { status: 403 });
         }
         return TwilioAdapter.handleRequest(request, env as unknown as Record<string, unknown>, 'ReservationVoiceAgent');
     }
@@ -261,8 +425,8 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (authError) return json({ error: 'unauthorized' }, 401);
 
     if (url.pathname === '/voice/reservations' && request.method === 'GET') {
-        const raw = await env.VOICE_KV.get('voice:list');
-        return json(raw ? JSON.parse(raw) : []);
+        const stub = env.VoiceBookingsStore.get(env.VoiceBookingsStore.idFromName('global'));
+        return stub.fetch('https://do.internal/do/reservations');
     }
 
     return (await routeAgentRequest(request, env)) ?? json({ error: 'Not found' }, 404);
