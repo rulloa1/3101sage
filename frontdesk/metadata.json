@@ -1,0 +1,6 @@
+{
+  "name": "SageKey",
+  "description": "Property operations console for SageKey #90631 (3101 Sage Rd) covering front desk turnover, housekeeping QC, reservations, guest ID verification, cash & folios, night audit, maintenance/DND, 2-way QR messaging, keycard slips, and mobile guest self check-in.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

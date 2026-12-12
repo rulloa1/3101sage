@@ -1,0 +1,530 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Maint / DND — SageKey · #90631</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="ccbf2b24ad7b1f0a===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'status-cleaning': '#8A5300',
+        'status-cleaning-bg': '#FFF0D6',
+        'status-maint': '#5B3B8C',
+        'status-maint-bg': '#F0E8FF',
+        'light-primary': '#00362C',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#174E42',
+        'light-on-primary-container': '#89BEAE',
+        'light-secondary': '#89510E',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFB46B',
+        'light-on-secondary-container': '#784400',
+        'light-tertiary': '#072E62',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#26457A',
+        'light-on-tertiary-container': '#97B4F0',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD5',
+        'light-on-error-container': '#930009',
+        'light-background': '#FBFAF0',
+        'light-on-background': '#1B1C16',
+        'light-surface': '#FBFAF0',
+        'light-surface-dim': '#DCDAD1',
+        'light-surface-bright': '#FBFAF0',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F5F4EA',
+        'light-surface-container': '#F0EEE4',
+        'light-surface-container-high': '#EAE8DF',
+        'light-surface-container-highest': '#E4E3D9',
+        'light-on-surface': '#1B1C16',
+        'light-surface-variant': '#DCE5E0',
+        'light-on-surface-variant': '#404945',
+        'light-outline': '#636C68',
+        'light-outline-variant': '#C0C9C4',
+        'light-inverse-surface': '#30312A',
+        'light-inverse-on-surface': '#F3F1E7',
+        'light-inverse-primary': '#9BD1C1',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#9BD1C1',
+        'dark-on-primary': '#00382D',
+        'dark-primary-container': '#174E42',
+        'dark-on-primary-container': '#89BEAE',
+        'dark-secondary': '#FFB873',
+        'dark-on-secondary': '#4B2800',
+        'dark-secondary-container': '#7B4500',
+        'dark-on-secondary-container': '#FFB772',
+        'dark-tertiary': '#ACC7FF',
+        'dark-on-tertiary': '#092F63',
+        'dark-tertiary-container': '#26457A',
+        'dark-on-tertiary-container': '#97B4F0',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690004',
+        'dark-error-container': '#930009',
+        'dark-on-error-container': '#FFDAD5',
+        'dark-background': '#13140E',
+        'dark-on-background': '#E4E3D9',
+        'dark-surface': '#13140E',
+        'dark-surface-dim': '#13140E',
+        'dark-surface-bright': '#393A33',
+        'dark-surface-container-lowest': '#0E0F09',
+        'dark-surface-container-low': '#1B1C16',
+        'dark-surface-container': '#1F201A',
+        'dark-surface-container-high': '#2A2A24',
+        'dark-surface-container-highest': '#35352F',
+        'dark-on-surface': '#E4E3D9',
+        'dark-surface-variant': '#404945',
+        'dark-on-surface-variant': '#C0C9C4',
+        'dark-outline': '#8A938F',
+        'dark-outline-variant': '#404945',
+        'dark-inverse-surface': '#E4E3D9',
+        'dark-inverse-on-surface': '#30312A',
+        'dark-inverse-primary': '#33675A',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Manrope"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Manrope:wght@600;700&amp;family=Red+Hat+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex bg-light-surface">
+    <!-- Persistent Left Navigation Rail (Shell Parity) -->
+    <aside class="w-56 shrink-0 min-h-screen bg-light-surface-container-low border-r border-light-outline-variant flex flex-col justify-between">
+      <div class="p-4 flex flex-col gap-6">
+        <!-- Property Brand -->
+        <div class="flex items-center gap-3 px-2 pt-1">
+          <div class="w-9 h-9 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 20V11a7 7 0 0 1 14 0v9"></path>
+              <circle cx="12" cy="10" r="2.25"></circle>
+              <path d="M12 12.25V19"></path>
+              <path d="M12 16.5h2.5"></path>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <p class="font-headline text-title-sm text-light-on-surface" data-design-text-token="title-sm">SageKey</p>
+            <p class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">SageKey #90631</p>
+          </div>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Operations" class="flex flex-col gap-1">
+          <a href="../front-desk/FrontDesk.html" class="flex items-center justify-between px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">desk</span>
+              <span class="font-body text-body-md" data-design-text-token="body-md">Front Desk</span>
+            </span>
+          </a>
+          <a href="../housekeeping/Housekeeping.html" class="flex items-center justify-between px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">cleaning_services</span>
+              <span class="font-body text-body-md" data-design-text-token="body-md">Housekeeping</span>
+            </span>
+          </a>
+          <a href="../reservations/Reservations.html" class="flex items-center justify-between px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">calendar_month</span>
+              <span class="font-body text-body-md" data-design-text-token="body-md">Reservations</span>
+            </span>
+          </a>
+          <a href="../messages/MessagesQRHub.html" class="flex items-center justify-between px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">chat_bubble_outline</span>
+              <span class="font-body text-body-md" data-design-text-token="body-md">Messages</span>
+            </span>
+          </a>
+          <a href="../cash-folios/BillingPayments.html" class="flex items-center justify-between px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">receipt_long</span>
+              <span class="font-body text-body-md" data-design-text-token="body-md">Cash &amp; Folios</span>
+            </span>
+          </a>
+          <a href="#property-audit" class="flex items-center justify-between px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">fact_check</span>
+              <span class="font-body text-body-md" data-design-text-token="body-md">Property Audit</span>
+            </span>
+          </a>
+          <a href="#maint-dnd" class="flex items-center justify-between px-3 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-primary shadow-sm">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">build</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Maint / DND</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-status-maint-bg text-status-maint font-mono tabular-nums">
+              <span id="nav-hold-count" class="text-label-sm" data-design-text-token="label-sm">3</span>
+            </span>
+          </a>
+        </nav>
+
+        <!-- Property Tools -->
+        <div class="flex flex-col gap-1.5 pt-2 border-t border-light-outline-variant">
+          <p class="px-3 font-label text-label-sm uppercase text-light-outline" data-design-text-token="label-sm">Property tools</p>
+          <a href="../guest-checkin/GuestCheckIn.html" class="flex items-center gap-2.5 px-3 py-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">schedule</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Early Check-In</span>
+          </a>
+          <a href="#keycard-slip" class="flex items-center gap-2.5 px-3 py-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">badge</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Keycard Slip</span>
+          </a>
+          <a href="#shift-report" class="flex items-center gap-2.5 px-3 py-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">summarize</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Shift Report</span>
+          </a>
+          <a href="#owner-showcase" class="flex items-center gap-2.5 px-3 py-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">analytics</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Owner Showcase</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Shift & Property Manager Footer -->
+      <div class="p-4 border-t border-light-outline-variant flex flex-col gap-3">
+        <div class="px-2">
+          <p class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">3101 Sage Rd</p>
+          <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Houston, TX 77056</p>
+        </div>
+        <div class="flex items-center gap-2.5 px-2 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant">
+          <div class="w-8 h-8 rounded-full bg-light-surface-variant text-light-on-surface-variant flex items-center justify-center shrink-0">
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">PM</span>
+          </div>
+          <div class="min-w-0">
+            <p class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Property Manager</p>
+            <p class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">12:02 AM · Dec 6</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Maint / DND Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Top Command Header -->
+      <header class="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Maint / DND</h1>
+            <span data-component-id="badge-maint" data-component-type="badge" data-component-variant="maint" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-status-maint-bg text-status-maint">
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">3 suites on hold</span>
+            </span>
+          </div>
+          <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Engineering tickets &amp; Do Not Disturb compliance · SageKey #90631</p>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <button id="btn-export-wo" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low transition-colors duration-state-change cursor-pointer">
+            <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">download</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Export Log</span>
+          </button>
+          <button id="btn-new-ticket" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change cursor-pointer shadow-sm">
+            <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">add</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Log Work Order</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="p-6 flex flex-col gap-6">
+        <!-- KPI Strip -->
+        <section aria-label="Maintenance and DND summary" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 shadow-sm flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <p class="font-label text-label-sm uppercase text-light-outline" data-design-text-token="label-sm">Active holds</p>
+              <span class="material-symbols-outlined text-status-maint" style="font-size: 18px;" aria-hidden="true">block</span>
+            </div>
+            <p id="kpi-holds" class="font-headline text-headline-lg text-status-maint tabular-nums" data-design-text-token="headline-lg">3 suites</p>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">1 Maintenance · 2 Do Not Disturb</p>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 shadow-sm flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <p class="font-label text-label-sm uppercase text-light-outline" data-design-text-token="label-sm">Urgent work orders</p>
+              <span class="material-symbols-outlined text-light-error" style="font-size: 18px;" aria-hidden="true">warning</span>
+            </div>
+            <p id="kpi-urgent" class="font-headline text-headline-lg text-light-error tabular-nums" data-design-text-token="headline-lg">1 urgent</p>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Suite 7 AC leak · Tech assigned</p>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 shadow-sm flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <p class="font-label text-label-sm uppercase text-light-outline" data-design-text-token="label-sm">Resolved this week</p>
+              <span class="material-symbols-outlined text-light-secondary" style="font-size: 18px;" aria-hidden="true">check_circle</span>
+            </div>
+            <p id="kpi-resolved" class="font-headline text-headline-lg text-light-secondary tabular-nums" data-design-text-token="headline-lg">4 cleared</p>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Avg resolution time 38 min</p>
+          </article>
+        </section>
+
+        <!-- Holds Table + Inspector Split -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left: Active Holds & Work Orders -->
+          <div class="lg:col-span-8 bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-sm overflow-hidden flex flex-col">
+            <div class="p-4 border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Hold type filter">
+                <button type="button" data-filter="active" class="maint-tab px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg cursor-pointer">
+                  <span data-design-text-token="label-lg">Active Holds (3)</span>
+                </button>
+                <button type="button" data-filter="maint" class="maint-tab px-3 py-1.5 rounded bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-lg cursor-pointer">
+                  <span data-design-text-token="label-lg">Maintenance (1)</span>
+                </button>
+                <button type="button" data-filter="dnd" class="maint-tab px-3 py-1.5 rounded bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-lg cursor-pointer">
+                  <span data-design-text-token="label-lg">DND (2)</span>
+                </button>
+                <button type="button" data-filter="resolved" class="maint-tab px-3 py-1.5 rounded bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-lg cursor-pointer">
+                  <span data-design-text-token="label-lg">Resolved</span>
+                </button>
+              </div>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">FLOOR 1</span>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-light-surface-container-low border-b border-light-outline-variant">
+                    <th class="px-3 py-3 font-label text-label-sm uppercase text-light-outline" data-design-text-token="label-sm">Suite</th>
+                    <th class="px-3 py-3 font-label text-label-sm uppercase text-light-outline" data-design-text-token="label-sm">Issue / Hold</th>
+                    <th class="px-3 py-3 font-label text-label-sm uppercase text-light-outline" data-design-text-token="label-sm">Owner</th>
+                    <th class="px-3 py-3 font-label text-label-sm uppercase text-light-outline" data-design-text-token="label-sm">Type</th>
+                    <th class="px-3 py-3 font-label text-label-sm uppercase text-light-outline text-right" data-design-text-token="label-sm">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="maint-tbody" class="divide-y divide-light-outline-variant"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Right: Work Order & Hold Inspector -->
+          <aside class="lg:col-span-4 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 shadow-sm flex flex-col gap-5">
+            <header class="flex items-start justify-between gap-2 pb-3 border-b border-light-outline-variant">
+              <div>
+                <h2 id="m-ins-title" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Suite 7 · Maint</h2>
+                <p id="m-ins-sub" class="font-body text-body-sm text-light-on-surface-variant mt-0.5" data-design-text-token="body-sm">1BR Queen Suite · Rooms 1–8</p>
+              </div>
+              <span id="m-ins-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Urgent</span>
+            </header>
+
+            <div class="flex flex-col gap-2.5">
+              <div class="flex items-center justify-between">
+                <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Assigned to</span>
+                <span id="m-ins-owner" class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Carlos R. (Tech)</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Reported</span>
+                <span id="m-ins-time" class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">9:15 PM · Dec 5</span>
+              </div>
+            </div>
+
+            <div class="p-3 rounded bg-light-surface-container-low">
+              <p class="font-label text-label-sm uppercase text-light-outline" data-design-text-token="label-sm">Field notes</p>
+              <p id="m-ins-note" class="font-body text-body-sm text-light-on-surface mt-1" data-design-text-token="body-sm">AC leak reported near entry; condensate pan cleared and drip tray placed.</p>
+            </div>
+
+            <div class="flex flex-col gap-2 pt-1">
+              <button id="btn-resolve-hold" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change cursor-pointer shadow-sm">
+                <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">task_alt</span>
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Clear Hold &amp; Send to Dirty</span>
+              </button>
+              <p id="m-feedback" class="hidden font-body text-body-sm text-light-secondary text-center" data-design-text-token="body-sm"></p>
+            </div>
+          </aside>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const TICKETS = [
+      { id: 7, suiteType: '1BR Queen', wing: '1-8', kind: 'maint', priority: 'Urgent', issue: 'AC leak reported', owner: 'Carlos R. (Tech)', reported: '9:15 PM · Dec 5', note: 'AC leak reported near entry; condensate pan cleared and drip tray placed.', resolved: false },
+      { id: 2, suiteType: 'Studio Queen', wing: '1-8', kind: 'dnd', priority: 'Privacy', issue: 'Guest requested privacy', owner: 'Front Desk', reported: '6:40 PM · Dec 5', note: 'DND tag on door; skip housekeeping service until guest checks out.', resolved: false },
+      { id: 20, suiteType: 'Studio Queen', wing: '17-32', kind: 'dnd', priority: 'Privacy', issue: 'Do not disturb', owner: 'Front Desk', reported: '7:10 PM · Dec 5', note: 'Guest requested no entry until 11:00 AM tomorrow.', resolved: false },
+      { id: 16, suiteType: '2BR 2-Queen', wing: '9-16', kind: 'maint', priority: 'Resolved', issue: 'Smart lock battery replaced', owner: 'Carlos R. (Tech)', reported: '3:20 PM · Dec 5', note: 'Replaced 4 AA lithium cells and tested PIN 4829#.', resolved: true }
+    ];
+
+    let activeFilter = 'active';
+    let selectedSuiteId = 7;
+
+    function renderMaint() {
+      const tbody = document.getElementById('maint-tbody');
+      tbody.innerHTML = '';
+
+      const activeCount = TICKETS.filter(t => !t.resolved).length;
+      const urgentCount = TICKETS.filter(t => !t.resolved && t.priority === 'Urgent').length;
+      const resolvedCount = 3 + TICKETS.filter(t => t.resolved).length;
+
+      document.getElementById('nav-hold-count').textContent = activeCount;
+      document.getElementById('kpi-holds').textContent = `${activeCount} suite${activeCount === 1 ? '' : 's'}`;
+      document.getElementById('kpi-urgent').textContent = `${urgentCount} urgent`;
+      document.getElementById('kpi-resolved').textContent = `${resolvedCount} cleared`;
+
+      const filtered = TICKETS.filter(t => {
+        if (activeFilter === 'active') return !t.resolved;
+        if (activeFilter === 'maint') return !t.resolved && t.kind === 'maint';
+        if (activeFilter === 'dnd') return !t.resolved && t.kind === 'dnd';
+        if (activeFilter === 'resolved') return t.resolved;
+        return true;
+      });
+
+      filtered.forEach(t => {
+        const isSel = t.id === selectedSuiteId;
+        const tr = document.createElement('tr');
+        tr.className = `${isSel ? 'bg-light-surface-container-low' : 'hover:bg-light-surface-container-low'} cursor-pointer transition-colors duration-state-change`;
+        tr.setAttribute('data-select-ticket', String(t.id));
+
+        const typeBadge = t.resolved
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Cleared</span>`
+          : t.kind === 'maint'
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Maint</span>`
+          : `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-status-maint-bg text-status-maint font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">DND</span>`;
+
+        const actionBtn = t.resolved
+          ? `<span class="font-mono text-mono-sm text-light-secondary whitespace-nowrap" data-design-text-token="mono-sm">DONE</span>`
+          : `<button type="button" data-clear-ticket="${t.id}" class="px-2.5 py-1 rounded bg-status-maint-bg text-status-maint font-label text-label-sm whitespace-nowrap cursor-pointer"><span data-design-text-token="label-sm">Clear Hold</span></button>`;
+
+        tr.innerHTML = `
+          <td class="px-3 py-3">
+            <p class="font-mono text-mono-md text-light-on-surface tabular-nums whitespace-nowrap" data-design-text-token="mono-md">Suite ${t.id}</p>
+            <p class="font-body text-label-sm text-light-outline whitespace-nowrap" data-design-text-token="label-sm">${t.suiteType}</p>
+          </td>
+          <td class="px-3 py-3">
+            <p class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">${t.issue}</p>
+          </td>
+          <td class="px-3 py-3">
+            <p class="font-body text-body-sm text-light-on-surface-variant whitespace-nowrap" data-design-text-token="body-sm">${t.owner}</p>
+          </td>
+          <td class="px-3 py-3">${typeBadge}</td>
+          <td class="px-3 py-3 text-right">${actionBtn}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const cur = TICKETS.find(x => x.id === selectedSuiteId) || TICKETS[0];
+      document.getElementById('m-ins-title').textContent = `Suite ${cur.id} · ${cur.kind === 'maint' ? 'Maint' : 'DND'}`;
+      document.getElementById('m-ins-sub').textContent = `${cur.suiteType} · Rooms ${cur.wing}`;
+      document.getElementById('m-ins-owner').textContent = cur.owner;
+      document.getElementById('m-ins-time').textContent = cur.reported;
+      document.getElementById('m-ins-note').textContent = cur.note;
+      const badge = document.getElementById('m-ins-badge');
+      badge.textContent = cur.resolved ? 'Cleared' : cur.priority;
+    }
+
+    document.addEventListener('click', (e) => {
+      const clearBtn = e.target.closest('[data-clear-ticket]');
+      if (clearBtn) {
+        const id = Number(clearBtn.getAttribute('data-clear-ticket'));
+        const t = TICKETS.find(x => x.id === id);
+        if (t) {
+          t.resolved = true;
+          renderMaint();
+        }
+        return;
+      }
+      const row = e.target.closest('[data-select-ticket]');
+      if (row) {
+        selectedSuiteId = Number(row.getAttribute('data-select-ticket'));
+        document.getElementById('m-feedback').classList.add('hidden');
+        renderMaint();
+      }
+    });
+
+    document.querySelectorAll('.maint-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        activeFilter = tab.getAttribute('data-filter');
+        document.querySelectorAll('.maint-tab').forEach(b => {
+          const on = b.getAttribute('data-filter') === activeFilter;
+          b.className = on
+            ? 'maint-tab px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg cursor-pointer'
+            : 'maint-tab px-3 py-1.5 rounded bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-lg cursor-pointer';
+        });
+        renderMaint();
+      });
+    });
+
+    document.getElementById('btn-resolve-hold').addEventListener('click', () => {
+      const t = TICKETS.find(x => x.id === selectedSuiteId);
+      if (t) {
+        t.resolved = true;
+        const fb = document.getElementById('m-feedback');
+        fb.textContent = `Hold cleared for Suite ${t.id} and sent to Housekeeping.`;
+        fb.classList.remove('hidden');
+        renderMaint();
+      }
+    });
+
+    renderMaint();
+  </script>
+
+
+</body></html>

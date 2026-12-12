@@ -1,0 +1,588 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Housekeeping — SageKey · #90631</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="ccbf2b24ad7b1f0a===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'status-cleaning': '#8A5300',
+        'status-cleaning-bg': '#FFF0D6',
+        'status-maint': '#5B3B8C',
+        'status-maint-bg': '#F0E8FF',
+        'light-primary': '#00362C',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#174E42',
+        'light-on-primary-container': '#89BEAE',
+        'light-secondary': '#89510E',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFB46B',
+        'light-on-secondary-container': '#784400',
+        'light-tertiary': '#072E62',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#26457A',
+        'light-on-tertiary-container': '#97B4F0',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD5',
+        'light-on-error-container': '#930009',
+        'light-background': '#FBFAF0',
+        'light-on-background': '#1B1C16',
+        'light-surface': '#FBFAF0',
+        'light-surface-dim': '#DCDAD1',
+        'light-surface-bright': '#FBFAF0',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F5F4EA',
+        'light-surface-container': '#F0EEE4',
+        'light-surface-container-high': '#EAE8DF',
+        'light-surface-container-highest': '#E4E3D9',
+        'light-on-surface': '#1B1C16',
+        'light-surface-variant': '#DCE5E0',
+        'light-on-surface-variant': '#404945',
+        'light-outline': '#636C68',
+        'light-outline-variant': '#C0C9C4',
+        'light-inverse-surface': '#30312A',
+        'light-inverse-on-surface': '#F3F1E7',
+        'light-inverse-primary': '#9BD1C1',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#9BD1C1',
+        'dark-on-primary': '#00382D',
+        'dark-primary-container': '#174E42',
+        'dark-on-primary-container': '#89BEAE',
+        'dark-secondary': '#FFB873',
+        'dark-on-secondary': '#4B2800',
+        'dark-secondary-container': '#7B4500',
+        'dark-on-secondary-container': '#FFB772',
+        'dark-tertiary': '#ACC7FF',
+        'dark-on-tertiary': '#092F63',
+        'dark-tertiary-container': '#26457A',
+        'dark-on-tertiary-container': '#97B4F0',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690004',
+        'dark-error-container': '#930009',
+        'dark-on-error-container': '#FFDAD5',
+        'dark-background': '#13140E',
+        'dark-on-background': '#E4E3D9',
+        'dark-surface': '#13140E',
+        'dark-surface-dim': '#13140E',
+        'dark-surface-bright': '#393A33',
+        'dark-surface-container-lowest': '#0E0F09',
+        'dark-surface-container-low': '#1B1C16',
+        'dark-surface-container': '#1F201A',
+        'dark-surface-container-high': '#2A2A24',
+        'dark-surface-container-highest': '#35352F',
+        'dark-on-surface': '#E4E3D9',
+        'dark-surface-variant': '#404945',
+        'dark-on-surface-variant': '#C0C9C4',
+        'dark-outline': '#8A938F',
+        'dark-outline-variant': '#404945',
+        'dark-inverse-surface': '#E4E3D9',
+        'dark-inverse-on-surface': '#30312A',
+        'dark-inverse-primary': '#33675A',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Manrope"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Manrope:wght@600;700&amp;family=Red+Hat+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex bg-light-surface">
+    <!-- Persistent Left Navigation Rail (Shell Parity) -->
+    <aside class="w-56 shrink-0 min-h-screen bg-light-surface-container-low border-r border-light-outline-variant flex flex-col justify-between">
+      <div class="p-4 flex flex-col gap-6">
+        <!-- Property Brand -->
+        <div class="flex items-center gap-3 px-2 pt-1">
+          <div class="w-9 h-9 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 20V11a7 7 0 0 1 14 0v9"></path>
+              <circle cx="12" cy="10" r="2.25"></circle>
+              <path d="M12 12.25V19"></path>
+              <path d="M12 16.5h2.5"></path>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <p class="font-headline text-title-sm text-light-on-surface" data-design-text-token="title-sm">SageKey</p>
+            <p class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">SageKey #90631</p>
+          </div>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Operations" class="flex flex-col gap-1">
+          <a href="../front-desk/FrontDesk.html" class="flex items-center justify-between px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">desk</span>
+              <span class="font-body text-body-md" data-design-text-token="body-md">Front Desk</span>
+            </span>
+          </a>
+          <a href="#housekeeping" class="flex items-center justify-between px-3 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-primary shadow-sm">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">cleaning_services</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Housekeeping</span>
+            </span>
+          </a>
+          <a href="#reservations" class="flex items-center justify-between px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">calendar_month</span>
+              <span class="font-body text-body-md" data-design-text-token="body-md">Reservations</span>
+            </span>
+          </a>
+          <a href="#messages" class="flex items-center justify-between px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">chat_bubble_outline</span>
+              <span class="font-body text-body-md" data-design-text-token="body-md">Messages</span>
+            </span>
+          </a>
+          <a href="../cash-folios/BillingPayments.html" class="flex items-center justify-between px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">receipt_long</span>
+              <span class="font-body text-body-md" data-design-text-token="body-md">Cash &amp; Folios</span>
+            </span>
+          </a>
+          <a href="#property-audit" class="flex items-center justify-between px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">fact_check</span>
+              <span class="font-body text-body-md" data-design-text-token="body-md">Property Audit</span>
+            </span>
+          </a>
+          <a href="#maint-dnd" class="flex items-center justify-between px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">build</span>
+              <span class="font-body text-body-md" data-design-text-token="body-md">Maint / DND</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-status-maint-bg text-status-maint font-mono tabular-nums">
+              <span class="text-label-sm" data-design-text-token="label-sm">3</span>
+            </span>
+          </a>
+        </nav>
+
+        <!-- Property Tools -->
+        <div class="flex flex-col gap-1.5 pt-2 border-t border-light-outline-variant">
+          <p class="px-3 font-label text-label-sm uppercase text-light-outline" data-design-text-token="label-sm">Property tools</p>
+          <a href="../guest-checkin/GuestCheckIn.html" class="flex items-center gap-2.5 px-3 py-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">schedule</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Early Check-In</span>
+          </a>
+          <a href="#keycard-slip" class="flex items-center gap-2.5 px-3 py-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">badge</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Keycard Slip</span>
+          </a>
+          <a href="#shift-report" class="flex items-center gap-2.5 px-3 py-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">summarize</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Shift Report</span>
+          </a>
+          <a href="#owner-showcase" class="flex items-center gap-2.5 px-3 py-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">analytics</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Owner Showcase</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Shift & Property Manager Footer -->
+      <div class="p-4 border-t border-light-outline-variant flex flex-col gap-3">
+        <div class="px-2">
+          <p class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">3101 Sage Rd</p>
+          <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Houston, TX 77056</p>
+        </div>
+        <div class="flex items-center gap-2.5 px-2 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant">
+          <div class="w-8 h-8 rounded-full bg-light-surface-variant text-light-on-surface-variant flex items-center justify-center shrink-0">
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">PM</span>
+          </div>
+          <div class="min-w-0">
+            <p class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Property Manager</p>
+            <p class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">11:56 PM · Dec 5</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Housekeeping Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Top Command Header -->
+      <header class="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Housekeeping</h1>
+            <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container">
+              <span class="inline-block w-1.5 h-1.5 rounded-full bg-light-secondary"></span>
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">3 attendants active</span>
+            </span>
+          </div>
+          <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Turnover &amp; QC · SageKey #90631 · 3101 Sage Rd</p>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <button id="btn-print-sheet" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low transition-colors duration-state-change cursor-pointer">
+            <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">print</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Print Sheet</span>
+          </button>
+          <button id="btn-auto-assign" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change cursor-pointer shadow-sm">
+            <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">auto_awesome</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Auto-Assign Dirty</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="p-6 flex flex-col gap-6">
+        <!-- Turnover KPI Strip -->
+        <section aria-label="Housekeeping overview" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 shadow-sm flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <p class="font-label text-label-sm uppercase text-light-outline" data-design-text-token="label-sm">Dirty queue</p>
+              <span class="material-symbols-outlined text-light-error" style="font-size: 18px;" aria-hidden="true">mop</span>
+            </div>
+            <p id="kpi-dirty" class="font-headline text-headline-lg text-light-error tabular-nums" data-design-text-token="headline-lg">8 suites</p>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">3 priority · Suite 10 due 3:00 PM</p>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 shadow-sm flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <p class="font-label text-label-sm uppercase text-light-outline" data-design-text-token="label-sm">In progress</p>
+              <span class="material-symbols-outlined text-status-cleaning" style="font-size: 18px;" aria-hidden="true">hourglass_top</span>
+            </div>
+            <p id="kpi-cleaning" class="font-headline text-headline-lg text-status-cleaning tabular-nums" data-design-text-token="headline-lg">2 suites</p>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Suites 12 &amp; 19 · Avg 10 min elapsed</p>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 shadow-sm flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <p class="font-label text-label-sm uppercase text-light-outline" data-design-text-token="label-sm">Turned today</p>
+              <span class="material-symbols-outlined text-light-secondary" style="font-size: 18px;" aria-hidden="true">task_alt</span>
+            </div>
+            <p id="kpi-clean" class="font-headline text-headline-lg text-light-secondary tabular-nums" data-design-text-token="headline-lg">9 ready</p>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Passed QC &amp; ready for walk-ins</p>
+          </article>
+        </section>
+
+        <!-- Turnover Queue + Attendant & QC Split -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left: Prioritized Turnover Queue -->
+          <div class="lg:col-span-8 bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-sm overflow-hidden flex flex-col">
+            <div class="p-4 border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Housekeeping filter">
+                <button type="button" data-filter="all" class="hk-tab px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg cursor-pointer">
+                  <span data-design-text-token="label-lg">All Attention (10)</span>
+                </button>
+                <button type="button" data-filter="dirty" class="hk-tab px-3 py-1.5 rounded bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-lg cursor-pointer">
+                  <span data-design-text-token="label-lg">Dirty (8)</span>
+                </button>
+                <button type="button" data-filter="cleaning" class="hk-tab px-3 py-1.5 rounded bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-lg cursor-pointer">
+                  <span data-design-text-token="label-lg">In Progress (2)</span>
+                </button>
+                <button type="button" data-filter="priority" class="hk-tab px-3 py-1.5 rounded bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-lg cursor-pointer">
+                  <span data-design-text-token="label-lg">High Priority</span>
+                </button>
+              </div>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">FLOOR 1</span>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-light-surface-container-low border-b border-light-outline-variant">
+                    <th class="px-4 py-3 font-label text-label-sm uppercase text-light-outline" data-design-text-token="label-sm">Suite</th>
+                    <th class="px-4 py-3 font-label text-label-sm uppercase text-light-outline" data-design-text-token="label-sm">Priority &amp; Note</th>
+                    <th class="px-4 py-3 font-label text-label-sm uppercase text-light-outline" data-design-text-token="label-sm">Attendant</th>
+                    <th class="px-4 py-3 font-label text-label-sm uppercase text-light-outline" data-design-text-token="label-sm">Status</th>
+                    <th class="px-4 py-3 font-label text-label-sm uppercase text-light-outline text-right" data-design-text-token="label-sm">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="hk-tbody" class="divide-y divide-light-outline-variant"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Right: Attendant Workload & Room QC Checklist -->
+          <aside class="lg:col-span-4 flex flex-col gap-5">
+            <!-- Attendant Workload -->
+            <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 shadow-sm flex flex-col gap-4">
+              <header class="flex items-center justify-between pb-3 border-b border-light-outline-variant">
+                <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Attendant workload</h2>
+                <span class="font-mono text-mono-sm text-light-on-surface-variant" data-design-text-token="mono-sm">PM SHIFT</span>
+              </header>
+              <div id="attendant-list" class="flex flex-col gap-3"></div>
+            </section>
+
+            <!-- Room QC Inspection Checklist -->
+            <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 shadow-sm flex flex-col gap-4">
+              <header class="flex items-center justify-between pb-3 border-b border-light-outline-variant">
+                <div>
+                  <h2 id="qc-suite-title" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Suite 12 · QC check</h2>
+                  <p id="qc-suite-sub" class="font-body text-body-sm text-light-on-surface-variant mt-0.5" data-design-text-token="body-sm">2BR 2-Queen · Assigned to Maria G.</p>
+                </div>
+              </header>
+
+              <div class="flex flex-col gap-2.5">
+                <label class="flex items-center gap-2.5 cursor-pointer">
+                  <input type="checkbox" checked class="rounded border-light-outline text-light-secondary focus:ring-light-secondary">
+                  <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">Fresh linens, pillows &amp; towel set</span>
+                </label>
+                <label class="flex items-center gap-2.5 cursor-pointer">
+                  <input type="checkbox" checked class="rounded border-light-outline text-light-secondary focus:ring-light-secondary">
+                  <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">Bathroom sanitized &amp; amenities restocked</span>
+                </label>
+                <label class="flex items-center gap-2.5 cursor-pointer">
+                  <input type="checkbox" checked class="rounded border-light-outline text-light-secondary focus:ring-light-secondary">
+                  <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">HVAC set to 72°F &amp; TV remote verified</span>
+                </label>
+                <label class="flex items-center gap-2.5 cursor-pointer">
+                  <input type="checkbox" checked class="rounded border-light-outline text-light-secondary focus:ring-light-secondary">
+                  <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">No lost-and-found items left behind</span>
+                </label>
+              </div>
+
+              <button id="btn-pass-qc" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change cursor-pointer shadow-sm">
+                <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">verified</span>
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Pass QC &amp; Mark Clean</span>
+              </button>
+              <p id="qc-feedback" class="hidden font-body text-body-sm text-light-secondary text-center" data-design-text-token="body-sm"></p>
+            </section>
+          </aside>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const TASKS = [
+      { id: 12, wing: '9-16', type: '2BR 2-Queen', status: 'cleaning', priority: 'normal', note: '12 min elapsed', staff: 'Maria G.' },
+      { id: 19, wing: '17-32', type: '1BR Queen', status: 'cleaning', priority: 'normal', note: '8 min elapsed', staff: 'Rosa L.' },
+      { id: 15, wing: '9-16', type: '2-Queen', status: 'dirty', priority: 'high', note: 'High priority turnover', staff: 'Maria G.' },
+      { id: 18, wing: '17-32', type: '2BR 2-Queen', status: 'dirty', priority: 'high', note: 'High priority turnover', staff: 'Elena R.' },
+      { id: 10, wing: '9-16', type: '1BR Queen', status: 'dirty', priority: 'high', note: 'Check-in 3:00 PM', staff: 'Rosa L.' },
+      { id: 4, wing: '1-8', type: '1BR Queen', status: 'dirty', priority: 'normal', note: 'Late checkout 1:00 PM', staff: 'Unassigned' },
+      { id: 27, wing: '17-32', type: '2-Queen', status: 'dirty', priority: 'normal', note: 'Extra towels requested', staff: 'Elena R.' },
+      { id: 23, wing: '17-32', type: '2BR 2-Queen', status: 'dirty', priority: 'normal', note: 'Standard turnover', staff: 'Unassigned' },
+      { id: 29, wing: '17-32', type: '1BR Queen', status: 'dirty', priority: 'normal', note: 'Standard turnover', staff: 'Unassigned' },
+      { id: 32, wing: '17-32', type: '2-Queen', status: 'dirty', priority: 'normal', note: 'Standard turnover', staff: 'Unassigned' }
+    ];
+
+    const STAFF = ['Unassigned', 'Maria G.', 'Rosa L.', 'Elena R.'];
+    let activeFilter = 'all';
+    let selectedSuiteId = 12;
+    let baseCleanCount = 9;
+
+    function renderAll() {
+      const tbody = document.getElementById('hk-tbody');
+      tbody.innerHTML = '';
+
+      const dirtyCount = TASKS.filter(t => t.status === 'dirty').length;
+      const cleaningCount = TASKS.filter(t => t.status === 'cleaning').length;
+      const cleanCount = baseCleanCount + TASKS.filter(t => t.status === 'clean').length;
+
+      document.getElementById('kpi-dirty').textContent = `${dirtyCount} suite${dirtyCount === 1 ? '' : 's'}`;
+      document.getElementById('kpi-cleaning').textContent = `${cleaningCount} suite${cleaningCount === 1 ? '' : 's'}`;
+      document.getElementById('kpi-clean').textContent = `${cleanCount} ready`;
+
+      const filtered = TASKS.filter(t => {
+        if (activeFilter === 'dirty') return t.status === 'dirty';
+        if (activeFilter === 'cleaning') return t.status === 'cleaning';
+        if (activeFilter === 'priority') return t.priority === 'high' && t.status !== 'clean';
+        return true;
+      });
+
+      filtered.forEach(t => {
+        const isSel = t.id === selectedSuiteId;
+        const tr = document.createElement('tr');
+        tr.className = `${isSel ? 'bg-light-surface-container-low' : 'hover:bg-light-surface-container-low'} cursor-pointer transition-colors duration-state-change`;
+        tr.setAttribute('data-select-task', String(t.id));
+
+        const badge = t.status === 'clean'
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Clean</span>`
+          : t.status === 'cleaning'
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-status-cleaning-bg text-status-cleaning font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Cleaning</span>`
+          : `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Dirty</span>`;
+
+        const actionBtn = t.status === 'dirty'
+          ? `<button type="button" data-task-action="${t.id}" data-next="cleaning" class="px-2.5 py-1 rounded bg-light-error-container text-light-on-error-container font-label text-label-sm whitespace-nowrap cursor-pointer"><span data-design-text-token="label-sm">Start Clean</span></button>`
+          : t.status === 'cleaning'
+          ? `<button type="button" data-task-action="${t.id}" data-next="clean" class="px-2.5 py-1 rounded bg-status-cleaning-bg text-status-cleaning font-label text-label-sm whitespace-nowrap cursor-pointer"><span data-design-text-token="label-sm">QC &amp; Clean</span></button>`
+          : `<span class="font-mono text-mono-sm text-light-secondary whitespace-nowrap" data-design-text-token="mono-sm">READY</span>`;
+
+        tr.innerHTML = `
+          <td class="px-3 py-3">
+            <p class="font-mono text-mono-md text-light-on-surface tabular-nums whitespace-nowrap" data-design-text-token="mono-md">Suite ${t.id}</p>
+            <p class="font-body text-label-sm text-light-outline whitespace-nowrap" data-design-text-token="label-sm">${t.type}</p>
+          </td>
+          <td class="px-3 py-3">
+            <p class="font-body text-body-sm ${t.priority === 'high' ? 'text-light-primary' : 'text-light-on-surface-variant'}" data-design-text-token="body-sm">${t.note}</p>
+          </td>
+          <td class="px-3 py-3">
+            <select data-assign-staff="${t.id}" aria-label="Assign staff to Suite ${t.id}" class="rounded border border-light-outline-variant bg-light-surface-container-lowest px-2 py-1 text-body-sm text-light-on-surface">
+              ${STAFF.map(st => `<option value="${st}" ${t.staff === st ? 'selected' : ''}>${st}</option>`).join('')}
+            </select>
+          </td>
+          <td class="px-3 py-3">${badge}</td>
+          <td class="px-3 py-3 text-right">${actionBtn}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // Render attendant workload
+      const attList = document.getElementById('attendant-list');
+      attList.innerHTML = '';
+      ['Maria G.', 'Rosa L.', 'Elena R.'].forEach(name => {
+        const assigned = TASKS.filter(t => t.staff === name && t.status !== 'clean').length;
+        const done = TASKS.filter(t => t.staff === name && t.status === 'clean').length;
+        const div = document.createElement('div');
+        div.className = 'p-3 rounded bg-light-surface-container-low flex items-center justify-between gap-3';
+        div.innerHTML = `
+          <div>
+            <p class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">${name}</p>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">${assigned} active · ${done} turned</p>
+          </div>
+          <span class="font-mono text-mono-sm text-light-secondary tabular-nums" data-design-text-token="mono-sm">${assigned} left</span>
+        `;
+        attList.appendChild(div);
+      });
+
+      // Update QC panel
+      const sel = TASKS.find(t => t.id === selectedSuiteId) || TASKS[0];
+      document.getElementById('qc-suite-title').textContent = `Suite ${sel.id} · QC check`;
+      document.getElementById('qc-suite-sub').textContent = `${sel.type} · Assigned to ${sel.staff}`;
+    }
+
+    document.addEventListener('click', (e) => {
+      const actionBtn = e.target.closest('[data-task-action]');
+      if (actionBtn) {
+        const id = Number(actionBtn.getAttribute('data-task-action'));
+        const next = actionBtn.getAttribute('data-next');
+        const t = TASKS.find(x => x.id === id);
+        if (t) t.status = next;
+        renderAll();
+        return;
+      }
+      const row = e.target.closest('[data-select-task]');
+      if (row && !e.target.closest('select')) {
+        selectedSuiteId = Number(row.getAttribute('data-select-task'));
+        document.getElementById('qc-feedback').classList.add('hidden');
+        renderAll();
+      }
+    });
+
+    document.addEventListener('change', (e) => {
+      const sel = e.target.closest('[data-assign-staff]');
+      if (sel) {
+        const id = Number(sel.getAttribute('data-assign-staff'));
+        const t = TASKS.find(x => x.id === id);
+        if (t) t.staff = sel.value;
+        renderAll();
+      }
+    });
+
+    document.querySelectorAll('.hk-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        activeFilter = tab.getAttribute('data-filter');
+        document.querySelectorAll('.hk-tab').forEach(b => {
+          const on = b.getAttribute('data-filter') === activeFilter;
+          b.className = on
+            ? 'hk-tab px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg cursor-pointer'
+            : 'hk-tab px-3 py-1.5 rounded bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-lg cursor-pointer';
+        });
+        renderAll();
+      });
+    });
+
+    document.getElementById('btn-auto-assign').addEventListener('click', () => {
+      const pool = ['Maria G.', 'Rosa L.', 'Elena R.'];
+      let idx = 0;
+      TASKS.forEach(t => {
+        if (t.staff === 'Unassigned') {
+          t.staff = pool[idx % pool.length];
+          idx += 1;
+        }
+      });
+      renderAll();
+    });
+
+    document.getElementById('btn-pass-qc').addEventListener('click', () => {
+      const t = TASKS.find(x => x.id === selectedSuiteId);
+      if (t) {
+        t.status = 'clean';
+        const fb = document.getElementById('qc-feedback');
+        fb.textContent = `Suite ${t.id} passed QC and is now ready to sell.`;
+        fb.classList.remove('hidden');
+        renderAll();
+      }
+    });
+
+    renderAll();
+  </script>
+
+
+</body></html>

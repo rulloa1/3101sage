@@ -1,0 +1,539 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reservations — SageKey · #90631</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="ccbf2b24ad7b1f0a===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'status-cleaning': '#8A5300',
+        'status-cleaning-bg': '#FFF0D6',
+        'status-maint': '#5B3B8C',
+        'status-maint-bg': '#F0E8FF',
+        'light-primary': '#00362C',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#174E42',
+        'light-on-primary-container': '#89BEAE',
+        'light-secondary': '#89510E',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFB46B',
+        'light-on-secondary-container': '#784400',
+        'light-tertiary': '#072E62',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#26457A',
+        'light-on-tertiary-container': '#97B4F0',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD5',
+        'light-on-error-container': '#930009',
+        'light-background': '#FBFAF0',
+        'light-on-background': '#1B1C16',
+        'light-surface': '#FBFAF0',
+        'light-surface-dim': '#DCDAD1',
+        'light-surface-bright': '#FBFAF0',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F5F4EA',
+        'light-surface-container': '#F0EEE4',
+        'light-surface-container-high': '#EAE8DF',
+        'light-surface-container-highest': '#E4E3D9',
+        'light-on-surface': '#1B1C16',
+        'light-surface-variant': '#DCE5E0',
+        'light-on-surface-variant': '#404945',
+        'light-outline': '#636C68',
+        'light-outline-variant': '#C0C9C4',
+        'light-inverse-surface': '#30312A',
+        'light-inverse-on-surface': '#F3F1E7',
+        'light-inverse-primary': '#9BD1C1',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#9BD1C1',
+        'dark-on-primary': '#00382D',
+        'dark-primary-container': '#174E42',
+        'dark-on-primary-container': '#89BEAE',
+        'dark-secondary': '#FFB873',
+        'dark-on-secondary': '#4B2800',
+        'dark-secondary-container': '#7B4500',
+        'dark-on-secondary-container': '#FFB772',
+        'dark-tertiary': '#ACC7FF',
+        'dark-on-tertiary': '#092F63',
+        'dark-tertiary-container': '#26457A',
+        'dark-on-tertiary-container': '#97B4F0',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690004',
+        'dark-error-container': '#930009',
+        'dark-on-error-container': '#FFDAD5',
+        'dark-background': '#13140E',
+        'dark-on-background': '#E4E3D9',
+        'dark-surface': '#13140E',
+        'dark-surface-dim': '#13140E',
+        'dark-surface-bright': '#393A33',
+        'dark-surface-container-lowest': '#0E0F09',
+        'dark-surface-container-low': '#1B1C16',
+        'dark-surface-container': '#1F201A',
+        'dark-surface-container-high': '#2A2A24',
+        'dark-surface-container-highest': '#35352F',
+        'dark-on-surface': '#E4E3D9',
+        'dark-surface-variant': '#404945',
+        'dark-on-surface-variant': '#C0C9C4',
+        'dark-outline': '#8A938F',
+        'dark-outline-variant': '#404945',
+        'dark-inverse-surface': '#E4E3D9',
+        'dark-inverse-on-surface': '#30312A',
+        'dark-inverse-primary': '#33675A',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Manrope"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Manrope:wght@600;700&amp;family=Red+Hat+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex bg-light-surface">
+    <!-- Persistent Left Navigation Rail (Shell Parity) -->
+    <aside class="w-56 shrink-0 min-h-screen bg-light-surface-container-low border-r border-light-outline-variant flex flex-col justify-between">
+      <div class="p-4 flex flex-col gap-6">
+        <!-- Property Brand -->
+        <div class="flex items-center gap-3 px-2 pt-1">
+          <div class="w-9 h-9 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 20V11a7 7 0 0 1 14 0v9"></path>
+              <circle cx="12" cy="10" r="2.25"></circle>
+              <path d="M12 12.25V19"></path>
+              <path d="M12 16.5h2.5"></path>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <p class="font-headline text-title-sm text-light-on-surface" data-design-text-token="title-sm">SageKey</p>
+            <p class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">SageKey #90631</p>
+          </div>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Operations" class="flex flex-col gap-1">
+          <a href="../front-desk/FrontDesk.html" class="flex items-center justify-between px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">desk</span>
+              <span class="font-body text-body-md" data-design-text-token="body-md">Front Desk</span>
+            </span>
+          </a>
+          <a href="../housekeeping/Housekeeping.html" class="flex items-center justify-between px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">cleaning_services</span>
+              <span class="font-body text-body-md" data-design-text-token="body-md">Housekeeping</span>
+            </span>
+          </a>
+          <a href="#reservations" class="flex items-center justify-between px-3 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-primary shadow-sm">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">calendar_month</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Reservations</span>
+            </span>
+          </a>
+          <a href="../messages/MessagesQRHub.html" class="flex items-center justify-between px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">chat_bubble_outline</span>
+              <span class="font-body text-body-md" data-design-text-token="body-md">Messages</span>
+            </span>
+          </a>
+          <a href="../cash-folios/BillingPayments.html" class="flex items-center justify-between px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">receipt_long</span>
+              <span class="font-body text-body-md" data-design-text-token="body-md">Cash &amp; Folios</span>
+            </span>
+          </a>
+          <a href="#property-audit" class="flex items-center justify-between px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">fact_check</span>
+              <span class="font-body text-body-md" data-design-text-token="body-md">Property Audit</span>
+            </span>
+          </a>
+          <a href="#maint-dnd" class="flex items-center justify-between px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">build</span>
+              <span class="font-body text-body-md" data-design-text-token="body-md">Maint / DND</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-status-maint-bg text-status-maint font-mono tabular-nums">
+              <span class="text-label-sm" data-design-text-token="label-sm">3</span>
+            </span>
+          </a>
+        </nav>
+
+        <!-- Property Tools -->
+        <div class="flex flex-col gap-1.5 pt-2 border-t border-light-outline-variant">
+          <p class="px-3 font-label text-label-sm uppercase text-light-outline" data-design-text-token="label-sm">Property tools</p>
+          <a href="../guest-checkin/GuestCheckIn.html" class="flex items-center gap-2.5 px-3 py-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">schedule</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Early Check-In</span>
+          </a>
+          <a href="#keycard-slip" class="flex items-center gap-2.5 px-3 py-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">badge</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Keycard Slip</span>
+          </a>
+          <a href="#shift-report" class="flex items-center gap-2.5 px-3 py-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">summarize</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Shift Report</span>
+          </a>
+          <a href="#owner-showcase" class="flex items-center gap-2.5 px-3 py-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">analytics</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Owner Showcase</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Shift & Property Manager Footer -->
+      <div class="p-4 border-t border-light-outline-variant flex flex-col gap-3">
+        <div class="px-2">
+          <p class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">3101 Sage Rd</p>
+          <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Houston, TX 77056</p>
+        </div>
+        <div class="flex items-center gap-2.5 px-2 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant">
+          <div class="w-8 h-8 rounded-full bg-light-surface-variant text-light-on-surface-variant flex items-center justify-center shrink-0">
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">PM</span>
+          </div>
+          <div class="min-w-0">
+            <p class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Property Manager</p>
+            <p class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">12:00 AM · Dec 6</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Reservations Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Top Command Header -->
+      <header class="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Reservations</h1>
+            <span data-component-id="badge-status" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container">
+              <span class="inline-block w-1.5 h-1.5 rounded-full bg-light-secondary"></span>
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">OTA sync active</span>
+            </span>
+          </div>
+          <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Arrivals, departures &amp; suite assignments · SageKey #90631</p>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <button id="btn-sync-ota" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low transition-colors duration-state-change cursor-pointer">
+            <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">sync</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Sync OTAs</span>
+          </button>
+          <a href="../guest-checkin/GuestCheckIn.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change shadow-sm">
+            <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">add</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">New Walk-In</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="p-6 flex flex-col gap-6">
+        <!-- Schedule KPI Strip -->
+        <section aria-label="Reservations summary" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 shadow-sm flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <p class="font-label text-label-sm uppercase text-light-outline" data-design-text-token="label-sm">Arriving today</p>
+              <span class="material-symbols-outlined text-light-primary" style="font-size: 18px;" aria-hidden="true">flight_land</span>
+            </div>
+            <p class="font-headline text-headline-lg text-light-on-surface tabular-nums" data-design-text-token="headline-lg">6 arrivals</p>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">4 assigned · 2 awaiting suite assignment</p>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 shadow-sm flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <p class="font-label text-label-sm uppercase text-light-outline" data-design-text-token="label-sm">In-house stays</p>
+              <span class="material-symbols-outlined text-light-tertiary" style="font-size: 18px;" aria-hidden="true">hotel</span>
+            </div>
+            <p class="font-headline text-headline-lg text-light-tertiary tabular-nums" data-design-text-token="headline-lg">10 occupied</p>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">31% occupancy · 2 extended stays</p>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 shadow-sm flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <p class="font-label text-label-sm uppercase text-light-outline" data-design-text-token="label-sm">Departures</p>
+              <span class="material-symbols-outlined text-light-secondary" style="font-size: 18px;" aria-hidden="true">logout</span>
+            </div>
+            <p class="font-headline text-headline-lg text-light-secondary tabular-nums" data-design-text-token="headline-lg">4 check-outs</p>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">11:00 AM standard · 1 late 1:00 PM</p>
+          </article>
+        </section>
+
+        <!-- Reservations Table + Inspector Split -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left: Arrival & Stay Schedule -->
+          <div class="lg:col-span-8 bg-light-surface-container-lowest border border-light-outline-variant rounded-md shadow-sm overflow-hidden flex flex-col">
+            <div class="p-4 border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Reservation filter">
+                <button type="button" data-filter="arrivals" class="res-tab px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg cursor-pointer">
+                  <span data-design-text-token="label-lg">Arrivals (6)</span>
+                </button>
+                <button type="button" data-filter="inhouse" class="res-tab px-3 py-1.5 rounded bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-lg cursor-pointer">
+                  <span data-design-text-token="label-lg">In-House (3)</span>
+                </button>
+                <button type="button" data-filter="unassigned" class="res-tab px-3 py-1.5 rounded bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-lg cursor-pointer">
+                  <span data-design-text-token="label-lg">Unassigned (2)</span>
+                </button>
+              </div>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">DEC 5–6</span>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-light-surface-container-low border-b border-light-outline-variant">
+                    <th class="px-3 py-3 font-label text-label-sm uppercase text-light-outline" data-design-text-token="label-sm">Guest</th>
+                    <th class="px-3 py-3 font-label text-label-sm uppercase text-light-outline" data-design-text-token="label-sm">Stay</th>
+                    <th class="px-3 py-3 font-label text-label-sm uppercase text-light-outline" data-design-text-token="label-sm">Channel</th>
+                    <th class="px-3 py-3 font-label text-label-sm uppercase text-light-outline" data-design-text-token="label-sm">Suite</th>
+                    <th class="px-3 py-3 font-label text-label-sm uppercase text-light-outline text-right" data-design-text-token="label-sm">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="res-tbody" class="divide-y divide-light-outline-variant"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Right: Reservation Inspector & Pre-Arrival QR -->
+          <aside class="lg:col-span-4 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 shadow-sm flex flex-col gap-5">
+            <header class="flex items-start justify-between gap-2 pb-3 border-b border-light-outline-variant">
+              <div>
+                <h2 id="res-ins-name" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Elena Martinez</h2>
+                <p id="res-ins-conf" class="font-mono text-mono-sm text-light-primary tabular-nums mt-0.5" data-design-text-token="mono-sm">#OYO-8412 · OYO Direct</p>
+              </div>
+              <span id="res-ins-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Suite Ready</span>
+            </header>
+
+            <div class="flex flex-col gap-2.5">
+              <div class="flex items-center justify-between">
+                <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Dates</span>
+                <span id="res-ins-dates" class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">Dec 5 – Dec 7 (2n)</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Room type</span>
+                <span id="res-ins-type" class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">1BR Queen Suite</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Assigned suite</span>
+                <span id="res-ins-suite" class="font-mono text-mono-sm text-light-on-surface tabular-nums" data-design-text-token="mono-sm">Suite 9</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Estimated total</span>
+                <span id="res-ins-total" class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">$184.86</span>
+              </div>
+            </div>
+
+            <div class="p-3 rounded bg-light-surface-container-low">
+              <p class="font-label text-label-sm uppercase text-light-outline" data-design-text-token="label-sm">Arrival notes</p>
+              <p id="res-ins-note" class="font-body text-body-sm text-light-on-surface mt-1" data-design-text-token="body-sm">Late arrival ~12:15 AM · Scanned after-hours door QR.</p>
+            </div>
+
+            <div class="flex flex-col gap-2 pt-1">
+              <a href="../guest-checkin/GuestCheckIn.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change shadow-sm">
+                <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">key</span>
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Open Check-In &amp; ID</span>
+              </a>
+              <button id="btn-send-qr" type="button" class="w-full px-3.5 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low font-label text-label-lg cursor-pointer">
+                <span data-design-text-token="label-lg">Send Pre-Arrival QR Link</span>
+              </button>
+              <p id="res-feedback" class="hidden font-body text-body-sm text-light-secondary text-center" data-design-text-token="body-sm"></p>
+            </div>
+          </aside>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const RESERVATIONS = [
+      { id: 'OYO-8412', guest: 'Elena Martinez', dates: 'Dec 5–7', nights: 2, channel: 'OYO Direct', roomType: '1BR Queen Suite', suite: 'Suite 9', suiteState: 'ready', total: '$184.86', group: 'arrivals', note: 'Late arrival ~12:15 AM · Scanned after-hours door QR.' },
+      { id: 'OYO-8419', guest: 'Kevin Brooks', dates: 'Dec 5–6', nights: 1, channel: 'Expedia', roomType: '1BR Queen Suite', suite: 'Suite 10', suiteState: 'dirty', total: '$92.43', group: 'arrivals', note: 'Assigned Suite 10 (currently dirty — needs turnover).' },
+      { id: 'OYO-8424', guest: 'Nadia Patel', dates: 'Dec 5–8', nights: 3, channel: 'Booking.com', roomType: 'Studio Queen', suite: 'Suite 13', suiteState: 'ready', total: '$242.19', group: 'arrivals', note: 'Prepaid OTA virtual card · 2 guests.' },
+      { id: 'OYO-8430', guest: 'Trevor Hill', dates: 'Dec 5–7', nights: 2, channel: 'OYO Direct', roomType: '2-Queen Suite', suite: 'Suite 21', suiteState: 'ready', total: '$208.26', group: 'arrivals', note: 'Requested ground floor near parking.' },
+      { id: 'OYO-8435', guest: 'Angela Cruz', dates: 'Dec 5–7', nights: 2, channel: 'Expedia', roomType: '1BR Queen Suite', suite: 'Unassigned', suiteState: 'unassigned', total: '$184.86', group: 'arrivals', note: 'Needs clean 1BR Queen assignment.' },
+      { id: 'OYO-8441', guest: 'Omar Hassan', dates: 'Dec 5–6', nights: 1, channel: 'Walk-In Hold', roomType: 'Studio Queen', suite: 'Unassigned', suiteState: 'unassigned', total: '$80.73', group: 'arrivals', note: 'Self check-in QR pending ID upload.' },
+      { id: 'OYO-8390', guest: 'Marcus Vance', dates: 'Dec 3–6', nights: 3, channel: 'OYO Direct', roomType: '2-Queen Suite', suite: 'Suite 11', suiteState: 'occupied', total: '$312.39', group: 'inhouse', note: 'Balance due $184.86 on folio.' },
+      { id: 'OYO-8394', guest: 'Priya Nair', dates: 'Dec 4–6', nights: 2, channel: 'Booking.com', roomType: '1BR Queen Suite', suite: 'Suite 14', suiteState: 'occupied', total: '$184.86', group: 'inhouse', note: 'Extended 1 night.' },
+      { id: 'OYO-8398', guest: 'David Morales', dates: 'Dec 5–6', nights: 1, channel: 'Walk-In', roomType: '1BR Queen Suite', suite: 'Suite 1', suiteState: 'occupied', total: '$92.43', group: 'inhouse', note: 'Checked in at 4:10 PM.' }
+    ];
+
+    let activeFilter = 'arrivals';
+    let selectedId = 'OYO-8412';
+
+    function renderReservations() {
+      const tbody = document.getElementById('res-tbody');
+      tbody.innerHTML = '';
+
+      const filtered = RESERVATIONS.filter(r => {
+        if (activeFilter === 'arrivals') return r.group === 'arrivals';
+        if (activeFilter === 'inhouse') return r.group === 'inhouse';
+        if (activeFilter === 'unassigned') return r.suiteState === 'unassigned';
+        return true;
+      });
+
+      filtered.forEach(r => {
+        const isSel = r.id === selectedId;
+        const tr = document.createElement('tr');
+        tr.className = `${isSel ? 'bg-light-surface-container-low' : 'hover:bg-light-surface-container-low'} cursor-pointer transition-colors duration-state-change`;
+        tr.setAttribute('data-select-res', r.id);
+
+        const suiteBadge = r.suiteState === 'ready'
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">${r.suite}</span>`
+          : r.suiteState === 'dirty'
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-light-error-container text-light-on-error-container font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">${r.suite}</span>`
+          : r.suiteState === 'occupied'
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">${r.suite}</span>`
+          : `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-status-cleaning-bg text-status-cleaning font-label text-label-sm whitespace-nowrap" data-design-text-token="label-sm">Unassigned</span>`;
+
+        const actionEl = r.suiteState === 'unassigned'
+          ? `<button type="button" data-assign-res="${r.id}" class="px-2.5 py-1 rounded bg-status-cleaning-bg text-status-cleaning font-label text-label-sm whitespace-nowrap cursor-pointer"><span data-design-text-token="label-sm">Assign</span></button>`
+          : r.group === 'arrivals'
+          ? `<a href="../guest-checkin/GuestCheckIn.html" class="inline-block px-2.5 py-1 rounded bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm whitespace-nowrap"><span data-design-text-token="label-sm">Check In</span></a>`
+          : `<a href="../cash-folios/BillingPayments.html" class="inline-block px-2.5 py-1 rounded bg-light-surface-container text-light-on-surface font-label text-label-sm whitespace-nowrap"><span data-design-text-token="label-sm">Folio</span></a>`;
+
+        tr.innerHTML = `
+          <td class="px-3 py-3">
+            <p class="font-label text-label-lg text-light-on-surface whitespace-nowrap" data-design-text-token="label-lg">${r.guest}</p>
+            <p class="font-mono text-mono-sm text-light-outline whitespace-nowrap" data-design-text-token="mono-sm">#${r.id}</p>
+          </td>
+          <td class="px-3 py-3">
+            <p class="font-mono text-mono-sm text-light-on-surface tabular-nums whitespace-nowrap" data-design-text-token="mono-sm">${r.dates}</p>
+            <p class="font-body text-label-sm text-light-outline whitespace-nowrap" data-design-text-token="label-sm">${r.nights} night${r.nights > 1 ? 's' : ''}</p>
+          </td>
+          <td class="px-3 py-3">
+            <p class="font-body text-body-sm text-light-on-surface whitespace-nowrap" data-design-text-token="body-sm">${r.channel}</p>
+          </td>
+          <td class="px-3 py-3">${suiteBadge}</td>
+          <td class="px-3 py-3 text-right">${actionEl}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      const cur = RESERVATIONS.find(x => x.id === selectedId) || RESERVATIONS[0];
+      document.getElementById('res-ins-name').textContent = cur.guest;
+      document.getElementById('res-ins-conf').textContent = `#${cur.id} · ${cur.channel}`;
+      document.getElementById('res-ins-dates').textContent = `${cur.dates} (${cur.nights}n)`;
+      document.getElementById('res-ins-type').textContent = cur.roomType;
+      document.getElementById('res-ins-suite').textContent = cur.suite;
+      document.getElementById('res-ins-total').textContent = cur.total;
+      document.getElementById('res-ins-note').textContent = cur.note;
+      const badge = document.getElementById('res-ins-badge');
+      badge.textContent = cur.suiteState === 'ready' ? 'Suite Ready' : cur.suiteState === 'dirty' ? 'Needs Clean' : cur.suiteState === 'occupied' ? 'In-House' : 'Unassigned';
+    }
+
+    document.addEventListener('click', (e) => {
+      const assignBtn = e.target.closest('[data-assign-res]');
+      if (assignBtn) {
+        const id = assignBtn.getAttribute('data-assign-res');
+        const r = RESERVATIONS.find(x => x.id === id);
+        if (r) {
+          r.suite = r.id === 'OYO-8435' ? 'Suite 8' : 'Suite 25';
+          r.suiteState = 'ready';
+          selectedId = r.id;
+          renderReservations();
+        }
+        return;
+      }
+      const row = e.target.closest('[data-select-res]');
+      if (row) {
+        selectedId = row.getAttribute('data-select-res');
+        document.getElementById('res-feedback').classList.add('hidden');
+        renderReservations();
+      }
+    });
+
+    document.querySelectorAll('.res-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        activeFilter = tab.getAttribute('data-filter');
+        document.querySelectorAll('.res-tab').forEach(b => {
+          const on = b.getAttribute('data-filter') === activeFilter;
+          b.className = on
+            ? 'res-tab px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg cursor-pointer'
+            : 'res-tab px-3 py-1.5 rounded bg-light-surface-container-low text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-lg cursor-pointer';
+        });
+        renderReservations();
+      });
+    });
+
+    document.getElementById('btn-send-qr').addEventListener('click', () => {
+      const cur = RESERVATIONS.find(x => x.id === selectedId);
+      const fb = document.getElementById('res-feedback');
+      fb.textContent = `Pre-arrival QR link sent to ${cur.guest}.`;
+      fb.classList.remove('hidden');
+    });
+
+    renderReservations();
+  </script>
+
+
+</body></html>
