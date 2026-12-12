@@ -1,6 +1,7 @@
 import { guestPortal } from './guestPortal.js';
 import { issueSetupCode, redeemSetupCode } from './deviceSetup.js';
 import { handleCopilot } from './copilot.js';
+import { handleTranscribe } from './transcribe.js';
 
 // ROOMSYNC WHATSAPP BRIDGE
 // A Cloudflare Worker so the static RoomSync Pro dashboard (GitHub Pages, no
@@ -648,6 +649,11 @@ async function route(request, env, ctx) {
     // --- Desk Copilot: staff questions answered by Workers AI ---
     if (url.pathname === '/copilot' && request.method === 'POST') {
         return handleCopilot(request, env, json);
+    }
+
+    // --- Desk Assistant: speech to text for browsers that can't listen ---
+    if (url.pathname === '/assistant/transcribe' && request.method === 'POST') {
+        return handleTranscribe(request, env, json);
     }
 
     // --- Relay from sibling Workers (e.g. voice-worker) onto SyncHub ---
