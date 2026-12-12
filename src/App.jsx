@@ -15,6 +15,7 @@ import ExecutiveMemoModal from './components/ExecutiveMemoModal';
 import AddRoomModal from './components/AddRoomModal';
 import CheckInModal from './components/CheckInModal';
 import DeskCopilotView from './components/DeskCopilotView';
+import DeskAssistantView from './components/DeskAssistantView';
 import { quoteStay, walkInReservationFields } from './services/checkInService';
 import { propertyOf, createOyoGarageRooms, createSageSuites, addMissingRooms, countByProperty } from './constants/properties';
 import { transferGuest } from './services/transferService';
@@ -1850,6 +1851,44 @@ export default function App() {
                                 showToast={showToast}
                             />
 
+                            {activeView === 'assistant' && (
+                                <DeskAssistantView
+                                    rooms={deskSourceRooms}
+                                    reservations={reservations}
+                                    guestRequests={openGuestRequests}
+                                    tickets={tickets}
+                                    ledger={ledger}
+                                    isSample={deskDemo}
+                                    currentLang={currentLang}
+                                    onCheckIn={deskDemo ? demoQuickCheckIn : handleQuickCheckIn}
+                                    onOpenQc={(roomId) => setQcModalRoomId(roomId)}
+                                    onChangeStatus={(roomId, status) => (deskDemo ? demoStatus(roomId, status) : handleChangeStatusDirect(roomId, status))}
+                                    onLogRequest={(roomId, label) => {
+                                        if (deskDemo) {
+                                            showToast(`Sample board · Suite ${roomId}: ${label} — nothing saved`, 'fa-bell text-amber-400');
+                                            return;
+                                        }
+                                        const now = Date.now();
+                                        setGuestRequests(prev => [...prev, {
+                                            id: `DA_${now}`, roomId, label, note: 'Logged at the desk',
+                                            requestTimestamp: now, resolvedAt: null
+                                        }]);
+                                        showToast(`Suite ${roomId}: ${label}`, 'fa-bell text-amber-400');
+                                    }}
+                                    onOpenRepair={(roomId, issue) => {
+                                        if (deskDemo) {
+                                            showToast(`Sample board · Repair for suite ${roomId} — nothing saved`, 'fa-screwdriver-wrench text-amber-400');
+                                            return;
+                                        }
+                                        setTickets(prev => openTicket(prev, { roomId, issue, priority: 'normal' }));
+                                        showToast('Repair logged', 'fa-screwdriver-wrench text-amber-400');
+                                    }}
+                                    onOpenKeycardSleeve={() => setIsKeycardSleeveOpen(true)}
+                                    onOpenStaffKey={() => setIsStaffKeyOpen(true)}
+                                    showToast={showToast}
+                                />
+                            )}
+
                             {activeView === 'copilot' && (
                                 <DeskCopilotView
                                     rooms={deskSourceRooms}
@@ -1884,6 +1923,7 @@ export default function App() {
                         <RightRail
                             dict={dict}
                             rooms={rooms}
+                            hidden={activeView === 'assistant'}
                             checkoutLog={checkoutLog}
                             todayEarlyCount={todayEarlyFees.length}
                             todayEarlyTotal={todayEarlyTotal}

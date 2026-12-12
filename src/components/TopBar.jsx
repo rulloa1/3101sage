@@ -7,6 +7,7 @@ const NAV = [
     { id: 'desk', icon: 'fa-solid fa-desktop', key: 'frontDeskTab' },
     { id: 'housekeeping', icon: 'fa-solid fa-broom', key: 'housekeepingTab' },
     { id: 'reservations', icon: 'fa-solid fa-calendar-check', key: 'reservationsTab' },
+    { id: 'assistant', icon: 'fa-solid fa-headset', key: 'assistantTab' },
     { id: 'messages', icon: 'fa-brands fa-whatsapp', key: 'messagesTab' },
     { id: 'ledger', icon: 'fa-solid fa-cash-register', key: 'ledgerTab' },
     { id: 'audit', icon: 'fa-solid fa-file-shield', key: 'auditTab' },
