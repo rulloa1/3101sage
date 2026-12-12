@@ -1,0 +1,318 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized front desk staff or property manager granted full property access.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Verified staff email address."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "desk"],
+          "description": "Staff RBAC role."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    },
+    "QrSession": {
+      "title": "QrSession",
+      "description": "Live guest self check-in and 2-way front desk chat session created by scanning a room or front-door QR flyer.",
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Document identifier for the QR session."
+        },
+        "guestUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated Firebase UID of the guest who owns this session."
+        },
+        "suiteId": {
+          "type": "integer",
+          "description": "Suite number (1-999) or 0 for after-hours lobby door arrival."
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["room_qr", "door_qr"],
+          "description": "Whether the guest scanned an in-room flyer or the front door arrival sheet."
+        },
+        "guestName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Guest full name submitted during self check-in."
+        },
+        "guestPhone": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Guest contact phone number (PII isolated to owner and admin)."
+        },
+        "guestEmail": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Guest email address (PII isolated to owner and admin)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["arriving", "id_submitted", "checked_in", "closed"],
+          "description": "Current check-in lifecycle state."
+        },
+        "idUploaded": {
+          "type": "boolean",
+          "description": "True once the guest completes digital photo ID confirmation."
+        },
+        "deskApproved": {
+          "type": "boolean",
+          "description": "Staff-only approval flag set when front desk verifies the guest."
+        },
+        "doorPin": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Staff-issued smart lock PIN revealed to the guest once approved."
+        },
+        "unreadByDesk": {
+          "type": "boolean",
+          "description": "True when the guest has sent a message or check-in not yet read by front desk."
+        },
+        "lastMessagePreview": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Short preview of the latest chat message or check-in action."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of session creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last session update."
+        }
+      },
+      "required": [
+        "sessionId",
+        "guestUid",
+        "suiteId",
+        "channel",
+        "guestName",
+        "guestPhone",
+        "guestEmail",
+        "status",
+        "idUploaded",
+        "deskApproved",
+        "doorPin",
+        "unreadByDesk",
+        "lastMessagePreview",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QrChatMessage": {
+      "title": "QrChatMessage",
+      "description": "Single immutable 2-way chat message inside a guest QR session.",
+      "type": "object",
+      "properties": {
+        "senderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase UID of message sender."
+        },
+        "senderRole": {
+          "type": "string",
+          "enum": ["guest", "desk"],
+          "description": "Role of sender ('desk' restricted to authorized staff/admins)."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Plain-text chat message body."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when message was written."
+        }
+      },
+      "required": ["senderUid", "senderRole", "text", "createdAt"]
+    },
+    "PropertyRoom": {
+      "title": "PropertyRoom",
+      "description": "Synced room or suite record across OYO Sage Rd (1-32) and Garage expansion (101-150) sides.",
+      "type": "object",
+      "properties": {
+        "roomId": {
+          "type": "integer",
+          "description": "Numeric room or suite identifier (1-999)."
+        },
+        "wing": {
+          "type": "string",
+          "enum": ["1-8", "9-16", "17-32", "garage"],
+          "description": "Wing grouping for operations board."
+        },
+        "side": {
+          "type": "string",
+          "enum": ["oyo", "garage"],
+          "description": "Property side ownership ('oyo' for Sage Rd suites, 'garage' for Garage/OYO #90631 rooms)."
+        },
+        "building": {
+          "type": "string",
+          "enum": ["north", "south", "east", "garage"],
+          "description": "Physical building location on the property map."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Room category label (e.g., Standard Room, 1BR Queen Suite)."
+        },
+        "rate": {
+          "type": "number",
+          "description": "Nightly base room rate in USD (0-5000)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["clean", "cleaning", "dirty", "occupied", "maint"],
+          "description": "Current turnover/occupancy state."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Optional operational or status note."
+        },
+        "guestName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Current guest name when occupied (admin-only PII)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest room update."
+        }
+      },
+      "required": ["roomId", "wing", "side", "type", "rate", "status", "note", "guestName", "updatedAt"]
+    },
+    "InternalTransfer": {
+      "title": "InternalTransfer",
+      "description": "Immutable transfer record tracking same-side or cross-side guest moves with matching balance lines, optionally hidden from OYO-facing views.",
+      "type": "object",
+      "properties": {
+        "transferId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique identifier for the transfer record."
+        },
+        "guestName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Guest name transferred between suites."
+        },
+        "fromSuiteId": {
+          "type": "integer",
+          "description": "Origin room number (1-999)."
+        },
+        "fromSide": {
+          "type": "string",
+          "enum": ["oyo", "garage"],
+          "description": "Origin property side."
+        },
+        "toSuiteId": {
+          "type": "integer",
+          "description": "Destination room number (1-999)."
+        },
+        "toSide": {
+          "type": "string",
+          "enum": ["oyo", "garage"],
+          "description": "Destination property side."
+        },
+        "amountTransferred": {
+          "type": "number",
+          "description": "Matching balance amount transferred between folios (0-50000)."
+        },
+        "holdTransferred": {
+          "type": "boolean",
+          "description": "Whether the $50 incidental deposit hold transferred to the destination room."
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Staff transfer reason or internal note."
+        },
+        "internalOnly": {
+          "type": "boolean",
+          "description": "When true, hidden from OYO-facing views and exports while kept in internal property records."
+        },
+        "actor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Staff member who executed the transfer."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the transfer."
+        }
+      },
+      "required": [
+        "transferId",
+        "guestName",
+        "fromSuiteId",
+        "fromSide",
+        "toSuiteId",
+        "toSide",
+        "amountTransferred",
+        "holdTransferred",
+        "reason",
+        "internalOnly",
+        "actor",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Staff/admin allowlist documents keyed by Firebase Auth UID."
+    },
+    "/qrSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/QrSession" },
+      "description": "Live guest QR check-in and front desk chat sessions."
+    },
+    "/qrSessions/{sessionId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/QrChatMessage" },
+      "description": "Subcollection of immutable 2-way messages belonging to a QrSession."
+    },
+    "/propertyRooms/{roomId}": {
+      "schema": { "$ref": "#/entities/PropertyRoom" },
+      "description": "Admin-only synced room inventory across Sage Rd (OYO side) and Garage expansion side."
+    },
+    "/internalTransfers/{transferId}": {
+      "schema": { "$ref": "#/entities/InternalTransfer" },
+      "description": "Admin-only immutable ledger of guest room moves and OYO-private cross-side transfers."
+    }
+  }
+}

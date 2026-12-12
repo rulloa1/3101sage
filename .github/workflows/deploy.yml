@@ -1,4 +1,4 @@
-name: Deploy RoomSync React to GitHub Pages
+name: Deploy OYO Front Desk to GitHub Pages
 
 on:
   push:
@@ -22,28 +22,33 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      # The site at oyo.theroyeffect.com is the OYO #90631 front desk app
+      # (built in Google AI Studio) that lives in frontdesk/. The RoomSync Pro
+      # code at the repo root is kept but no longer deployed.
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: 'npm'
+          node-version: 22
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
 
       - name: Install Dependencies
-        run: npm ci
+        working-directory: frontdesk
+        run: bun install --frozen-lockfile
 
-      - name: Build React App
-        run: npm run build
+      - name: Build Front Desk App
+        working-directory: frontdesk
+        run: |
+          bun run build
+          # GitHub Pages has no server-side routing: serve the app for guest
+          # QR links like /suite/12 and /arrival too.
+          cp dist/index.html dist/404.html
         env:
-          # Brand switch (set under Settings > Secrets and variables > Actions > Variables).
-          # Leave VITE_BRAND_MODE unset while the OYO franchise is active.
-          VITE_BRAND_MODE: ${{ vars.VITE_BRAND_MODE }}
-          VITE_PROPERTY_NAME: ${{ vars.VITE_PROPERTY_NAME }}
-          VITE_CARD_DESCRIPTOR: ${{ vars.VITE_CARD_DESCRIPTOR }}
-          VITE_BOOKING_URL: ${{ vars.VITE_BOOKING_URL }}
-          VITE_LOGO_URL: ${{ vars.VITE_LOGO_URL }}
-          # The RoomSync Worker URL (Settings → Secrets and variables → Actions →
-          # Variables). Unset, the app keeps using the old public sync channel.
-          VITE_WORKER_URL: ${{ vars.VITE_WORKER_URL }}
+          # URL of a running copy of frontdesk/server.ts for the Desk Copilot
+          # (Settings > Secrets and variables > Actions > Variables). Unset, the
+          # copilot shows that it isn't connected. Never put the Gemini key here.
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
@@ -51,7 +56,7 @@ jobs:
       - name: Upload Artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: './dist'
+          path: './frontdesk/dist'
 
   deploy:
     needs: build

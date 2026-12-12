@@ -1,0 +1,317 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        (request.auth.token.email is string && request.auth.token.email.lower() == 'roryulloa@gmail.com')
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwnDeterministicSessionId(sessionId) {
+      return request.auth.uid.size() >= 12
+        && sessionId.matches('^(arrival|suite-[0-9]{1,3})-' + request.auth.uid[0:12] + '$');
+    }
+
+    // --- Validation Blueprints (Anti-Update-Gap) ---
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['email', 'role', 'createdAt'])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.role in ['admin', 'desk']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidQrSession(data) {
+      return data.keys().hasAll([
+          'sessionId', 'guestUid', 'suiteId', 'channel',
+          'guestName', 'guestPhone', 'guestEmail', 'status',
+          'idUploaded', 'deskApproved', 'doorPin',
+          'unreadByDesk', 'lastMessagePreview', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'sessionId', 'guestUid', 'suiteId', 'channel',
+          'guestName', 'guestPhone', 'guestEmail', 'status',
+          'idUploaded', 'deskApproved', 'doorPin',
+          'unreadByDesk', 'lastMessagePreview', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.sessionId)
+        && data.sessionId.size() >= 3
+        && isValidId(data.guestUid)
+        && data.suiteId is int && data.suiteId >= 0 && data.suiteId <= 999
+        && data.channel in ['room_qr', 'door_qr']
+        && data.guestName is string && data.guestName.size() >= 1 && data.guestName.size() <= 120
+        && data.guestPhone is string && data.guestPhone.size() <= 32
+        && data.guestEmail is string && data.guestEmail.size() <= 160
+        && data.status in ['arriving', 'id_submitted', 'checked_in', 'closed']
+        && data.idUploaded is bool
+        && data.deskApproved is bool
+        && data.doorPin is string && data.doorPin.size() <= 16
+        && data.unreadByDesk is bool
+        && data.lastMessagePreview is string && data.lastMessagePreview.size() <= 240
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQrChatMessage(data) {
+      return data.keys().hasAll(['senderUid', 'senderRole', 'text', 'createdAt'])
+        && data.keys().hasOnly(['senderUid', 'senderRole', 'text', 'createdAt'])
+        && isValidId(data.senderUid)
+        && data.senderUid == request.auth.uid
+        && data.senderRole in ['guest', 'desk']
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 1000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPropertyRoom(data) {
+      return data.keys().hasAll([
+          'roomId', 'wing', 'side', 'type', 'rate',
+          'status', 'note', 'guestName', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'roomId', 'wing', 'side', 'building', 'type', 'rate',
+          'status', 'note', 'guestName', 'updatedAt'
+        ])
+        && data.roomId is int && data.roomId >= 1 && data.roomId <= 999
+        && data.wing in ['1-8', '9-16', '17-32', 'garage']
+        && data.side in ['oyo', 'garage']
+        && (!('building' in data) || data.building in ['north', 'south', 'east', 'garage'])
+        && data.type is string && data.type.size() >= 1 && data.type.size() <= 80
+        && data.rate is number && data.rate >= 0 && data.rate <= 5000
+        && data.status in ['clean', 'cleaning', 'dirty', 'occupied', 'maint']
+        && data.note is string && data.note.size() <= 240
+        && data.guestName is string && data.guestName.size() <= 120
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInternalTransfer(data) {
+      return data.keys().hasAll([
+          'transferId', 'guestName', 'fromSuiteId', 'fromSide',
+          'toSuiteId', 'toSide', 'amountTransferred', 'holdTransferred',
+          'reason', 'internalOnly', 'actor', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'transferId', 'guestName', 'fromSuiteId', 'fromSide',
+          'toSuiteId', 'toSide', 'amountTransferred', 'holdTransferred',
+          'reason', 'internalOnly', 'actor', 'createdAt'
+        ])
+        && isValidId(data.transferId)
+        && data.transferId.size() >= 3
+        && data.guestName is string && data.guestName.size() >= 1 && data.guestName.size() <= 120
+        && data.fromSuiteId is int && data.fromSuiteId >= 1 && data.fromSuiteId <= 999
+        && data.fromSide in ['oyo', 'garage']
+        && data.toSuiteId is int && data.toSuiteId >= 1 && data.toSuiteId <= 999
+        && data.toSide in ['oyo', 'garage']
+        && data.amountTransferred is number && data.amountTransferred >= 0 && data.amountTransferred <= 50000
+        && data.holdTransferred is bool
+        && data.reason is string && data.reason.size() <= 300
+        && data.internalOnly is bool
+        && data.actor is string && data.actor.size() >= 1 && data.actor.size() <= 120
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection: /admins/{adminId} ---
+    match /admins/{adminId} {
+      allow get: if isVerifiedUser()
+        && isValidId(adminId)
+        && (adminId == request.auth.uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(adminId)
+        && isValidAdminUser(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(adminId)
+        && isValidAdminUser(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role']);
+      allow delete: if isAdmin() && isValidId(adminId);
+    }
+
+    // --- Collection: /propertyRooms/{roomId} ---
+    match /propertyRooms/{roomId} {
+      allow get: if isAdmin() && isValidId(roomId);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(roomId)
+        && isValidPropertyRoom(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(roomId)
+        && isValidPropertyRoom(incoming())
+        && incoming().roomId == existing().roomId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'wing', 'side', 'building', 'type', 'rate', 'status', 'note', 'guestName', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(roomId);
+    }
+
+    // --- Collection: /internalTransfers/{transferId} ---
+    match /internalTransfers/{transferId} {
+      allow get: if isAdmin() && isValidId(transferId);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(transferId)
+        && isValidInternalTransfer(incoming())
+        && incoming().transferId == transferId
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(transferId);
+    }
+
+    // --- Collection: /qrSessions/{sessionId} ---
+    match /qrSessions/{sessionId} {
+      // PII isolated strictly to session owner or verified Front Desk admin.
+      // Safely allows non-existent doc check for admins or the user's own deterministic session ID.
+      allow get: if isVerifiedUser()
+        && isValidId(sessionId)
+        && (
+          isAdmin()
+          || (resource != null && existing().guestUid == request.auth.uid)
+          || (resource == null && isOwnDeterministicSessionId(sessionId))
+        );
+
+      // Secure list query: forces client to filter by guestUid unless admin
+      allow list: if isVerifiedUser()
+        && (isAdmin() || resource.data.guestUid == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(sessionId)
+        && isValidQrSession(incoming())
+        && incoming().sessionId == sessionId
+        && incoming().guestUid == request.auth.uid
+        && (
+          incoming().guestEmail == ''
+          || (request.auth.token.email is string && incoming().guestEmail == request.auth.token.email)
+        )
+        && incoming().deskApproved == false
+        && incoming().doorPin == ''
+        && incoming().status in ['arriving', 'id_submitted']
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(sessionId)
+        && isValidQrSession(incoming())
+        && incoming().sessionId == existing().sessionId
+        && incoming().guestUid == existing().guestUid
+        && incoming().guestEmail == existing().guestEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Tier 1: Admin / Front Desk can approve check-ins, issue PINs, mark read, update previews, or close/reopen
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'suiteId', 'guestName', 'guestPhone', 'status',
+              'idUploaded', 'deskApproved', 'doorPin',
+              'unreadByDesk', 'lastMessagePreview', 'updatedAt'
+            ])
+          )
+          ||
+          // Tier 2: Owning Guest (blocked once terminal status == 'closed')
+          (
+            existing().guestUid == request.auth.uid
+            && existing().status != 'closed'
+            && (
+              // Action: Submit check-in contact / ID verification
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'guestName', 'guestPhone', 'idUploaded', 'status',
+                  'unreadByDesk', 'lastMessagePreview', 'updatedAt'
+                ])
+                && incoming().status in ['arriving', 'id_submitted']
+                && incoming().deskApproved == existing().deskApproved
+                && incoming().doorPin == existing().doorPin
+              )
+              ||
+              // Action: Update preview metadata atomically with a new chat message
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'unreadByDesk', 'lastMessagePreview', 'updatedAt'
+                ])
+              )
+            )
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(sessionId);
+
+      // --- Subcollection: /qrSessions/{sessionId}/messages/{messageId} ---
+      match /messages/{messageId} {
+        allow get: if isVerifiedUser()
+          && isValidId(sessionId)
+          && isValidId(messageId)
+          && exists(/databases/$(database)/documents/qrSessions/$(sessionId))
+          && (
+            isAdmin()
+            || get(/databases/$(database)/documents/qrSessions/$(sessionId)).data.guestUid == request.auth.uid
+          );
+
+        allow list: if isVerifiedUser()
+          && isValidId(sessionId)
+          && exists(/databases/$(database)/documents/qrSessions/$(sessionId))
+          && (
+            isAdmin()
+            || get(/databases/$(database)/documents/qrSessions/$(sessionId)).data.guestUid == request.auth.uid
+          );
+
+        allow create: if isVerifiedUser()
+          && isValidId(sessionId)
+          && isValidId(messageId)
+          && isValidQrChatMessage(incoming())
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/qrSessions/$(sessionId))
+          && getAfter(/databases/$(database)/documents/qrSessions/$(sessionId)).data.updatedAt == request.time
+          && (
+            (
+              incoming().senderRole == 'desk'
+              && isAdmin()
+            )
+            ||
+            (
+              incoming().senderRole == 'guest'
+              && getAfter(/databases/$(database)/documents/qrSessions/$(sessionId)).data.guestUid == request.auth.uid
+              && getAfter(/databases/$(database)/documents/qrSessions/$(sessionId)).data.status != 'closed'
+            )
+          );
+
+        // Messages are immutable audit trail; only admins may delete
+        allow update: if false;
+        allow delete: if isAdmin() && isValidId(sessionId) && isValidId(messageId);
+      }
+    }
+  }
+}

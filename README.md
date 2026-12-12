@@ -1,5 +1,12 @@
 # RoomSync Pro | 3101 Sage Operations Suite
 
+> **What deploys to oyo.theroyeffect.com:** the OYO #90631 front desk app in
+> [`frontdesk/`](frontdesk/), first built in Google AI Studio
+> (thirtyone01sage.ai.studio). The deploy workflow builds `frontdesk/` with Bun
+> and publishes it to GitHub Pages. The RoomSync Pro code below stays in the
+> repo but is no longer deployed. The Desk Copilot needs `frontdesk/server.ts`
+> running elsewhere; set the `VITE_API_BASE_URL` Actions variable to its URL.
+
 A lightweight, enterprise-grade hotel operations management dashboard built specifically for **3101 Sage Rd, Houston, TX 77056** (The Galleria), connecting **Front Desk**, **Housekeeping**, and **Hotel Ownership** in real-time.
 
 🌐 **Live Application:** [https://rulloa1.github.io/3101sage/](https://rulloa1.github.io/3101sage/)  
