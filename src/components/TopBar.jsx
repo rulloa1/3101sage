@@ -5,6 +5,7 @@ import { PROPERTY, BRAND } from '../constants/brand';
 
 const NAV = [
     { id: 'desk', icon: 'fa-solid fa-desktop', key: 'frontDeskTab' },
+    { id: 'plan', icon: 'fa-solid fa-route', key: 'planTab' },
     { id: 'housekeeping', icon: 'fa-solid fa-broom', key: 'housekeepingTab' },
     { id: 'reservations', icon: 'fa-solid fa-calendar-check', key: 'reservationsTab' },
     { id: 'assistant', icon: 'fa-solid fa-headset', key: 'assistantTab' },
