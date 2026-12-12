@@ -31,6 +31,7 @@ import WhatsAppView from './components/WhatsAppView';
 import MaintenanceView from './components/MaintenanceView';
 import PropertyMapModal from './components/PropertyMapModal';
 import ReportsView from './components/ReportsView';
+import OpsPlanView from './components/OpsPlanView';
 import { loadTickets, saveTickets, openTicket, openOrDispatchForRoom, markDispatched, resolveTicket } from './services/maintenanceService';
 import { loadDeposits, saveDeposits, recordDeposit } from './services/depositService';
 import StaffKeyModal from './components/StaffKeyModal';
@@ -1728,6 +1729,20 @@ export default function App() {
                                 />
                             )}
 
+                            {activeView === 'plan' && (
+                                <OpsPlanView
+                                    rooms={deskSourceRooms}
+                                    reservations={reservations}
+                                    ledger={ledger}
+                                    tickets={tickets}
+                                    currentLang={currentLang}
+                                    onChangeStatus={(roomId, status) => (deskDemo ? demoStatus(roomId, status) : handleChangeStatusDirect(roomId, status))}
+                                    onOpenEdit={(roomId) => setEditModalRoomId(roomId)}
+                                    onGoTo={setActiveView}
+                                    showToast={showToast}
+                                />
+                            )}
+
                             {activeView === 'housekeeping' && (
                                 <HousekeepingView
                                     rooms={rooms}
@@ -1880,7 +1895,7 @@ export default function App() {
                         </main>
                     </div>
 
-                    {!['desk', 'audit', 'housekeeping', 'messages', 'maintenance', 'reports', 'copilot'].includes(activeView) && (
+                    {!['desk', 'plan', 'audit', 'housekeeping', 'messages', 'maintenance', 'reports', 'copilot'].includes(activeView) && (
                         <RightRail
                             dict={dict}
                             rooms={rooms}
