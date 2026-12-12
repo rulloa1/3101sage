@@ -154,10 +154,10 @@ export default function KeycardSleeveModal({
                     <div className="relative flex items-center justify-between gap-3 rounded-md border border-brass-400/50 bg-brass-500/[0.1] p-2.5">
                         <div>
                             <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-brass-700">
-                                Book direct &middot; save 10% on next stay
+                                Book direct &middot; save 10% on your next stay
                             </div>
                             <div className="mt-1 text-[10px] text-stone-600">
-                                Call Front Desk Directly: <strong className="font-semibold text-ink-900">+1 (844) 266-5696</strong>
+                                Call the front desk directly: <strong className="font-semibold text-ink-900">{PROPERTY.deskPhone}</strong>
                             </div>
                         </div>
                         <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-md border border-ink-900/10 bg-white text-base text-ink-900">
