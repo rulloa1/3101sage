@@ -37,8 +37,11 @@ export default function RightRail({
     onOpenAddRoom,
     onOpenFlyers,
     onOpenDeviceSetup,
-    onResolveGuestRequest
+    onResolveGuestRequest,
+    hidden = false
 }) {
+    // Full-width screens (the Desk Assistant) hide the rail.
+    if (hidden) return null;
     const total = rooms.length || 1;
     const clean = rooms.filter((room) => room.status === 'clean').length;
     const occupied = rooms.filter((room) => room.status === 'occupied').length;

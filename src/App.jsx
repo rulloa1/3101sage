@@ -1919,10 +1919,11 @@ export default function App() {
                         </main>
                     </div>
 
-                    {!['desk', 'audit', 'housekeeping', 'messages', 'maintenance', 'reports', 'copilot', 'assistant'].includes(activeView) && (
+                    {!['desk', 'audit', 'housekeeping', 'messages', 'maintenance', 'reports', 'copilot'].includes(activeView) && (
                         <RightRail
                             dict={dict}
                             rooms={rooms}
+                            hidden={activeView === 'assistant'}
                             checkoutLog={checkoutLog}
                             todayEarlyCount={todayEarlyFees.length}
                             todayEarlyTotal={todayEarlyTotal}
