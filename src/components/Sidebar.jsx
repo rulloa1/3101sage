@@ -5,11 +5,12 @@ import lobbyPhoto from '../assets/front-desk-interior.jpg';
 
 // OPERATIONS NAV
 // Order and wording follow the front-desk app the owner works every day:
-// Front Desk, Housekeeping, Reservations, Messages, Cash & Folios,
+// Front Desk, Today's Plan, Housekeeping, Reservations, Messages, Cash & Folios,
 // Property Audit, Maint / DND, Desk Copilot. Taxes & Deposits stays last — it
 // is the bookkeeper's view and has no day-of-shift entry point.
 const NAV = [
     { id: 'desk', icon: 'fa-solid fa-desktop', key: 'frontDeskTab' },
+    { id: 'plan', icon: 'fa-solid fa-route', key: 'planTab' },
     { id: 'housekeeping', icon: 'fa-solid fa-broom', key: 'housekeepingTab' },
     { id: 'reservations', icon: 'fa-solid fa-calendar-check', key: 'reservationsTab' },
     { id: 'messages', icon: 'fa-brands fa-whatsapp', key: 'messagesTab', badge: 'messages' },
