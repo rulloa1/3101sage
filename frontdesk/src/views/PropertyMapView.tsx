@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { AppIcon } from '../components/AppIcon';
 import { MobileNavButton } from '../components/MobileNavButton';
 import { MoveGuestModal } from '../components/MoveGuestModal';
@@ -10,7 +10,12 @@ import {
 } from '../lib/folioMath';
 import type { BuildingId, MapFacilityId, Suite, SuiteStatus } from '../types';
 
+// three.js loads only when someone switches the map to 3D
+const PropertyMap3D = lazy(() => import('../components/PropertyMap3D'));
+
 type MapFilter = 'all' | 'garage' | 'sage';
+type MapMode = 'photo' | '3d';
+const MAP_MODE_KEY = 'frontdesk.propertyMap.mode';
 type AerialAngle = 'campus' | 'courtyard';
 type VisualStatus = 'occupied' | 'clean' | 'dirty' | 'ooo';
 
@@ -233,6 +238,21 @@ export const PropertyMapView: React.FC<{ onOpenMobileNav: () => void }> = ({
   } = useProperty();
 
   const [filter, setFilter] = useState<MapFilter>('all');
+  const [mapMode, setMapMode] = useState<MapMode>(() => {
+    try {
+      return localStorage.getItem(MAP_MODE_KEY) === '3d' ? '3d' : 'photo';
+    } catch {
+      return 'photo';
+    }
+  });
+  const chooseMapMode = (mode: MapMode) => {
+    setMapMode(mode);
+    try {
+      localStorage.setItem(MAP_MODE_KEY, mode);
+    } catch {
+      /* view preference only */
+    }
+  };
   const [aerialAngle, setAerialAngle] = useState<AerialAngle>('campus');
   const [selectedFacility, setSelectedFacility] = useState<MapFacilityId | null>('south');
   const [selectedRoomId, setSelectedRoomId] = useState<number | null>(null);
@@ -406,6 +426,38 @@ export const PropertyMapView: React.FC<{ onOpenMobileNav: () => void }> = ({
           </div>
         </div>
 
+        <div className="flex flex-wrap items-center gap-2">
+        {/* Map mode: aerial photo or 3D model */}
+        <div
+          role="group"
+          aria-label="Map view"
+          className="inline-flex items-center p-1 rounded-md bg-light-surface-container border border-light-outline-variant gap-1"
+        >
+          {(
+            [
+              { key: 'photo', label: 'Photo' },
+              { key: '3d', label: '3D' },
+            ] as const
+          ).map(mode => {
+            const active = mapMode === mode.key;
+            return (
+              <button
+                key={mode.key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => chooseMapMode(mode.key)}
+                className={`px-3.5 py-1.5 rounded font-label text-label-lg transition-colors duration-state-change cursor-pointer whitespace-nowrap shrink-0 ${
+                  active
+                    ? 'bg-light-primary text-light-on-primary shadow-xs'
+                    : 'text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container-lowest/70'
+                }`}
+              >
+                {mode.label}
+              </button>
+            );
+          })}
+        </div>
+
         {/* Filter Chips: All / Garage·OYO / Sage */}
         <div
           role="group"
@@ -436,6 +488,7 @@ export const PropertyMapView: React.FC<{ onOpenMobileNav: () => void }> = ({
               </button>
             );
           })}
+        </div>
         </div>
       </header>
 
@@ -695,11 +748,39 @@ export const PropertyMapView: React.FC<{ onOpenMobileNav: () => void }> = ({
             className={`${
               selectedFacility ? 'xl:col-span-8' : 'xl:col-span-12'
             } grid grid-cols-1 ${
-              showSagePanel && showGaragePanel ? 'lg:grid-cols-12' : ''
+              mapMode === 'photo' && showSagePanel && showGaragePanel ? 'lg:grid-cols-12' : ''
             } gap-5 items-stretch`}
           >
+            {/* 3D model of the campus (replaces the photo panels) */}
+            {mapMode === '3d' && (
+              <article className="col-span-full bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden flex flex-col">
+                <header className="px-4 py-3 border-b border-light-outline-variant">
+                  <h2 className="font-headline text-title-sm text-light-on-surface">
+                    3D Campus · 3101 Sage Rd
+                  </h2>
+                  <p className="font-body text-[12px] text-light-on-surface-variant">
+                    Live room status · click a room to inspect it and change its status
+                  </p>
+                </header>
+                <Suspense
+                  fallback={
+                    <div className="h-[62vh] min-h-[360px] bg-[#15171C] flex items-center justify-center font-body text-body-sm text-white/60">
+                      Loading 3D map…
+                    </div>
+                  }
+                >
+                  <PropertyMap3D
+                    suites={suites}
+                    filter={filter}
+                    selectedRoomId={selectedRoomId}
+                    onSelectRoom={handleSelectRoom}
+                  />
+                </Suspense>
+              </article>
+            )}
+
             {/* Sage-Side Aerial Image with Clickable SVG Polygon Overlays */}
-            {showSagePanel && (
+            {mapMode === 'photo' && showSagePanel && (
               <article
                 className={`${
                   showGaragePanel ? 'lg:col-span-7' : 'col-span-full'
@@ -882,7 +963,7 @@ export const PropertyMapView: React.FC<{ onOpenMobileNav: () => void }> = ({
             )}
 
             {/* Garage Building Panel (OYO #90631 · Stack of Floors) */}
-            {showGaragePanel && (
+            {mapMode === 'photo' && showGaragePanel && (
               <article
                 className={`${
                   showSagePanel ? 'lg:col-span-5' : 'col-span-full'
