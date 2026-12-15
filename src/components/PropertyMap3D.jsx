@@ -180,31 +180,36 @@ export default function PropertyMap3D({ rooms = [], onOpenRoom, statusLabels = {
         road.position.set(-lotW / 2 - 4, 1, 34);
         scene.add(road);
 
-        // garage structure: slabs between floors, a roof and columns
+        // each building's structure, labels and rooms live in one group, so the
+        // building filter shows or hides the whole thing
+        const groups = { sage: new THREE.Group(), oyo: new THREE.Group() };
+        scene.add(groups.sage, groups.oyo);
+
+        // garage structure: slabs between floors and a roof
         const shellMat = track(new THREE.MeshStandardMaterial({ color: surface.clone().offsetHSL(0, 0, 0.06), roughness: 0.7 }));
         if (oyoFloors > 0) {
             for (let f = 0; f <= oyoFloors; f += 1) {
                 const slab = new THREE.Mesh(track(new THREE.BoxGeometry(oyoWidth + 4, 0.3, D + 4)), shellMat);
                 slab.position.set(0, f * H, -14);
                 slab.castShadow = slab.receiveShadow = true;
-                scene.add(slab);
+                groups.oyo.add(slab);
             }
             const title = labelSprite(`OYO garage building · ${oyoFloors} floors`, 1.6, { color: '#0b0f14', bg: '#e8edf3' });
             title.position.set(0, oyoFloors * H + 2.4, -14);
-            scene.add(title);
+            groups.oyo.add(title);
         }
         if (sageWidth > 0) {
             const title = labelSprite('Sage Rd suites', 1.6, { color: '#0b0f14', bg: '#e8edf3' });
             title.position.set(0, 2 * H + 3.4, 18);
-            scene.add(title);
+            groups.sage.add(title);
             sections.forEach(s => {
                 const roof = new THREE.Mesh(track(new THREE.BoxGeometry(s.x1 - s.x0 + 1, 0.3, D + 1.4)), shellMat);
                 roof.position.set((s.x0 + s.x1) / 2 - W / 2, 2 * H + 0.15, 18);
                 roof.castShadow = true;
-                scene.add(roof);
+                groups.sage.add(roof);
                 const tag = labelSprite(s.label, 0.9, { color: '#8c99a8', weight: 600 });
                 tag.position.set((s.x0 + s.x1) / 2 - W / 2, 2 * H + 1.3, 18);
-                scene.add(tag);
+                groups.sage.add(tag);
             });
         }
 
@@ -229,10 +234,11 @@ export default function PropertyMap3D({ rooms = [], onOpenRoom, statusLabels = {
             face.scale.set(Math.min(1, aspect / 2.2), 1, 1);
             face.position.set(0, 0, D / 2 + 0.02);
             mesh.add(face);
-            scene.add(mesh);
+            groups[propertyOf(room)].add(mesh);
             meshes.set(String(room.id), mesh);
         });
         const pickable = [...meshes.values()];
+        const isShown = (mesh) => mesh.parent?.visible !== false;
 
         const resize = () => {
             const w = mount.clientWidth || 1;
@@ -256,7 +262,7 @@ export default function PropertyMap3D({ rooms = [], onOpenRoom, statusLabels = {
             const rect = renderer.domElement.getBoundingClientRect();
             ptr.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
             ray.setFromCamera(ptr, camera);
-            const hit = ray.intersectObjects(pickable.filter(m => m.visible), false)[0];
+            const hit = ray.intersectObjects(pickable.filter(isShown), false)[0];
             return hit ? hit.object : null;
         };
         const onMove = (e) => {
@@ -311,6 +317,7 @@ export default function PropertyMap3D({ rooms = [], onOpenRoom, statusLabels = {
         api.current = {
             ...api.current,
             meshes,
+            groups,
             controls,
             flyTo(key) {
                 const v = VIEWS[key] || VIEWS.all;
@@ -350,12 +357,9 @@ export default function PropertyMap3D({ rooms = [], onOpenRoom, statusLabels = {
     }, [rooms, layoutKey]);
 
     useEffect(() => {
-        const meshes = api.current.meshes;
-        if (!meshes) return;
-        meshes.forEach(mesh => {
-            const room = rooms.find(r => String(r.id) === String(mesh.userData.roomId));
-            mesh.visible = view === 'all' || (room && propertyOf(room) === view);
-        });
+        const groups = api.current.groups;
+        if (!groups) return;
+        Object.entries(groups).forEach(([key, group]) => { group.visible = view === 'all' || view === key; });
         api.current.flyTo?.(view);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [view, layoutKey]);
