@@ -50,19 +50,42 @@ interface Placed {
   rotY: number;
 }
 
-function garageSlot(id: number): { floor: number; n: number } {
-  if (id >= 101 && id <= 150) return { floor: Math.floor((id - 101) / 10) + 1, n: ((id - 101) % 10) + 1 };
-  if (id >= 200) return { floor: Math.max(1, Math.floor(id / 100)), n: id % 100 || 1 };
-  return { floor: 1, n: (id % 100) || 1 };
+const isStandardGarageId = (id: number) => id >= 101 && id <= 100 + GARAGE_FLOORS * GARAGE_PER_FLOOR;
+
+// Rooms 101–150 sit in their real slot (floor by tens, 10 per floor). Any other
+// garage room (added by hand with another number) is stacked in id order on
+// extra floors above, so every room stays on the building.
+function garageSlots(garage: Suite[]): Map<number, { floor: number; n: number }> {
+  const slots = new Map<number, { floor: number; n: number }>();
+  const extra: number[] = [];
+  for (const s of garage) {
+    if (isStandardGarageId(s.id)) {
+      slots.set(s.id, { floor: Math.floor((s.id - 101) / 10) + 1, n: ((s.id - 101) % 10) + 1 });
+    } else {
+      extra.push(s.id);
+    }
+  }
+  extra
+    .sort((a, b) => a - b)
+    .forEach((id, i) => {
+      slots.set(id, { floor: GARAGE_FLOORS + 1 + Math.floor(i / GARAGE_PER_FLOOR), n: (i % GARAGE_PER_FLOOR) + 1 });
+    });
+  return slots;
+}
+
+export function garageFloorCount(suites: Suite[]): number {
+  const extra = suites.filter(s => getBuildingForSuite(s) === 'garage' && !isStandardGarageId(s.id)).length;
+  return GARAGE_FLOORS + Math.ceil(extra / GARAGE_PER_FLOOR);
 }
 
 function layout(suites: Suite[]): Placed[] {
   const placed: Placed[] = [];
   const sage: Record<'north' | 'south', Suite[]> = { north: [], south: [] };
+  const slots = garageSlots(suites.filter(s => getBuildingForSuite(s) === 'garage'));
   for (const s of suites) {
     const b = getBuildingForSuite(s);
     if (b === 'garage') {
-      const { floor, n } = garageSlot(s.id);
+      const { floor, n } = slots.get(s.id)!;
       const z = -((GARAGE_PER_FLOOR - 1) * STEP) / 2 + (n - 1) * STEP;
       placed.push({ suite: s, building: b, x: GARAGE_X, y: (floor - 1) * H, z, rotY: -Math.PI / 2 });
     } else {
@@ -138,9 +161,14 @@ interface Props {
   filter: Map3DFilter;
   selectedRoomId: number | null;
   onSelectRoom: (suite: Suite) => void;
+  /** Called once if this browser can't run WebGL, so the page can fall back. */
+  onUnavailable?: () => void;
 }
 
-const PropertyMap3D: React.FC<Props> = ({ suites, filter, selectedRoomId, onSelectRoom }) => {
+const PropertyMap3D: React.FC<Props> = ({ suites, filter, selectedRoomId, onSelectRoom, onUnavailable }) => {
+  const unavailableRef = useRef(onUnavailable);
+  unavailableRef.current = onUnavailable;
+  const [failed, setFailed] = useState(false);
   const mountRef = useRef<HTMLDivElement>(null);
   const tipRef = useRef<HTMLDivElement>(null);
   const api = useRef<Api>({});
@@ -163,7 +191,16 @@ const PropertyMap3D: React.FC<Props> = ({ suites, filter, selectedRoomId, onSele
       return obj;
     };
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+    } catch {
+      // No WebGL (GPU off, old browser): never throw out of the effect, which
+      // would take down the whole app and, with 3D saved as the view, loop.
+      setFailed(true);
+      unavailableRef.current?.();
+      return undefined;
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -192,6 +229,7 @@ const PropertyMap3D: React.FC<Props> = ({ suites, filter, selectedRoomId, onSele
     sun.position.set(-50, 80, 45);
     sun.castShadow = true;
     Object.assign(sun.shadow.camera, { left: -80, right: 80, top: 80, bottom: -80 });
+    sun.shadow.camera.updateProjectionMatrix();
     sun.shadow.mapSize.set(2048, 2048);
     scene.add(sun);
 
@@ -242,13 +280,14 @@ const PropertyMap3D: React.FC<Props> = ({ suites, filter, selectedRoomId, onSele
 
     // Garage & Up: slabs for every floor, even before its rooms are loaded
     const garageLen = GARAGE_PER_FLOOR * STEP + 3;
-    for (let f = 0; f <= GARAGE_FLOORS; f += 1) {
+    const garageFloors = garageFloorCount(suites);
+    for (let f = 0; f <= garageFloors; f += 1) {
       const slab = new THREE.Mesh(track(new THREE.BoxGeometry(D + 4, 0.3, garageLen)), shellMat);
       slab.position.set(GARAGE_X, f * H, 0);
       slab.castShadow = slab.receiveShadow = true;
       groups.garage.add(slab);
     }
-    titleOf('Garage & Up · OYO #90631', [GARAGE_X, GARAGE_FLOORS * H + 2.2, 0], groups.garage);
+    titleOf('Garage & Up · OYO #90631', [GARAGE_X, garageFloors * H + 2.2, 0], groups.garage);
 
     // rooms
     const box = track(new THREE.BoxGeometry(W, H - 0.2, D));
@@ -337,6 +376,9 @@ const PropertyMap3D: React.FC<Props> = ({ suites, filter, selectedRoomId, onSele
       }
     };
     const onLeave = () => {
+      emissive(hovered, 0x000000);
+      hovered = null;
+      el.style.cursor = '';
       if (tipRef.current) tipRef.current.style.display = 'none';
     };
     const onDown = (e: PointerEvent) => {
@@ -435,6 +477,14 @@ const PropertyMap3D: React.FC<Props> = ({ suites, filter, selectedRoomId, onSele
   useEffect(() => {
     if (api.current.controls) api.current.controls.autoRotate = spin;
   }, [spin, layoutKey]);
+
+  if (failed) {
+    return (
+      <div className="h-[62vh] min-h-[360px] w-full bg-[#15171C] flex items-center justify-center p-6 text-center font-body text-body-sm text-white/70">
+        3D isn&apos;t available in this browser (WebGL is off or unsupported). The photo map still works.
+      </div>
+    );
+  }
 
   const btn =
     'px-2.5 py-1 rounded border border-white/15 bg-black/55 font-label text-label-sm transition-colors cursor-pointer whitespace-nowrap backdrop-blur-sm';

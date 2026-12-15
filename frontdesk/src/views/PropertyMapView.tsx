@@ -774,6 +774,10 @@ export const PropertyMapView: React.FC<{ onOpenMobileNav: () => void }> = ({
                     filter={filter}
                     selectedRoomId={selectedRoomId}
                     onSelectRoom={handleSelectRoom}
+                    onUnavailable={() => {
+                      chooseMapMode('photo');
+                      setActionBanner("3D isn't available in this browser, so the photo map is shown instead.");
+                    }}
                   />
                 </Suspense>
               </article>
