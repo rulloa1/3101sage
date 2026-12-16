@@ -1236,6 +1236,11 @@ export default function App() {
             return next;
         });
         setActiveGuestChatRoom(current => (Number(current) === Number(fromId) ? Number(toId) : current));
+        // A WhatsApp thread linked to the old suite moves with the guest, so
+        // the suite still opens as one Messages thread.
+        setWhatsappConversations(prev => prev.map(c => (
+            Number(c.roomId) === Number(fromId) ? { ...c, roomId: Number(toId) } : c
+        )));
         // Board alerts for the guest's chat move with the guest too.
         setGuestRequests(prev => prev.map(r => (
             !r.resolvedAt && r.roomId === Number(fromId) && typeof r.id === 'string' && r.id.startsWith('GC_')

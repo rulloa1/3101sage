@@ -133,6 +133,11 @@ test('guest portal moves with the guest to another suite, keeping the link, chat
     const { token } = await (await send('/staff/guest-portal/23?action=issue', staff, statement)).json();
     assert.equal((await send('/guest-portal/23', token, { body: 'Bring towels' })).status, 200);
     assert.equal((await send(`/staff/guest-portal/23?thread=${token}`, staff, { body: 'On the way' })).status, 200);
+    // A WhatsApp conversation linked to suite 23, and one linked elsewhere.
+    store.set('conv:index', JSON.stringify([
+        { phone: '+15550000023', roomId: 23 },
+        { phone: '+15550000099', roomId: 9 }
+    ]));
 
     // Another guest's stale link on the target suite is replaced by the move.
     const previous = await (await send('/staff/guest-portal/24?action=issue', staff, { ...statement, room: 24, guest: 'Previous guest' })).json();
@@ -155,6 +160,10 @@ test('guest portal moves with the guest to another suite, keeping the link, chat
     assert.equal(atNew.statement.guest, 'Guest 23');
     assert.deepEqual(atNew.messages.map((m) => m.body), ['Bring towels', 'On the way']);
     assert.equal((await read('/guest-portal/24', previous.token)).status, 401);
+    // The WhatsApp thread linked to the old suite follows the guest.
+    const convIndex = JSON.parse(store.get('conv:index'));
+    assert.equal(convIndex.find((c) => c.phone === '+15550000023').roomId, 24);
+    assert.equal(convIndex.find((c) => c.phone === '+15550000099').roomId, 9);
 
     // The guest's saved link (old suite number) still signs in with the same code,
     // and the chat carries on in the new suite.

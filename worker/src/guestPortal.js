@@ -63,6 +63,19 @@ export async function guestPortal(request, env, room, staff, json) {
             expiration: Math.ceil(portal.expires / 1000)
         });
         await dropKey(kv, portalKey(room));
+        // A WhatsApp thread linked to the old suite belongs to the same guest,
+        // so it moves with them and stays in the suite's one Messages thread.
+        const convIndex = await kv.get('conv:index', 'json').catch(() => null);
+        if (Array.isArray(convIndex)) {
+            let relinked = false;
+            convIndex.forEach((conv) => {
+                if (conv && Number(conv.roomId) === Number(room)) {
+                    conv.roomId = Number(toRoom);
+                    relinked = true;
+                }
+            });
+            if (relinked) await kv.put('conv:index', JSON.stringify(convIndex));
+        }
         // A previous guest's link for the target suite stops working now that
         // this guest is in the suite.
         if (previous?.token && previous.token !== portal.token) {
