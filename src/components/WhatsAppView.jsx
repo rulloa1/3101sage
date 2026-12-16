@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { buildDeskThreads, mergeThreadMessages, lastIncomingChannel } from '../services/guestThreads';
+import { guestPortalSeen } from '../services/guestPortalService';
 
 function timeLabel(ts) {
     if (!ts) return '';
@@ -9,34 +11,49 @@ function timeLabel(ts) {
         : date.toLocaleDateString([], { month: 'short', day: 'numeric' });
 }
 
-function ConversationRow({ conv, rooms, active, dict, onSelect }) {
-    const room = rooms.find((r) => r.id === conv.roomId);
+function channelLabel(channel, dict) {
+    return channel === 'dashboard' ? dict.waGuestDashboard : dict.waWhatsAppChannel;
+}
+
+function ThreadRow({ thread, dict, active, onSelect }) {
+    const conv = thread.conv;
+    const roomId = thread.room ?? thread.roomId ?? null;
+    const title = conv?.guestName || (roomId != null ? `${dict.suiteLabel} ${roomId}` : conv?.phone || '');
+    const both = Boolean(thread.portal && conv);
+    const via = both
+        ? `${dict.suiteLabel} ${thread.room} · ${dict.waChannelsBoth}`
+        : thread.portal
+            ? `${dict.suiteLabel} ${thread.room} · ${dict.waGuestDashboard}`
+            : (roomId != null ? `${dict.waLinkedRoom}: ${dict.suiteLabel} ${roomId}` : dict.waUnlinked);
     return (
         <button
             type="button"
-            onClick={() => onSelect(conv.phone)}
+            onClick={onSelect}
             className={`flex w-full items-start gap-2.5 rounded-lg px-3 py-2.5 text-left transition ${
                 active ? 'bg-brand-600/15 border border-brand-500/30' : 'border border-transparent hover:bg-fg/[0.04]'
             }`}
         >
-            <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-300">
-                <i className="fa-brands fa-whatsapp text-sm"></i>
+            <div className={`flex h-9 w-9 flex-shrink-0 items-center justify-center gap-1 rounded-full ${
+                both ? 'bg-fg/[0.06]' : thread.portal ? 'bg-amber-500/15' : 'bg-emerald-500/15'
+            }`}>
+                {thread.portal && <i className="fa-solid fa-comment-dots text-[11px] text-amber-300" aria-hidden="true"></i>}
+                {conv && <i className="fa-brands fa-whatsapp text-[13px] text-emerald-300" aria-hidden="true"></i>}
             </div>
             <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-[12px] font-bold text-fg">
-                        {conv.guestName || (room ? `${dict.suiteLabel} ${room.id}` : conv.phone)}
-                    </span>
-                    <span className="flex-shrink-0 text-[10px] font-medium text-fg-subtle">{timeLabel(conv.lastAt)}</span>
+                    <span className="truncate text-[12px] font-bold text-fg">{title}</span>
+                    <span className="flex-shrink-0 text-[10px] font-medium text-fg-subtle">{timeLabel(thread.lastAt)}</span>
                 </div>
                 <p className="mt-0.5 truncate text-[11px] text-fg-muted">
-                    {conv.lastDirection === 'out' ? `${dict.waYou}: ` : ''}{conv.lastBody}
+                    {thread.lastOut ? `${dict.waYou}: ` : ''}{thread.lastBody || dict.waNoMessagesYet}
                 </p>
-                <p className="mt-0.5 truncate text-[10px] text-fg-subtle">{conv.phone}</p>
+                <p className="mt-0.5 truncate text-[10px] text-fg-subtle">
+                    {conv?.phone && thread.portal ? `${via} · ${conv.phone}` : via}
+                </p>
             </div>
             <div className="mt-1 flex flex-shrink-0 flex-col items-end gap-1">
-                {conv.unread && <span className="h-2 w-2 rounded-full bg-brand-500" aria-hidden="true"></span>}
-                {conv.botActive === false && (
+                {thread.unread && <span className="h-2 w-2 rounded-full bg-brand-500" aria-hidden="true"></span>}
+                {thread.botHandedOff && (
                     <i className="fa-solid fa-user-headset text-[10px] text-amber-400" role="img" aria-label={dict.waBotHandedOff} title={dict.waBotHandedOff}></i>
                 )}
             </div>
@@ -53,6 +70,23 @@ function MessageBubble({ message, dict }) {
             }`}>
                 <p className="whitespace-pre-wrap break-words">{message.body}</p>
                 <p className={`mt-1 text-[9.5px] ${isOut ? 'text-white/70' : 'text-fg-subtle'}`}>{timeLabel(message.timestamp)}</p>
+            </div>
+        </div>
+    );
+}
+
+// A bubble in a suite thread: same look as WhatsApp, with the channel marked.
+function SuiteMessageBubble({ message, dict }) {
+    const isOut = message.side === 'out';
+    return (
+        <div className={`flex ${isOut ? 'justify-end' : 'justify-start'}`}>
+            <div className={`max-w-[80%] rounded-xl px-3 py-2 text-[12.5px] leading-relaxed ${
+                isOut ? 'bg-brand-600 text-white' : 'bg-shell-900 text-fg-2 border border-fg/[0.06]'
+            }`}>
+                <p className="whitespace-pre-wrap break-words">{message.body}</p>
+                <p className={`mt-1 text-[9.5px] ${isOut ? 'text-white/70' : 'text-fg-subtle'}`}>
+                    {channelLabel(message.channel, dict)} &middot; {timeLabel(message.at)}
+                </p>
             </div>
         </div>
     );
@@ -125,33 +159,44 @@ export default function WhatsAppView({
     const [sending, setSending] = useState(false);
     const [linking, setLinking] = useState(false);
     const [togglingBot, setTogglingBot] = useState(false);
-
-    useEffect(() => {
-        setDraft('');
-    }, [activePhone]);
+    const [guestDraft, setGuestDraft] = useState('');
+    const [guestSending, setGuestSending] = useState(false);
+    const [replyChannel, setReplyChannel] = useState('dashboard');
 
     const activeConversation = useMemo(
         () => conversations.find((c) => c.phone === activePhone) || null,
         [conversations, activePhone]
     );
 
-    // Suites whose guest dashboard chat this desk has issued, newest first.
-    const guestRooms = useMemo(
-        () => Object.values(guestChats)
-            .filter((portal) => portal && Number.isInteger(portal.room))
-            .sort((a, b) => {
-                const lastAt = (portal) => portal.messages.reduce((max, m) => Math.max(max, Number(m.at) || 0), 0);
-                return lastAt(b) - lastAt(a);
-            }),
-        [guestChats]
+    // One inbox row per suite: the guest dashboard chat and the WhatsApp thread
+    // linked to that same suite are the same conversation.
+    const threads = useMemo(
+        () => buildDeskThreads({ guestChats, conversations, seenAt: guestPortalSeen }),
+        [guestChats, conversations]
     );
-    const activeGuestChat = activeGuestChatRoom ? guestChats[activeGuestChatRoom] || null : null;
-    const [guestDraft, setGuestDraft] = useState('');
-    const [guestSending, setGuestSending] = useState(false);
+
+    const activePortal = activeGuestChatRoom != null ? guestChats[activeGuestChatRoom] || null : null;
+    const activeSuiteConv = activePortal
+        ? conversations.find((c) => c.phone === activePhone && Number(c.roomId) === activePortal.room) || null
+        : null;
+
+    const suiteMessages = useMemo(
+        () => (activePortal
+            ? mergeThreadMessages(activePortal.messages, activeSuiteConv && thread ? thread : [])
+            : []),
+        [activePortal, activeSuiteConv, thread]
+    );
 
     useEffect(() => {
+        setDraft('');
         setGuestDraft('');
-    }, [activeGuestChatRoom]);
+    }, [activePhone, activeGuestChatRoom]);
+
+    // Reply on the channel the guest wrote on last, until the desk picks one.
+    useEffect(() => {
+        setReplyChannel(lastIncomingChannel(suiteMessages) || (activeSuiteConv ? 'whatsapp' : 'dashboard'));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [activeGuestChatRoom, activeSuiteConv?.phone]);
 
     if (!configured) {
         return (
@@ -178,6 +223,24 @@ export default function WhatsAppView({
             setDraft('');
         } finally {
             setSending(false);
+        }
+    };
+
+    const handleSuiteReply = async (e) => {
+        e.preventDefault();
+        const body = guestDraft.trim();
+        if (!body || !activePortal || guestSending) return;
+        setGuestSending(true);
+        try {
+            if (activeSuiteConv && replyChannel === 'whatsapp') {
+                await onSend(activeSuiteConv.phone, body);
+                setGuestDraft('');
+            } else {
+                const ok = await onReplyGuestChat?.(activePortal.room, body);
+                if (ok) setGuestDraft('');
+            }
+        } finally {
+            setGuestSending(false);
         }
     };
 
@@ -209,55 +272,32 @@ export default function WhatsAppView({
                     </div>
                 )}
 
-                {guestRooms.length > 0 && (
-                    <div className="mb-2 space-y-1 border-b border-fg/[0.07] pb-2">
-                        <p className="px-1 text-[9.5px] font-bold uppercase tracking-[0.16em] text-fg-subtle">Guest dashboard</p>
-                        {guestRooms.map((portal) => {
-                            const last = portal.messages[portal.messages.length - 1];
-                            const active = portal.room === activeGuestChatRoom;
-                            return (
-                                <button
-                                    key={portal.room}
-                                    type="button"
-                                    onClick={() => onSelectGuestChat?.(portal.room)}
-                                    className={`flex w-full items-start gap-2.5 rounded-lg px-3 py-2.5 text-left transition ${
-                                        active ? 'bg-brand-600/15 border border-brand-500/30' : 'border border-transparent hover:bg-fg/[0.04]'
-                                    }`}
-                                >
-                                    <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-amber-300">
-                                        <i className="fa-solid fa-comment-dots text-sm"></i>
-                                    </div>
-                                    <div className="min-w-0 flex-1">
-                                        <div className="flex items-center justify-between gap-2">
-                                            <span className="truncate text-[12px] font-bold text-fg">{dict.suiteLabel} {portal.room}</span>
-                                            <span className="flex-shrink-0 text-[10px] font-medium text-fg-subtle">{timeLabel(last?.at)}</span>
-                                        </div>
-                                        <p className="mt-0.5 truncate text-[11px] text-fg-muted">
-                                            {last ? `${last.staff ? `${dict.waYou}: ` : ''}${last.body}` : 'No messages yet'}
-                                        </p>
-                                        <p className="mt-0.5 truncate text-[10px] text-fg-subtle">Guest dashboard chat</p>
-                                    </div>
-                                </button>
-                            );
-                        })}
-                    </div>
-                )}
+                <p className="px-1 pb-1 text-[10px] leading-snug text-fg-subtle">{dict.waInboxHint}</p>
 
                 <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
-                    {conversations.length === 0 && !loading ? (
+                    {threads.length === 0 && !loading ? (
                         <div className="px-2 py-6 text-center">
                             <p className="text-[12px] font-bold text-fg">{dict.waNoConversations}</p>
                             <p className="mt-1 text-[11px] text-fg-subtle">{dict.waNoConversationsDesc}</p>
                         </div>
                     ) : (
-                        conversations.map((conv) => (
-                            <ConversationRow
-                                key={conv.phone}
-                                conv={conv}
-                                rooms={rooms}
+                        threads.map((item) => (
+                            <ThreadRow
+                                key={item.key}
+                                thread={item}
                                 dict={dict}
-                                active={conv.phone === activePhone}
-                                onSelect={(phone) => { onSelectGuestChat?.(null); onSelectConversation(phone); }}
+                                active={item.portal
+                                    ? activeGuestChatRoom === item.room
+                                    : activeGuestChatRoom == null && activePhone === item.conv.phone}
+                                onSelect={() => {
+                                    if (item.portal) {
+                                        onSelectGuestChat?.(item.room);
+                                        if (item.conv) onSelectConversation?.(item.conv.phone);
+                                    } else {
+                                        onSelectGuestChat?.(null);
+                                        onSelectConversation?.(item.conv.phone);
+                                    }
+                                }}
                             />
                         ))
                     )}
@@ -266,48 +306,100 @@ export default function WhatsAppView({
 
             {/* Thread */}
             <div className="flex min-h-0 flex-col">
-                {activeGuestChat ? (
+                {activePortal ? (
                     <>
-                        <div className="border-b border-fg/[0.07] pb-2.5">
-                            <p className="text-[13px] font-bold text-fg">{dict.suiteLabel} {activeGuestChat.room} · Guest dashboard</p>
-                            <p className="text-[10.5px] text-fg-subtle">Messages from the guest dashboard, answered here or in the suite statement.</p>
-                        </div>
-                        <div className="my-2 min-h-0 flex-1 space-y-2 overflow-y-auto px-1">
-                            {activeGuestChat.messages.length === 0 && (
-                                <p className="py-6 text-center text-[11.5px] text-fg-subtle">No messages yet.</p>
-                            )}
-                            {activeGuestChat.messages.map((message) => (
-                                <div key={message.id} className={`flex ${message.staff ? 'justify-end' : 'justify-start'}`}>
-                                    <div className={`max-w-[80%] rounded-xl px-3 py-2 text-[12.5px] leading-relaxed ${
-                                        message.staff ? 'bg-brand-600 text-white' : 'bg-shell-900 text-fg-2 border border-fg/[0.06]'
-                                    }`}>
-                                        <p className="whitespace-pre-wrap break-words">{message.body}</p>
-                                        <p className={`mt-1 text-[9.5px] ${message.staff ? 'text-white/70' : 'text-fg-subtle'}`}>{timeLabel(message.at)}</p>
-                                    </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-fg/[0.07] pb-2.5">
+                            <div className="min-w-0">
+                                <p className="truncate text-[13px] font-bold text-fg">
+                                    {dict.suiteLabel} {activePortal.room}
+                                    {activeSuiteConv?.guestName ? ` · ${activeSuiteConv.guestName}` : ''}
+                                </p>
+                                <p className="truncate text-[10.5px] text-fg-subtle">
+                                    {activeSuiteConv ? dict.waThreadBothHint : dict.waThreadDashboardHint}
+                                </p>
+                            </div>
+
+                            {activeSuiteConv && (
+                                <div className="flex flex-shrink-0 flex-wrap items-center gap-1.5">
+                                    <button
+                                        type="button"
+                                        disabled={togglingBot}
+                                        onClick={async () => {
+                                            setTogglingBot(true);
+                                            try {
+                                                await onToggleBot(activeSuiteConv.phone, activeSuiteConv.botActive === false);
+                                            } finally {
+                                                setTogglingBot(false);
+                                            }
+                                        }}
+                                        className={`flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[10.5px] font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                                            activeSuiteConv.botActive === false
+                                                ? 'border-amber-400/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
+                                                : 'border-emerald-400/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
+                                        }`}
+                                        title={activeSuiteConv.botActive === false ? dict.waHandToBot : dict.waHandToStaff}
+                                    >
+                                        <i className={`fa-solid ${activeSuiteConv.botActive === false ? 'fa-user-headset' : 'fa-robot'} text-[10px]`}></i>
+                                        {activeSuiteConv.botActive === false ? dict.waBotHandedOff : dict.waBotActive}
+                                    </button>
+
+                                    <select
+                                        disabled={linking}
+                                        value={activeSuiteConv.roomId ?? ''}
+                                        onChange={async (e) => {
+                                            const roomId = e.target.value ? Number(e.target.value) : null;
+                                            setLinking(true);
+                                            try {
+                                                await onLinkRoom(activeSuiteConv.phone, roomId);
+                                            } finally {
+                                                setLinking(false);
+                                            }
+                                        }}
+                                        className="rounded-lg border border-fg/[0.08] bg-shell-900 py-1.5 pl-2.5 pr-7 text-[11px] font-semibold text-fg-2 outline-none focus:ring-2 focus:ring-brand-500/30 [&_option]:bg-shell-850"
+                                    >
+                                        <option value="">{dict.waLinkToRoom}</option>
+                                        {rooms.map((r) => (
+                                            <option key={r.id} value={r.id}>{dict.suiteLabel} {r.id} &middot; {r.type}</option>
+                                        ))}
+                                    </select>
                                 </div>
+                            )}
+                        </div>
+
+                        <div className="my-2 min-h-0 flex-1 space-y-2 overflow-y-auto px-1">
+                            {suiteMessages.length === 0 && (
+                                <p className="py-6 text-center text-[11.5px] text-fg-subtle">{dict.waNoMessagesYet}</p>
+                            )}
+                            {suiteMessages.map((message) => (
+                                <SuiteMessageBubble key={message.key} message={message} dict={dict} />
                             ))}
                         </div>
-                        <form
-                            onSubmit={async (e) => {
-                                e.preventDefault();
-                                const body = guestDraft.trim();
-                                if (!body || guestSending) return;
-                                setGuestSending(true);
-                                try {
-                                    const ok = await onReplyGuestChat?.(activeGuestChat.room, body);
-                                    if (ok) setGuestDraft('');
-                                } finally {
-                                    setGuestSending(false);
-                                }
-                            }}
-                            className="flex items-center gap-2 border-t border-fg/[0.07] pt-2.5"
-                        >
+
+                        <form onSubmit={handleSuiteReply} className="flex flex-wrap items-center gap-2 border-t border-fg/[0.07] pt-2.5">
+                            {activeSuiteConv && (
+                                <div role="group" aria-label={dict.waReplyOn} className="flex flex-shrink-0 rounded-lg border border-fg/[0.08] p-0.5">
+                                    {['dashboard', 'whatsapp'].map((channel) => (
+                                        <button
+                                            key={channel}
+                                            type="button"
+                                            onClick={() => setReplyChannel(channel)}
+                                            aria-pressed={replyChannel === channel}
+                                            className={`cursor-pointer rounded-md px-2 py-1 text-[10px] font-bold transition ${
+                                                replyChannel === channel ? 'bg-brand-600 text-white' : 'text-fg-muted hover:text-fg'
+                                            }`}
+                                        >
+                                            {channelLabel(channel, dict)}
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
                             <input
                                 type="text"
                                 value={guestDraft}
                                 onChange={(e) => setGuestDraft(e.target.value)}
                                 placeholder={dict.waTypeMessage}
-                                className="flex-1 rounded-lg border border-fg/[0.08] bg-shell-900 px-3 py-2 text-[12px] font-medium text-fg-2 placeholder:text-fg-subtle outline-none focus:border-brand-500/50 focus:ring-2 focus:ring-brand-500/20"
+                                aria-label={dict.waTypeMessage}
+                                className="min-w-[140px] flex-1 rounded-lg border border-fg/[0.08] bg-shell-900 px-3 py-2 text-[12px] font-medium text-fg-2 placeholder:text-fg-subtle outline-none focus:border-brand-500/50 focus:ring-2 focus:ring-brand-500/20"
                             />
                             <button
                                 type="submit"
@@ -392,6 +484,7 @@ export default function WhatsAppView({
                                 value={draft}
                                 onChange={(e) => setDraft(e.target.value)}
                                 placeholder={dict.waTypeMessage}
+                                aria-label={dict.waTypeMessage}
                                 className="flex-1 rounded-lg border border-fg/[0.08] bg-shell-900 px-3 py-2 text-[12px] font-medium text-fg-2 placeholder:text-fg-subtle outline-none focus:border-brand-500/50 focus:ring-2 focus:ring-brand-500/20"
                             />
                             <button

@@ -34,6 +34,21 @@ export function rememberGuestPortal(room) {
     } catch (e) {}
 }
 
+/** Stop watching a suite (its link and chat have moved to another suite). */
+export function forgetGuestPortal(room) {
+    const id = Number(room);
+    if (!Number.isInteger(id) || id < 1) return;
+    const rooms = readJson(ROOMS_KEY, []);
+    if (Array.isArray(rooms)) {
+        try {
+            localStorage.setItem(ROOMS_KEY, JSON.stringify(rooms.filter((r) => Number(r) !== id)));
+        } catch (e) {}
+    }
+    try {
+        localStorage.removeItem(seenKey(id));
+    } catch (e) {}
+}
+
 export function guestPortalRooms() {
     const rooms = readJson(ROOMS_KEY, []);
     return Array.isArray(rooms) ? rooms.filter((room) => Number.isInteger(Number(room))) : [];
@@ -101,5 +116,43 @@ export async function sendGuestPortalMessage(room, token, body) {
         return data?.message || { id: `local_${Date.now()}`, at: Date.now(), body: text, staff: true };
     } catch (e) {
         return null;
+    }
+}
+
+/**
+ * Move a suite's guest dashboard to another suite after Move Guest. The Worker
+ * keeps the same link, access code, statement and chat under the new suite
+ * number; this device's watch list and read mark follow it. Returns:
+ *   null                     no staff key / Worker not configured
+ *   { moved: true, room }    link and chat now belong to the new suite
+ *   { moved: false }         the old suite had no active link to move
+ *   { error: string }        the Worker could not be reached
+ */
+export async function moveGuestPortal(fromRoom, toRoom) {
+    const from = Number(fromRoom);
+    const to = Number(toRoom);
+    if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to < 1 || from === to) return null;
+    if (!isWhatsAppConfigured()) return null;
+    const headers = staffHeaders();
+    if (!headers) return null;
+    try {
+        const res = await fetch(`${WHATSAPP_API_BASE}/staff/guest-portal/${from}?action=move`, {
+            method: 'POST',
+            headers: { ...headers, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ toRoom: to })
+        });
+        if (!res.ok) return { error: `Guest dashboard link not moved (${res.status})` };
+        const data = await res.json().catch(() => null);
+        if (!data?.moved) {
+            forgetGuestPortal(from);
+            return { moved: false };
+        }
+        const seenAt = guestPortalSeen(from);
+        forgetGuestPortal(from);
+        rememberGuestPortal(to);
+        if (seenAt > 0) markGuestPortalSeen(to, seenAt);
+        return { moved: true, room: to, token: data.token || null };
+    } catch (e) {
+        return { error: 'Guest dashboard link not moved — no connection' };
     }
 }

@@ -18,7 +18,7 @@ import DeskCopilotView from './components/DeskCopilotView';
 import { quoteStay, walkInReservationFields } from './services/checkInService';
 import { propertyOf, createOyoGarageRooms, createSageSuites, addMissingRooms, countByProperty } from './constants/properties';
 import { transferGuest } from './services/transferService';
-import { fetchGuestPortal, guestPortalRooms, guestPortalSeen, markGuestPortalSeen, sendGuestPortalMessage } from './services/guestPortalService';
+import { fetchGuestPortal, guestPortalRooms, guestPortalSeen, markGuestPortalSeen, moveGuestPortal, sendGuestPortalMessage } from './services/guestPortalService';
 import MoveGuestModal from './components/MoveGuestModal';
 import DeviceSetupModal from './components/DeviceSetupModal';
 import CashLedgerView from './components/CashLedgerView';
@@ -1198,6 +1198,47 @@ export default function App() {
         showToast(`Added ${added} Sage Rd suites (1–32)`, 'fa-circle-plus text-amber-500');
     };
 
+    // Move Guest: the guest's dashboard access code and chat follow them to the
+    // new suite, so the code keeps working and the old suite is cleared of it.
+    const movePortalForGuest = useCallback(async (fromId, toId) => {
+        const result = await moveGuestPortal(fromId, toId);
+        if (!result) return; // no staff key on this device: nothing to move
+        if (result.error) {
+            showToast(result.error, 'fa-triangle-exclamation text-amber-400');
+            return;
+        }
+        if (!result.moved) {
+            setGuestChats(prev => {
+                if (!(fromId in prev)) return prev;
+                const next = { ...prev };
+                delete next[fromId];
+                return next;
+            });
+            return;
+        }
+        setGuestChats(prev => {
+            const next = { ...prev };
+            const portal = next[fromId];
+            delete next[fromId];
+            if (portal) {
+                next[toId] = {
+                    ...portal,
+                    room: toId,
+                    statement: portal.statement ? { ...portal.statement, room: toId } : portal.statement
+                };
+            }
+            return next;
+        });
+        setActiveGuestChatRoom(current => (Number(current) === Number(fromId) ? Number(toId) : current));
+        // Board alerts for the guest's chat move with the guest too.
+        setGuestRequests(prev => prev.map(r => (
+            !r.resolvedAt && r.roomId === Number(fromId) && typeof r.id === 'string' && r.id.startsWith('GC_')
+                ? { ...r, roomId: Number(toId) }
+                : r
+        )));
+        showToast(`Guest dashboard link and chat moved to suite ${toId}`, 'fa-comment-dots text-amber-400');
+    }, [showToast]);
+
     // Room moves (either property, or across). Kept in 3101's own records:
     // the reservation's transfer history and both folios. Nothing goes to OYO.
     const [moveRoomId, setMoveRoomId] = useState(null);
@@ -1217,6 +1258,7 @@ export default function App() {
         setEditModalRoomId(null);
         playChime(659.25, 0.25);
         showToast(`${out.guest || 'Guest'} moved — room ${fromId} → ${toId}`, 'fa-right-left text-emerald-400');
+        movePortalForGuest(fromId, toId);
         return out;
     };
 
@@ -1764,7 +1806,15 @@ export default function App() {
                                     rooms={deskSourceRooms}
                                     guestChats={guestChats}
                                     activeGuestChatRoom={activeGuestChatRoom}
-                                    onSelectGuestChat={(room) => { setActiveGuestChatRoom(room); if (room) markGuestPortalSeen(room, guestChats[room]?.messages?.reduce((max, m) => Math.max(max, Number(m.at) || 0), 0) || 0); }}
+                                    onSelectGuestChat={(room) => {
+                                        setActiveGuestChatRoom(room);
+                                        if (room) {
+                                            // A suite thread opens on the dashboard chat; the
+                                            // view then selects the linked WhatsApp number too.
+                                            setWhatsappActivePhone(null);
+                                            markGuestPortalSeen(room, guestChats[room]?.messages?.reduce((max, m) => Math.max(max, Number(m.at) || 0), 0) || 0);
+                                        }
+                                    }}
                                     onReplyGuestChat={replyToGuestChat}
                                     configured={whatsappConfigured}
                                     needsKey={!whatsappKey || whatsappError === 'auth'}

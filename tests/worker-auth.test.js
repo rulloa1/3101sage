@@ -113,6 +113,70 @@ test('guest portal isolates suite links and exchanges messages with the front of
     assert.deepEqual((await (await read(suite, next.token)).json()).messages, []);
 });
 
+test('guest portal moves with the guest to another suite, keeping the link, chat and statement', async () => {
+    const store = new Map();
+    const env = makeEnv({
+        WHATSAPP_KV: {
+            get: async (key) => (store.has(key) ? JSON.parse(store.get(key)) : null),
+            put: async (key, value) => { store.set(key, value); },
+            delete: async (key) => { store.delete(key); },
+            list: async ({ prefix }) => ({
+                keys: [...store.keys()].filter((key) => key.startsWith(prefix)).sort().map((name) => ({ name })),
+                list_complete: true
+            })
+        }
+    });
+    const staff = env.STAFF_API_KEY;
+    const send = (path, key, body) => call(path, { method: 'POST', key, body }, env);
+    const read = (path, key) => call(path, { key }, env);
+    const statement = { room: 23, guest: 'Guest 23', balance: 40, payments: [{ a: 10, t: 1700000000000 }] };
+    const { token } = await (await send('/staff/guest-portal/23?action=issue', staff, statement)).json();
+    assert.equal((await send('/guest-portal/23', token, { body: 'Bring towels' })).status, 200);
+    assert.equal((await send(`/staff/guest-portal/23?thread=${token}`, staff, { body: 'On the way' })).status, 200);
+
+    // Another guest's stale link on the target suite is replaced by the move.
+    const previous = await (await send('/staff/guest-portal/24?action=issue', staff, { ...statement, room: 24, guest: 'Previous guest' })).json();
+
+    // Staff only, and only to another suite.
+    assert.equal((await send('/staff/guest-portal/23?action=move', 'wrong', { toRoom: 24 })).status, 401);
+    assert.equal((await send('/staff/guest-portal/23?action=move', staff, { toRoom: 23 })).status, 400);
+
+    const moved = await (await send('/staff/guest-portal/23?action=move', staff, { toRoom: 24 })).json();
+    assert.equal(moved.moved, true);
+    assert.equal(moved.room, 24);
+    assert.equal(moved.token, token);
+
+    // The old suite no longer has a dashboard; the new suite has the same link and chat.
+    assert.equal((await read('/staff/guest-portal/23', staff)).status, 404);
+    const atNew = await (await read('/staff/guest-portal/24', staff)).json();
+    assert.equal(atNew.token, token);
+    assert.equal(atNew.room, 24);
+    assert.equal(atNew.statement.room, 24);
+    assert.equal(atNew.statement.guest, 'Guest 23');
+    assert.deepEqual(atNew.messages.map((m) => m.body), ['Bring towels', 'On the way']);
+    assert.equal((await read('/guest-portal/24', previous.token)).status, 401);
+
+    // The guest's saved link (old suite number) still signs in with the same code,
+    // and the chat carries on in the new suite.
+    const oldLink = await read('/guest-portal/23', token);
+    assert.equal(oldLink.status, 200);
+    const seenByGuest = await oldLink.json();
+    assert.equal(seenByGuest.room, 24);
+    assert.equal(seenByGuest.statement.room, 24);
+    assert.equal(seenByGuest.messages.length, 2);
+    // A suite the guest never stayed in still rejects the code.
+    assert.equal((await read('/guest-portal/12', token)).status, 401);
+    assert.equal((await send('/guest-portal/23', token, { body: 'Thank you' })).status, 200);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    assert.equal((await send(`/staff/guest-portal/24?thread=${token}`, staff, { body: 'Anytime' })).status, 200);
+    assert.deepEqual((await (await read('/guest-portal/24', token)).json()).messages.map((m) => m.body),
+        ['Bring towels', 'On the way', 'Thank you', 'Anytime']);
+
+    // Moving a suite with no active link changes nothing.
+    const empty = await (await send('/staff/guest-portal/30?action=move', staff, { toRoom: 31 })).json();
+    assert.equal(empty.moved, false);
+});
+
 test('malformed JSON on staff POST routes returns 400 instead of 500', async () => {
     for (const path of ['/conversations/tag', '/send', '/sync/broadcast']) {
         const res = await worker.fetch(new Request(`https://bridge.example${path}`, {

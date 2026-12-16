@@ -202,13 +202,17 @@ export function GuestPortal({ room, token, onSignOut }) {
         </main>
     );
 
+    // After a room move the saved link still carries the old suite number; the
+    // Worker answers with the suite the guest is in now.
+    const activeRoom = Number(data.room) || Number(room);
+
     async function send(body) {
-        await portalRequest(room, token, false, { body });
+        await portalRequest(activeRoom, token, false, { body });
         refresh();
     }
 
     return <TenantBalance statement={data.statement} portal>
-        <QuickRequests roomId={Number(room)} send={send} />
+        <QuickRequests roomId={activeRoom} send={send} />
         <Chat messages={data.messages} onSend={send} />
         {signOut}
     </TenantBalance>;

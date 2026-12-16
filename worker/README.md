@@ -141,7 +141,7 @@ Add `http://localhost:5173` while developing locally.
 | `GET /meta/webhook` | Meta verify token (`META_VERIFY_TOKEN`) |
 | `POST /meta/webhook` | Meta request signature (`META_APP_SECRET`) |
 | `POST /twilio/webhook` | Twilio request signature (Auth Token) |
-| `GET /conversations`, `GET /messages`, `GET /reservations`, `POST /send`, `POST /conversations/tag`, `GET /sync/check` | `Authorization: Bearer <STAFF_API_KEY>` |
+| `GET /conversations`, `GET /messages`, `GET /reservations`, `POST /send`, `POST /conversations/tag`, `GET /sync/check`, `GET/POST /staff/guest-portal/<suite>` | `Authorization: Bearer <STAFF_API_KEY>` |
 | `GET /sync/ws` (live sync socket) | Staff key, sent as a WebSocket subprotocol; origin must be in `ALLOWED_ORIGINS` |
 | `POST /guest/request` (QR flyers, room-card sign-ins) | Open (guests have no key). Only the six flyer request types or a sign-in, for a room number; the Worker rebuilds the message itself, and allows 8 per address and 120 in total per 10 minutes |
 
@@ -168,6 +168,14 @@ At the front desk, enter the staff key in Messages, then open the suite's guest
 statement. Create and privately share the guest dashboard link after checking
 the folio belongs to the current guest. The link expires after seven days.
 Creating a new link replaces the suite's current link and starts a new chat.
-Use Publish current balance after posting charges or payments. Open that same
-suite statement to read and reply to messages. Open pages poll for changes.
-KV is eventually consistent across locations, so updates can take time to appear.
+Use Publish current balance after posting charges or payments. The suite statement
+and the Messages view (one thread per suite, with the WhatsApp thread linked to
+the same suite shown together) both read and reply to the chat. Open pages poll
+for changes. KV is eventually consistent across locations, so updates can take
+time to appear.
+
+Moving a guest with Move Guest moves that suite's guest dashboard to the new
+suite (`POST /staff/guest-portal/<from>?action=move` with `{ toRoom }`): the same
+link, access code, statement and chat keep working. A saved link with the old
+suite number still signs the guest in to the suite they are in now. Any previous
+guest link on the target suite stops working.
