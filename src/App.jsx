@@ -750,7 +750,11 @@ export default function App() {
                 const isOpenThread = whatsappActivePhoneRef.current === phone;
 
                 setWhatsappThreads(prev => (
-                    prev[phone] ? { ...prev, [phone]: [...prev[phone], message] } : prev
+                    // Skip a message this thread already has (a webhook retry, or the
+                    // sender's own echo) so it isn't shown twice.
+                    !prev[phone] || (message.id && prev[phone].some(m => m.id === message.id))
+                        ? prev
+                        : { ...prev, [phone]: [...prev[phone], message] }
                 ));
 
                 setWhatsappConversations(prev => {
