@@ -1,0 +1,797 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Front Desk — SageKey · #90631</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="ccbf2b24ad7b1f0a===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'status-cleaning': '#8A5300',
+        'status-cleaning-bg': '#FFF0D6',
+        'status-maint': '#5B3B8C',
+        'status-maint-bg': '#F0E8FF',
+        'light-primary': '#00362C',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#174E42',
+        'light-on-primary-container': '#89BEAE',
+        'light-secondary': '#89510E',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFB46B',
+        'light-on-secondary-container': '#784400',
+        'light-tertiary': '#072E62',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#26457A',
+        'light-on-tertiary-container': '#97B4F0',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD5',
+        'light-on-error-container': '#930009',
+        'light-background': '#FBFAF0',
+        'light-on-background': '#1B1C16',
+        'light-surface': '#FBFAF0',
+        'light-surface-dim': '#DCDAD1',
+        'light-surface-bright': '#FBFAF0',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F5F4EA',
+        'light-surface-container': '#F0EEE4',
+        'light-surface-container-high': '#EAE8DF',
+        'light-surface-container-highest': '#E4E3D9',
+        'light-on-surface': '#1B1C16',
+        'light-surface-variant': '#DCE5E0',
+        'light-on-surface-variant': '#404945',
+        'light-outline': '#636C68',
+        'light-outline-variant': '#C0C9C4',
+        'light-inverse-surface': '#30312A',
+        'light-inverse-on-surface': '#F3F1E7',
+        'light-inverse-primary': '#9BD1C1',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#9BD1C1',
+        'dark-on-primary': '#00382D',
+        'dark-primary-container': '#174E42',
+        'dark-on-primary-container': '#89BEAE',
+        'dark-secondary': '#FFB873',
+        'dark-on-secondary': '#4B2800',
+        'dark-secondary-container': '#7B4500',
+        'dark-on-secondary-container': '#FFB772',
+        'dark-tertiary': '#ACC7FF',
+        'dark-on-tertiary': '#092F63',
+        'dark-tertiary-container': '#26457A',
+        'dark-on-tertiary-container': '#97B4F0',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690004',
+        'dark-error-container': '#930009',
+        'dark-on-error-container': '#FFDAD5',
+        'dark-background': '#13140E',
+        'dark-on-background': '#E4E3D9',
+        'dark-surface': '#13140E',
+        'dark-surface-dim': '#13140E',
+        'dark-surface-bright': '#393A33',
+        'dark-surface-container-lowest': '#0E0F09',
+        'dark-surface-container-low': '#1B1C16',
+        'dark-surface-container': '#1F201A',
+        'dark-surface-container-high': '#2A2A24',
+        'dark-surface-container-highest': '#35352F',
+        'dark-on-surface': '#E4E3D9',
+        'dark-surface-variant': '#404945',
+        'dark-on-surface-variant': '#C0C9C4',
+        'dark-outline': '#8A938F',
+        'dark-outline-variant': '#404945',
+        'dark-inverse-surface': '#E4E3D9',
+        'dark-inverse-on-surface': '#30312A',
+        'dark-inverse-primary': '#33675A',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Manrope"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+        'surface-exit': '140ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Manrope:wght@600;700&amp;family=Red+Hat+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex bg-light-surface">
+    <!-- Persistent Left Navigation Rail -->
+    <aside class="w-56 shrink-0 min-h-screen bg-light-surface-container-low border-r border-light-outline-variant flex flex-col justify-between">
+      <div class="p-4 flex flex-col gap-6">
+        <!-- Property Brand -->
+        <div class="flex items-center gap-3 px-2 pt-1">
+          <div class="w-9 h-9 rounded-md bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 20V11a7 7 0 0 1 14 0v9"></path>
+              <circle cx="12" cy="10" r="2.25"></circle>
+              <path d="M12 12.25V19"></path>
+              <path d="M12 16.5h2.5"></path>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <p class="font-headline text-title-sm text-light-on-surface" data-design-text-token="title-sm">SageKey</p>
+            <p class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">SageKey #90631</p>
+          </div>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Operations" class="flex flex-col gap-1">
+          <a href="#front-desk" class="flex items-center justify-between px-3 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-primary shadow-sm">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">desk</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Front Desk</span>
+            </span>
+          </a>
+          <a href="#housekeeping" class="flex items-center justify-between px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">cleaning_services</span>
+              <span class="font-body text-body-md" data-design-text-token="body-md">Housekeeping</span>
+            </span>
+          </a>
+          <a href="#reservations" class="flex items-center justify-between px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">calendar_month</span>
+              <span class="font-body text-body-md" data-design-text-token="body-md">Reservations</span>
+            </span>
+          </a>
+          <a href="#messages" class="flex items-center justify-between px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">chat_bubble_outline</span>
+              <span class="font-body text-body-md" data-design-text-token="body-md">Messages</span>
+            </span>
+          </a>
+          <a href="#cash-folios" class="flex items-center justify-between px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">receipt_long</span>
+              <span class="font-body text-body-md" data-design-text-token="body-md">Cash &amp; Folios</span>
+            </span>
+          </a>
+          <a href="#property-audit" class="flex items-center justify-between px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">fact_check</span>
+              <span class="font-body text-body-md" data-design-text-token="body-md">Property Audit</span>
+            </span>
+          </a>
+          <a href="#maint-dnd" class="flex items-center justify-between px-3 py-2 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="flex items-center gap-2.5">
+              <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">build</span>
+              <span class="font-body text-body-md" data-design-text-token="body-md">Maint / DND</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-status-maint-bg text-status-maint font-mono tabular-nums">
+              <span class="text-label-sm" id="nav-maint-count" data-design-text-token="label-sm">3</span>
+            </span>
+          </a>
+        </nav>
+
+        <!-- Property Tools -->
+        <div class="flex flex-col gap-1.5 pt-2 border-t border-light-outline-variant">
+          <p class="px-3 font-label text-label-sm uppercase text-light-outline" data-design-text-token="label-sm">Property tools</p>
+          <a href="#early-checkin" class="flex items-center gap-2.5 px-3 py-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">schedule</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Early Check-In</span>
+          </a>
+          <a href="#keycard-slip" class="flex items-center gap-2.5 px-3 py-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">badge</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Keycard Slip</span>
+          </a>
+          <a href="#shift-report" class="flex items-center gap-2.5 px-3 py-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">summarize</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Shift Report</span>
+          </a>
+          <a href="#owner-showcase" class="flex items-center gap-2.5 px-3 py-1.5 rounded text-light-on-surface-variant hover:bg-light-surface-container transition-colors duration-state-change">
+            <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">analytics</span>
+            <span class="font-body text-body-sm" data-design-text-token="body-sm">Owner Showcase</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Shift & Property Manager Footer -->
+      <div class="p-4 border-t border-light-outline-variant flex flex-col gap-3">
+        <div class="px-2">
+          <p class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">3101 Sage Rd</p>
+          <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Houston, TX 77056</p>
+        </div>
+        <div class="flex items-center gap-2.5 px-2 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant">
+          <div class="w-8 h-8 rounded-full bg-light-surface-variant text-light-on-surface-variant flex items-center justify-center shrink-0">
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">PM</span>
+          </div>
+          <div class="min-w-0">
+            <p class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Property Manager</p>
+            <p class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">11:47 PM · Dec 5</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Operations Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Top Command Header -->
+      <header class="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div>
+            <div class="flex items-center gap-2.5">
+              <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">Front desk</h1>
+              <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container">
+                <span class="inline-block w-1.5 h-1.5 rounded-full bg-light-secondary"></span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">Live sync</span>
+              </span>
+            </div>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">32 suites · Floor 1 · 3101 Sage Rd operations</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <!-- Search Input -->
+          <div class="relative">
+            <span class="material-symbols-outlined text-light-outline absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style="font-size: 18px;" aria-hidden="true">search</span>
+            <input id="suite-search" type="search" placeholder="Suite #, bed type, or note..." aria-label="Search suites" class="w-64 pl-9 pr-3 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant text-body-sm text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </div>
+
+          <!-- Add Suite Secondary Action -->
+          <button id="btn-add-suite" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary transition-colors duration-state-change cursor-pointer">
+            <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">add</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Add Suite</span>
+          </button>
+
+          <!-- Quick Check-In Primary Action -->
+          <button id="btn-quick-checkin" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change cursor-pointer shadow-sm">
+            <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">key</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Quick Check-In</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="p-6 flex flex-col gap-6">
+        <!-- Top Readiness Gauge & Shift Strip -->
+        <section aria-label="Check-in readiness" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <!-- Readiness Gauge Card -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="lg:col-span-8 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 shadow-sm flex flex-col justify-between gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div class="flex items-center gap-4">
+                <!-- SVG Readiness Ring -->
+                <div class="relative w-16 h-16 shrink-0 flex items-center justify-center">
+                  <svg viewBox="0 0 64 64" class="w-16 h-16 -rotate-90" aria-hidden="true">
+                    <circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="6" class="text-light-surface-container-high"></circle>
+                    <circle id="readiness-ring" cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-dasharray="163.36" stroke-dashoffset="117.6" class="text-light-secondary transition-all duration-surface-enter"></circle>
+                  </svg>
+                  <span id="readiness-pct" class="absolute font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">28%</span>
+                </div>
+                <div>
+                  <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Check-in readiness</h2>
+                  <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+                    <span id="readiness-fraction" class="font-mono tabular-nums text-light-on-surface font-semibold">9 of 32</span> suites ready to sell · <span id="turnover-needed" class="font-mono tabular-nums text-light-error font-semibold">10</span> need turnover
+                  </p>
+                </div>
+              </div>
+
+              <!-- Quick Status Summary -->
+              <div class="flex flex-wrap items-center gap-4">
+                <div class="text-right">
+                  <p class="font-label text-label-sm uppercase text-light-outline" data-design-text-token="label-sm">Occupancy</p>
+                  <p id="kpi-occupancy" class="font-headline text-headline-md text-light-tertiary tabular-nums" data-design-text-token="headline-md">31%</p>
+                </div>
+                <div class="w-px h-8 bg-light-outline-variant"></div>
+                <div class="text-right">
+                  <p class="font-label text-label-sm uppercase text-light-outline" data-design-text-token="label-sm">Ready to sell</p>
+                  <p id="kpi-ready" class="font-headline text-headline-md text-light-secondary tabular-nums" data-design-text-token="headline-md">9</p>
+                </div>
+                <div class="w-px h-8 bg-light-outline-variant"></div>
+                <div class="text-right">
+                  <p class="font-label text-label-sm uppercase text-light-outline" data-design-text-token="label-sm">Maint / DND</p>
+                  <p id="kpi-maint" class="font-headline text-headline-md text-status-maint tabular-nums" data-design-text-token="headline-md">3</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Segmented Turnover Bar -->
+            <div class="flex flex-col gap-2">
+              <div id="segmented-bar" class="h-2.5 w-full rounded-full overflow-hidden flex bg-light-surface-container-high" role="img" aria-label="Suite status distribution">
+                <div id="bar-clean" class="bg-light-secondary h-full transition-all duration-surface-enter" style="width: 28.1%"></div>
+                <div id="bar-cleaning" class="bg-status-cleaning h-full transition-all duration-surface-enter" style="width: 6.25%"></div>
+                <div id="bar-dirty" class="bg-light-error h-full transition-all duration-surface-enter" style="width: 25%"></div>
+                <div id="bar-occupied" class="bg-light-tertiary h-full transition-all duration-surface-enter" style="width: 31.25%"></div>
+                <div id="bar-maint" class="bg-status-maint h-full transition-all duration-surface-enter" style="width: 9.4%"></div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Today's Shift Snapshot -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="lg:col-span-4 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 shadow-sm flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-headline text-title-sm text-light-on-surface" data-design-text-token="title-sm">Today&#39;s shift activity</h2>
+              <span class="font-mono text-mono-sm text-light-secondary tabular-nums" data-design-text-token="mono-sm">PM SHIFT</span>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+              <div class="p-2.5 rounded bg-light-surface-container-low">
+                <p class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Check-ins</p>
+                <p id="shift-checkins" class="font-headline text-headline-md text-light-on-surface tabular-nums mt-0.5" data-design-text-token="headline-md">0</p>
+              </div>
+              <div class="p-2.5 rounded bg-light-surface-container-low">
+                <p class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Check-outs</p>
+                <p id="shift-checkouts" class="font-headline text-headline-md text-light-on-surface tabular-nums mt-0.5" data-design-text-token="headline-md">0</p>
+              </div>
+              <div class="p-2.5 rounded bg-light-surface-container-low">
+                <p class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Turned</p>
+                <p id="shift-turned" class="font-headline text-headline-md text-light-secondary tabular-nums mt-0.5" data-design-text-token="headline-md">0</p>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- Filter & Wing Bar -->
+        <section aria-label="Board filters" class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Wing filter">
+            <button type="button" data-wing="all" class="wing-btn px-3.5 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change cursor-pointer">
+              <span data-design-text-token="label-lg">All Wings (32)</span>
+            </button>
+            <button type="button" data-wing="1-8" class="wing-btn px-3.5 py-1.5 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg transition-colors duration-state-change cursor-pointer">
+              <span data-design-text-token="label-lg">Rooms 1–8</span>
+            </button>
+            <button type="button" data-wing="9-16" class="wing-btn px-3.5 py-1.5 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg transition-colors duration-state-change cursor-pointer">
+              <span data-design-text-token="label-lg">Rooms 9–16</span>
+            </button>
+            <button type="button" data-wing="17-32" class="wing-btn px-3.5 py-1.5 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg transition-colors duration-state-change cursor-pointer">
+              <span data-design-text-token="label-lg">Rooms 17–32</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <button id="btn-walkin-toggle" type="button" aria-pressed="false" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change cursor-pointer">
+              <span class="material-symbols-outlined text-light-secondary" style="font-size: 16px;" aria-hidden="true">bolt</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Walk-In Ready Only</span>
+            </button>
+            <span id="shown-counter" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">32 / 32 suites</span>
+          </div>
+        </section>
+
+        <!-- Central Kanban Turnover Columns -->
+        <section aria-label="Room turnover board" class="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-5 gap-4 items-start">
+          <!-- Column 1: Clean / Ready -->
+          <div class="bg-light-surface-container-low border border-light-outline-variant rounded-md p-3 flex flex-col gap-3">
+            <header class="flex items-center justify-between px-1">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-light-secondary"></span>
+                <h3 class="font-headline text-title-sm text-light-on-surface" data-design-text-token="title-sm">Clean / Ready</h3>
+              </div>
+              <span id="col-count-clean" class="inline-flex items-center justify-center min-w-[24px] h-6 px-2 rounded-full bg-light-secondary-container text-light-on-secondary-container font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">9</span>
+            </header>
+            <div id="col-clean" class="flex flex-col gap-2.5"></div>
+          </div>
+
+          <!-- Column 2: Cleaning -->
+          <div class="bg-light-surface-container-low border border-light-outline-variant rounded-md p-3 flex flex-col gap-3">
+            <header class="flex items-center justify-between px-1">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-status-cleaning"></span>
+                <h3 class="font-headline text-title-sm text-light-on-surface" data-design-text-token="title-sm">In Progress</h3>
+              </div>
+              <span id="col-count-cleaning" class="inline-flex items-center justify-center min-w-[24px] h-6 px-2 rounded-full bg-status-cleaning-bg text-status-cleaning font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">2</span>
+            </header>
+            <div id="col-cleaning" class="flex flex-col gap-2.5"></div>
+          </div>
+
+          <!-- Column 3: Dirty / Vacant -->
+          <div class="bg-light-surface-container-low border border-light-outline-variant rounded-md p-3 flex flex-col gap-3">
+            <header class="flex items-center justify-between px-1">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-light-error"></span>
+                <h3 class="font-headline text-title-sm text-light-on-surface" data-design-text-token="title-sm">Dirty / Vacant</h3>
+              </div>
+              <span id="col-count-dirty" class="inline-flex items-center justify-center min-w-[24px] h-6 px-2 rounded-full bg-light-error-container text-light-on-error-container font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">8</span>
+            </header>
+            <div id="col-dirty" class="flex flex-col gap-2.5"></div>
+          </div>
+
+          <!-- Column 4: Occupied -->
+          <div class="bg-light-surface-container-low border border-light-outline-variant rounded-md p-3 flex flex-col gap-3">
+            <header class="flex items-center justify-between px-1">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-light-tertiary"></span>
+                <h3 class="font-headline text-title-sm text-light-on-surface" data-design-text-token="title-sm">Occupied</h3>
+              </div>
+              <span id="col-count-occupied" class="inline-flex items-center justify-center min-w-[24px] h-6 px-2 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">10</span>
+            </header>
+            <div id="col-occupied" class="flex flex-col gap-2.5"></div>
+          </div>
+
+          <!-- Column 5: Maint / DND -->
+          <div class="bg-light-surface-container-low border border-light-outline-variant rounded-md p-3 flex flex-col gap-3">
+            <header class="flex items-center justify-between px-1">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-status-maint"></span>
+                <h3 class="font-headline text-title-sm text-light-on-surface" data-design-text-token="title-sm">Maint / DND</h3>
+              </div>
+              <span id="col-count-maint" class="inline-flex items-center justify-center min-w-[24px] h-6 px-2 rounded-full bg-status-maint-bg text-status-maint font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">3</span>
+            </header>
+            <div id="col-maint" class="flex flex-col gap-2.5"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Floating Quick Check-In Modal -->
+  <dialog id="quick-checkin-dialog" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="checkin-modal-title" aria-describedby="checkin-modal-desc" class="bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant rounded-lg shadow-xl p-6 max-w-md w-full backdrop:bg-light-scrim/40">
+    <header class="flex items-start justify-between gap-4 mb-5">
+      <div>
+        <h2 id="checkin-modal-title" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">Quick Check-In</h2>
+        <p id="checkin-modal-desc" class="font-body text-body-sm text-light-on-surface-variant mt-1" data-design-text-token="body-sm">Assign a clean, ready suite at 3101 Sage Rd.</p>
+      </div>
+      <button id="btn-close-checkin" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Close dialog" class="inline-flex items-center justify-center w-8 h-8 rounded bg-light-surface-container-lowest text-light-on-surface-variant border border-light-outline-variant hover:bg-light-surface-container-low cursor-pointer">
+        <span class="material-symbols-outlined" style="font-size: 18px;" aria-hidden="true">close</span>
+      </button>
+    </header>
+
+    <form id="checkin-form" class="flex flex-col gap-4">
+      <div class="flex flex-col gap-1.5">
+        <label for="checkin-suite-select" class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Select ready suite</label>
+        <select id="checkin-suite-select" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary"></select>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="checkin-guest-name" class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Guest name</label>
+        <input id="checkin-guest-name" type="text" required placeholder="e.g. Elena Martinez" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div class="flex flex-col gap-1.5">
+          <label for="checkin-nights" class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Nights</label>
+          <input id="checkin-nights" type="number" min="1" max="30" value="2" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-md font-mono tabular-nums text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="checkin-payment" class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Payment</label>
+          <select id="checkin-payment" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-3 py-2 text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+            <option value="Card">Card on file</option>
+            <option value="Cash">Cash deposit</option>
+            <option value="OTA">OTA Prepaid</option>
+          </select>
+        </div>
+      </div>
+
+      <footer class="flex items-center justify-end gap-2 pt-3 border-t border-light-outline-variant">
+        <button id="btn-cancel-checkin" type="button" class="px-4 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low cursor-pointer">
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Cancel</span>
+        </button>
+        <button type="submit" class="px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container cursor-pointer">
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Confirm Check-In</span>
+        </button>
+      </footer>
+    </form>
+  </dialog>
+
+  <script>
+    const SUITES = [
+      { id: 1, wing: '1-8', type: '1BR Queen Suite', status: 'occupied', note: '' },
+      { id: 2, wing: '1-8', type: 'Studio Queen Suite', status: 'maint', note: 'DND · Guest privacy' },
+      { id: 3, wing: '1-8', type: '2-Queen Suite', status: 'occupied', note: '' },
+      { id: 4, wing: '1-8', type: '1BR Queen Suite', status: 'dirty', note: 'Late checkout 1 PM' },
+      { id: 5, wing: '1-8', type: 'Accessible Queen Suite', status: 'clean', note: '' },
+      { id: 6, wing: '1-8', type: '2BR 2-Queen Suite', status: 'occupied', note: '' },
+      { id: 7, wing: '1-8', type: '1BR Queen Suite', status: 'maint', note: 'AC leak reported' },
+      { id: 8, wing: '1-8', type: '1BR Queen Suite', status: 'clean', note: '' },
+      { id: 9, wing: '9-16', type: '1BR Queen Suite', status: 'clean', note: '' },
+      { id: 10, wing: '9-16', type: '1BR Queen Suite', status: 'dirty', note: 'Check-in 3 PM' },
+      { id: 11, wing: '9-16', type: '2-Queen Suite', status: 'occupied', note: '' },
+      { id: 12, wing: '9-16', type: '2BR 2-Queen Suite', status: 'cleaning', note: '12 min elapsed' },
+      { id: 13, wing: '9-16', type: 'Studio Queen Suite', status: 'clean', note: '' },
+      { id: 14, wing: '9-16', type: '1BR Queen Suite', status: 'occupied', note: '' },
+      { id: 15, wing: '9-16', type: '2-Queen Suite', status: 'dirty', note: 'High priority turnover' },
+      { id: 16, wing: '9-16', type: '2BR 2-Queen Suite', status: 'clean', note: '' },
+      { id: 17, wing: '17-32', type: '2-Queen Suite', status: 'occupied', note: '' },
+      { id: 18, wing: '17-32', type: '2BR 2-Queen Suite', status: 'dirty', note: 'High priority turnover' },
+      { id: 19, wing: '17-32', type: '1BR Queen Suite', status: 'cleaning', note: '8 min elapsed' },
+      { id: 20, wing: '17-32', type: 'Studio Queen Suite', status: 'maint', note: 'Do not disturb' },
+      { id: 21, wing: '17-32', type: '2-Queen Suite', status: 'clean', note: '' },
+      { id: 22, wing: '17-32', type: '1BR Queen Suite', status: 'occupied', note: '' },
+      { id: 23, wing: '17-32', type: '2BR 2-Queen Suite', status: 'dirty', note: '' },
+      { id: 24, wing: '17-32', type: 'Accessible Queen Suite', status: 'occupied', note: '' },
+      { id: 25, wing: '17-32', type: 'Studio Queen Suite', status: 'clean', note: '' },
+      { id: 26, wing: '17-32', type: '1BR Queen Suite', status: 'occupied', note: '' },
+      { id: 27, wing: '17-32', type: '2-Queen Suite', status: 'dirty', note: 'Extra towels requested' },
+      { id: 28, wing: '17-32', type: '2BR 2-Queen Suite', status: 'occupied', note: '' },
+      { id: 29, wing: '17-32', type: '1BR Queen Suite', status: 'dirty', note: '' },
+      { id: 30, wing: '17-32', type: 'Studio Queen Suite', status: 'clean', note: '' },
+      { id: 31, wing: '17-32', type: '1BR Queen Suite', status: 'clean', note: '' },
+      { id: 32, wing: '17-32', type: '2-Queen Suite', status: 'dirty', note: '' }
+    ];
+
+    let activeWing = 'all';
+    let walkInOnly = false;
+    let searchTerm = '';
+    let openMenuSuiteId = null;
+    let shiftCheckins = 0;
+    let shiftCheckouts = 0;
+    let shiftTurned = 0;
+
+    const ACTION_CONFIG = {
+      clean: { label: 'Check In', next: 'occupied', btnClass: 'bg-light-secondary-container text-light-on-secondary-container' },
+      cleaning: { label: 'QC & Clean', next: 'clean', btnClass: 'bg-status-cleaning-bg text-status-cleaning' },
+      dirty: { label: 'Start Clean', next: 'cleaning', btnClass: 'bg-light-error-container text-light-on-error-container' },
+      occupied: { label: 'Check Out', next: 'dirty', btnClass: 'bg-light-tertiary-container text-light-on-tertiary-container' },
+      maint: { label: 'Mark Dirty', next: 'dirty', btnClass: 'bg-status-maint-bg text-status-maint' }
+    };
+
+    const STATUS_LABELS = [
+      { key: 'clean', label: 'Clean / Ready' },
+      { key: 'cleaning', label: 'In Progress' },
+      { key: 'dirty', label: 'Dirty / Vacant' },
+      { key: 'occupied', label: 'Occupied' },
+      { key: 'maint', label: 'Maint / DND' }
+    ];
+
+    function updateSuiteStatus(id, newStatus) {
+      const suite = SUITES.find(s => s.id === id);
+      if (!suite || suite.status === newStatus) return;
+      const oldStatus = suite.status;
+      suite.status = newStatus;
+      if (newStatus === 'occupied' && oldStatus === 'clean') shiftCheckins += 1;
+      if (newStatus === 'dirty' && oldStatus === 'occupied') shiftCheckouts += 1;
+      if (newStatus === 'clean' && (oldStatus === 'cleaning' || oldStatus === 'dirty')) shiftTurned += 1;
+      openMenuSuiteId = null;
+      renderBoard();
+    }
+
+    function renderBoard() {
+      const cols = {
+        clean: document.getElementById('col-clean'),
+        cleaning: document.getElementById('col-cleaning'),
+        dirty: document.getElementById('col-dirty'),
+        occupied: document.getElementById('col-occupied'),
+        maint: document.getElementById('col-maint')
+      };
+
+      Object.values(cols).forEach(el => { el.innerHTML = ''; });
+
+      const filtered = SUITES.filter(s => {
+        if (activeWing !== 'all' && s.wing !== activeWing) return false;
+        if (walkInOnly && s.status !== 'clean') return false;
+        if (searchTerm) {
+          const q = searchTerm.toLowerCase();
+          const text = `suite ${s.id} ${s.type} ${s.note} ${s.wing}`.toLowerCase();
+          if (!text.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const counts = { clean: 0, cleaning: 0, dirty: 0, occupied: 0, maint: 0 };
+      filtered.forEach(s => {
+        counts[s.status] += 1;
+        const cfg = ACTION_CONFIG[s.status];
+        const card = document.createElement('article');
+        card.setAttribute('data-component-id', 'card-action');
+        card.setAttribute('data-component-type', 'card');
+        card.setAttribute('data-component-variant', 'action');
+        card.className = 'relative bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-3.5 shadow-sm flex flex-col gap-2.5';
+
+        const menuHtml = openMenuSuiteId === s.id ? `
+          <div class="absolute right-3 top-10 z-30 w-40 rounded-md bg-light-surface-container-lowest border border-light-outline-variant shadow-lg p-1 flex flex-col gap-0.5" role="menu">
+            ${STATUS_LABELS.map(st => `
+              <button type="button" data-switch-id="${s.id}" data-switch-status="${st.key}" class="w-full text-left px-2.5 py-1.5 rounded text-body-sm ${s.status === st.key ? 'bg-light-surface-container font-semibold text-light-primary' : 'text-light-on-surface hover:bg-light-surface-container-low'} cursor-pointer">
+                <span data-design-text-token="body-sm">${st.label}</span>
+              </button>
+            `).join('')}
+          </div>
+        ` : '';
+
+        card.innerHTML = `
+          <header class="flex items-center justify-between gap-2">
+            <h4 class="font-mono text-mono-md text-light-on-surface tabular-nums whitespace-nowrap" data-design-text-token="mono-md">Suite ${s.id}</h4>
+            <button type="button" data-menu-id="${s.id}" aria-label="Change status for Suite ${s.id}" class="inline-flex items-center justify-center w-7 h-7 rounded text-light-on-surface-variant hover:bg-light-surface-container-low cursor-pointer shrink-0">
+              <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">more_horiz</span>
+            </button>
+          </header>
+          <div>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">${s.type} · Rm ${s.wing}</p>
+            ${s.note ? `<p class="font-body text-label-sm text-light-primary mt-1" data-design-text-token="label-sm">${s.note}</p>` : ''}
+          </div>
+          <footer class="pt-1 flex items-center justify-between gap-2">
+            <button type="button" data-quick-action="${s.id}" data-next-status="${cfg.next}" class="px-2.5 py-1 rounded ${cfg.btnClass} font-label text-label-sm hover:opacity-90 transition-opacity duration-state-change cursor-pointer">
+              <span data-design-text-token="label-sm">${cfg.label}</span>
+            </button>
+          </footer>
+          ${menuHtml}
+        `;
+        cols[s.status].appendChild(card);
+      });
+
+      // Column counts
+      Object.keys(counts).forEach(k => {
+        document.getElementById(`col-count-${k}`).textContent = counts[k];
+      });
+      document.getElementById('shown-counter').textContent = `${filtered.length} / ${SUITES.length} suites`;
+
+      // Global property KPIs (always reflect all 32 suites)
+      const total = SUITES.length;
+      const allCounts = { clean: 0, cleaning: 0, dirty: 0, occupied: 0, maint: 0 };
+      SUITES.forEach(s => { allCounts[s.status] += 1; });
+      const pct = Math.round((allCounts.clean / total) * 100);
+      const occPct = Math.round((allCounts.occupied / total) * 100);
+      const circumference = 163.36;
+      document.getElementById('readiness-ring').setAttribute('stroke-dashoffset', (circumference - (circumference * pct / 100)).toFixed(1));
+      document.getElementById('readiness-pct').textContent = `${pct}%`;
+      document.getElementById('readiness-fraction').textContent = `${allCounts.clean} of ${total}`;
+      document.getElementById('turnover-needed').textContent = allCounts.dirty + allCounts.cleaning;
+      document.getElementById('kpi-occupancy').textContent = `${occPct}%`;
+      document.getElementById('kpi-ready').textContent = allCounts.clean;
+      document.getElementById('kpi-maint').textContent = allCounts.maint;
+      document.getElementById('nav-maint-count').textContent = allCounts.maint;
+      document.getElementById('shift-checkins').textContent = shiftCheckins;
+      document.getElementById('shift-checkouts').textContent = shiftCheckouts;
+      document.getElementById('shift-turned').textContent = shiftTurned;
+
+      document.getElementById('bar-clean').style.width = `${(allCounts.clean / total) * 100}%`;
+      document.getElementById('bar-cleaning').style.width = `${(allCounts.cleaning / total) * 100}%`;
+      document.getElementById('bar-dirty').style.width = `${(allCounts.dirty / total) * 100}%`;
+      document.getElementById('bar-occupied').style.width = `${(allCounts.occupied / total) * 100}%`;
+      document.getElementById('bar-maint').style.width = `${(allCounts.maint / total) * 100}%`;
+    }
+
+    // Event delegation for board interactions
+    document.addEventListener('click', (e) => {
+      const quickBtn = e.target.closest('[data-quick-action]');
+      if (quickBtn) {
+        const id = Number(quickBtn.getAttribute('data-quick-action'));
+        const next = quickBtn.getAttribute('data-next-status');
+        if (quickBtn.textContent.trim() === 'Check In') {
+          openCheckinModal(id);
+        } else {
+          updateSuiteStatus(id, next);
+        }
+        return;
+      }
+
+      const menuBtn = e.target.closest('[data-menu-id]');
+      if (menuBtn) {
+        const id = Number(menuBtn.getAttribute('data-menu-id'));
+        openMenuSuiteId = openMenuSuiteId === id ? null : id;
+        renderBoard();
+        return;
+      }
+
+      const switchBtn = e.target.closest('[data-switch-id]');
+      if (switchBtn) {
+        const id = Number(switchBtn.getAttribute('data-switch-id'));
+        const status = switchBtn.getAttribute('data-switch-status');
+        updateSuiteStatus(id, status);
+        return;
+      }
+
+      if (openMenuSuiteId !== null) {
+        openMenuSuiteId = null;
+        renderBoard();
+      }
+    });
+
+    // Wing filter buttons
+    document.querySelectorAll('.wing-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeWing = btn.getAttribute('data-wing');
+        document.querySelectorAll('.wing-btn').forEach(b => {
+          const isSelected = b.getAttribute('data-wing') === activeWing;
+          b.className = isSelected
+            ? 'wing-btn px-3.5 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change cursor-pointer'
+            : 'wing-btn px-3.5 py-1.5 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg transition-colors duration-state-change cursor-pointer';
+        });
+        renderBoard();
+      });
+    });
+
+    // Walk-in ready toggle
+    const walkinBtn = document.getElementById('btn-walkin-toggle');
+    walkinBtn.addEventListener('click', () => {
+      walkInOnly = !walkInOnly;
+      walkinBtn.setAttribute('aria-pressed', String(walkInOnly));
+      walkinBtn.classList.toggle('bg-light-secondary-container', walkInOnly);
+      walkinBtn.classList.toggle('text-light-on-secondary-container', walkInOnly);
+      walkinBtn.classList.toggle('border-light-secondary', walkInOnly);
+      renderBoard();
+    });
+
+    // Search input
+    document.getElementById('suite-search').addEventListener('input', (e) => {
+      searchTerm = e.target.value.trim();
+      renderBoard();
+    });
+
+    // Quick Check-In Modal
+    const dialog = document.getElementById('quick-checkin-dialog');
+    const suiteSelect = document.getElementById('checkin-suite-select');
+
+    function openCheckinModal(preselectId) {
+      const readySuites = SUITES.filter(s => s.status === 'clean');
+      suiteSelect.innerHTML = readySuites.length
+        ? readySuites.map(s => `<option value="${s.id}" ${s.id === preselectId ? 'selected' : ''}>Suite ${s.id} · ${s.type} (Rooms ${s.wing})</option>`).join('')
+        : '<option value="">No clean suites available</option>';
+      dialog.showModal();
+    }
+
+    document.getElementById('btn-quick-checkin').addEventListener('click', () => openCheckinModal(null));
+    document.getElementById('btn-close-checkin').addEventListener('click', () => dialog.close());
+    document.getElementById('btn-cancel-checkin').addEventListener('click', () => dialog.close());
+
+    document.getElementById('checkin-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = Number(suiteSelect.value);
+      const guest = document.getElementById('checkin-guest-name').value.trim();
+      if (id) {
+        const suite = SUITES.find(s => s.id === id);
+        if (suite && guest) suite.note = `Guest: ${guest}`;
+        updateSuiteStatus(id, 'occupied');
+      }
+      document.getElementById('checkin-form').reset();
+      dialog.close();
+    });
+
+    renderBoard();
+  </script>
+
+
+</body></html>

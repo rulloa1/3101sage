@@ -108,7 +108,7 @@ export function checkInChecklist({ room, guestName, full = false, idType, idLast
 }
 
 /** The reservation fields for createReservation, before it is checked in. */
-export function walkInReservationFields({ room, guestName, phone = '', nights, rate, source = 'walk-in', payment = 'card', full = false, idType, idLast4, ageConfirmed, deposit = 0, keycards = 0, plan = null }, today = new Date()) {
+export function walkInReservationFields({ room, guestName, phone = '', nights, rate, source = 'walk-in', payment = 'card', full = false, idType, idLast4, ageConfirmed, deposit = 0, keycards = 0, plan = null, vehicleNote = '' }, today = new Date()) {
     const parts = [];
     const fixed = stayPlan(plan);
     if (fixed) parts.push(`Plan: ${fixed.label} $${fixed.total}`);
@@ -121,6 +121,9 @@ export function walkInReservationFields({ room, guestName, phone = '', nights, r
     if (method) parts.push(`Pay: ${method}`);
     if (deposit > 0) parts.push(`Hold $${cents(deposit).toFixed(2)}`);
     if (keycards > 0) parts.push(`${keycards} key${keycards === 1 ? '' : 's'}`);
+    // The car the guest parks on site (plate and a short description), for the
+    // lot and the after-hours security sheet. Filled by the Desk Assistant.
+    if (vehicleNote) parts.push(String(vehicleNote).slice(0, 48));
     return {
         roomId: room.id,
         guestName: String(guestName || '').trim().slice(0, 80),

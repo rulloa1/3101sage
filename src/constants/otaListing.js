@@ -109,7 +109,7 @@ const OYO = {
             label: 'Phone',
             status: 'wrong',
             listingSays: 'Only number on the page: +1 347-752-4172 (OYO guest support)',
-            onSite: 'The desk line, +1 (844) 266-5696, is nowhere on the listing. A guest who calls from the parking lot reaches an OYO call centre, not the building.'
+            onSite: 'The desk line, +1 (832) 834-0203, is nowhere on the listing. A guest who calls from the parking lot reaches an OYO call centre, not the building.'
         },
         {
             id: 'distance',
@@ -194,7 +194,7 @@ const BOOKING = {
             label: 'Phone',
             status: 'wrong',
             listingSays: 'No number before booking — “all of the property’s details, including telephone and address, are provided in your booking confirmation”',
-            onSite: 'The desk line, +1 (844) 266-5696, is only in the confirmation e-mail. A guest lost on Sage Rd before check-in has nothing to call.'
+            onSite: 'The desk line, +1 (832) 834-0203, is only in the confirmation e-mail. A guest lost on Sage Rd before check-in has nothing to call.'
         },
         {
             id: 'rooms',
@@ -276,7 +276,7 @@ const EXPEDIA = {
             label: 'Phone',
             status: 'gap',
             listingSays: 'No phone number in the captured page',
-            onSite: 'The desk line, +1 (844) 266-5696, is not on the listing either — nobody to call from the driveway.'
+            onSite: 'The desk line, +1 (832) 834-0203, is not on the listing either — nobody to call from the driveway.'
         },
         {
             id: 'rooms',

@@ -15,6 +15,7 @@ import ExecutiveMemoModal from './components/ExecutiveMemoModal';
 import AddRoomModal from './components/AddRoomModal';
 import CheckInModal from './components/CheckInModal';
 import DeskCopilotView from './components/DeskCopilotView';
+import DeskAssistantView from './components/DeskAssistantView';
 import { quoteStay, walkInReservationFields } from './services/checkInService';
 import { propertyOf, createOyoGarageRooms, createSageSuites, addMissingRooms, countByProperty } from './constants/properties';
 import { transferGuest } from './services/transferService';
@@ -31,6 +32,7 @@ import WhatsAppView from './components/WhatsAppView';
 import MaintenanceView from './components/MaintenanceView';
 import PropertyMapModal from './components/PropertyMapModal';
 import ReportsView from './components/ReportsView';
+import OpsPlanView from './components/OpsPlanView';
 import { loadTickets, saveTickets, openTicket, openOrDispatchForRoom, markDispatched, resolveTicket } from './services/maintenanceService';
 import { loadDeposits, saveDeposits, recordDeposit } from './services/depositService';
 import StaffKeyModal from './components/StaffKeyModal';
@@ -748,7 +750,11 @@ export default function App() {
                 const isOpenThread = whatsappActivePhoneRef.current === phone;
 
                 setWhatsappThreads(prev => (
-                    prev[phone] ? { ...prev, [phone]: [...prev[phone], message] } : prev
+                    // Skip a message this thread already has (a webhook retry, or the
+                    // sender's own echo) so it isn't shown twice.
+                    !prev[phone] || (message.id && prev[phone].some(m => m.id === message.id))
+                        ? prev
+                        : { ...prev, [phone]: [...prev[phone], message] }
                 ));
 
                 setWhatsappConversations(prev => {
@@ -1770,6 +1776,20 @@ export default function App() {
                                 />
                             )}
 
+                            {activeView === 'plan' && (
+                                <OpsPlanView
+                                    rooms={deskSourceRooms}
+                                    reservations={reservations}
+                                    ledger={ledger}
+                                    tickets={tickets}
+                                    currentLang={currentLang}
+                                    onChangeStatus={(roomId, status) => (deskDemo ? demoStatus(roomId, status) : handleChangeStatusDirect(roomId, status))}
+                                    onOpenEdit={(roomId) => setEditModalRoomId(roomId)}
+                                    onGoTo={setActiveView}
+                                    showToast={showToast}
+                                />
+                            )}
+
                             {activeView === 'housekeeping' && (
                                 <HousekeepingView
                                     rooms={rooms}
@@ -1900,6 +1920,44 @@ export default function App() {
                                 showToast={showToast}
                             />
 
+                            {activeView === 'assistant' && (
+                                <DeskAssistantView
+                                    rooms={deskSourceRooms}
+                                    reservations={reservations}
+                                    guestRequests={openGuestRequests}
+                                    tickets={tickets}
+                                    ledger={ledger}
+                                    isSample={deskDemo}
+                                    currentLang={currentLang}
+                                    onCheckIn={deskDemo ? demoQuickCheckIn : handleQuickCheckIn}
+                                    onOpenQc={(roomId) => setQcModalRoomId(roomId)}
+                                    onChangeStatus={(roomId, status) => (deskDemo ? demoStatus(roomId, status) : handleChangeStatusDirect(roomId, status))}
+                                    onLogRequest={(roomId, label) => {
+                                        if (deskDemo) {
+                                            showToast(`Sample board · Suite ${roomId}: ${label} — nothing saved`, 'fa-bell text-amber-400');
+                                            return;
+                                        }
+                                        const now = Date.now();
+                                        setGuestRequests(prev => [...prev, {
+                                            id: `DA_${now}`, roomId, label, note: 'Logged at the desk',
+                                            requestTimestamp: now, resolvedAt: null
+                                        }]);
+                                        showToast(`Suite ${roomId}: ${label}`, 'fa-bell text-amber-400');
+                                    }}
+                                    onOpenRepair={(roomId, issue) => {
+                                        if (deskDemo) {
+                                            showToast(`Sample board · Repair for suite ${roomId} — nothing saved`, 'fa-screwdriver-wrench text-amber-400');
+                                            return;
+                                        }
+                                        setTickets(prev => openTicket(prev, { roomId, issue, priority: 'normal' }));
+                                        showToast('Repair logged', 'fa-screwdriver-wrench text-amber-400');
+                                    }}
+                                    onOpenKeycardSleeve={() => setIsKeycardSleeveOpen(true)}
+                                    onOpenStaffKey={() => setIsStaffKeyOpen(true)}
+                                    showToast={showToast}
+                                />
+                            )}
+
                             {activeView === 'copilot' && (
                                 <DeskCopilotView
                                     rooms={deskSourceRooms}
@@ -1930,10 +1988,11 @@ export default function App() {
                         </main>
                     </div>
 
-                    {!['desk', 'audit', 'housekeeping', 'messages', 'maintenance', 'reports', 'copilot'].includes(activeView) && (
+                    {!['desk', 'plan', 'audit', 'housekeeping', 'messages', 'maintenance', 'reports', 'copilot'].includes(activeView) && (
                         <RightRail
                             dict={dict}
                             rooms={rooms}
+                            hidden={activeView === 'assistant'}
                             checkoutLog={checkoutLog}
                             todayEarlyCount={todayEarlyFees.length}
                             todayEarlyTotal={todayEarlyTotal}

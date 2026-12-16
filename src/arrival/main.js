@@ -54,6 +54,8 @@ function withSuite(text) {
  */
 function applySuiteCopy() {
   if (suite === null) return;
+  const registrationPreview = document.getElementById('registration-preview');
+  if (registrationPreview) registrationPreview.hidden = true;
 
   for (const el of [introTitle, lede, arriveLabel, fallbackCopy]) {
     if (el?.dataset.roomText) el.textContent = withSuite(el.dataset.roomText);

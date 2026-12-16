@@ -31,6 +31,7 @@ export default defineConfig({
         stay: resolve(__dirname, 'stay/index.html'),
         owner: resolve(__dirname, 'owner/index.html'),
         arrival: resolve(__dirname, 'arrival/index.html'),
+        intakePreview: resolve(__dirname, 'arrival/intake-preview.html'),
       },
     },
   },

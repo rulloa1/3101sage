@@ -39,7 +39,7 @@ export const PROPERTY = {
     checkOut: '11:00 AM',
     wifi: 'Sage_Guest_Free',
     wifiPassword: 'galleria3101',
-    deskPhone: '+1 (844) 266-5696'
+    deskPhone: '+1 (832) 834-0203'
 };
 
 function initialsOf(name) {
